@@ -169,6 +169,23 @@ subprojects { Project p ->
             }
         }
 
+        // The dev-run twin of the shading above. An impl module takes :common-main
+        // with `compileOnly`, so `api PinIn` in :common-main reaches its compile
+        // classpath and its shadow configurations but never its runtime classpath:
+        // `runClient` runs the unshaded classes and dies in JechConfig.<clinit> with
+        // `NoClassDefFoundError: me/towdium/pinin/Keyboard` before any window.
+        // shadowJar reads only `shadowCommon`, so this line never enters a shipped
+        // jar — it exists so `runClient` runs the same mod the jar ships. Both
+        // loaders get it: the gap comes from the shared `compileOnly` :common-main
+        // wiring, not from the loader.
+        if (type.isImpl()) {
+            pAfter.dependencies {
+                runtimeOnly("dev.ghostflyby:PinIn:${verpinin}") {
+                    transitive = false
+                }
+            }
+        }
+
         if (type.notMain()) {
             pAfter.dependencies {
                 compileOnly rootProject.project(":common-main")

@@ -3,7 +3,34 @@ architectury {
     fabric()
 }
 
+// The compatibility harness's "gradle backend" properties: -PjechRunDir points
+// the client at a game directory outside this checkout and -PjechQuickPlayWorld
+// makes it join a world on launch. Both are optional: without them `runClient`
+// keeps loom's own module-relative run directory and joins nothing.
+def jechRunDir = providers.gradleProperty("jechRunDir")
+def jechQuickPlayWorld = providers.gradleProperty("jechQuickPlayWorld")
+
+// The runs container already holds architectury-loom's default "client" run;
+// this only adds the two optional arguments, so `./gradlew runClient` is
+// unchanged.
+//
+// runDir is handed to loom as a path *relative to this module*: loom joins the
+// setting onto the module directory with new File(projectDir, runDir), which
+// concatenates rather than replaces, so an absolute path would land inside the
+// checkout instead of where it points. relativePath() turns any target — an
+// absolute one included — into a path loom joins back to exactly that target.
 loom {
+    runs {
+        client {
+            if (jechRunDir.isPresent()) {
+                runDir project.relativePath(new File(jechRunDir.get()))
+            }
+            if (jechQuickPlayWorld.isPresent()) {
+                programArg "--quickPlaySingleplayer"
+                programArg jechQuickPlayWorld.get()
+            }
+        }
+    }
 }
 
 configurations {
@@ -17,6 +44,24 @@ configurations {
 dependencies {
     modImplementation "net.fabricmc:fabric-loader:${parent.fabric_loader_version}"
     modApi "net.fabricmc.fabric-api:fabric-api:${parent.fabric_api_version}"
+
+    // Dev-launch only: the two loader libraries the 1.16.5 toolchain gets wrong.
+    // Loom/architectury injects a fabric-loader-0.10.5-era set for MC 1.16.5 (sponge-mixin
+    // 0.8.2+build.24, asm 9.0, no access-widener) while `modImplementation fabric-loader`
+    // puts 0.14.9 on the run classpath. 0.14.9's LoaderLibrary.<clinit> needs
+    // net.fabricmc.accesswidener.AccessWidener (KnotClient died with NoClassDefFoundError
+    // before any window), and 0.8.2+build.24 has no CompatibilityLevel.JAVA_17 (verified by
+    // adding only access-widener: mixin then failed with "No enum constant
+    // ...CompatibilityLevel.JAVA_17"). sponge-mixin 0.11.4+mixin.0.8.5 also brings asm 9.2,
+    // which supersedes the injected 9.0. These are the libraries the 1.18.2 module (same
+    // loader 0.14.9) already gets. Neither is used by the shipped jar: remapJar takes
+    // shadowJar, whose configurations are shadowCommon only.
+    runtimeOnly "net.fabricmc:access-widener:2.1.0"
+    runtimeOnly "net.fabricmc:sponge-mixin:0.11.4+mixin.0.8.5"
+
+    // No PinIn here any more: the root build's afterEvaluate adds it as a runtimeOnly to
+    // every impl module (both loaders), which is where the gap belongs — it comes from
+    // the shared `compileOnly` :common-main wiring, so 1.18.2/1.19.2 had it too.
 
     common(project(path: ":${parent.mc_version}:common", configuration: "namedElements"))
     shadowCommon(project(path: ":${parent.mc_version}:common", configuration: "transformProductionFabric")) { transitive = false }
