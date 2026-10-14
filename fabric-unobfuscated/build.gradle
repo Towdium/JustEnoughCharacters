@@ -8,6 +8,35 @@ group = 'me.towdium.jecharacters'
 base {
     archivesName = mod_id + '-' + minecraft_version + '-fabric'
 }
+
+// The compatibility harness's "gradle backend" properties: -PjechRunDir points
+// the client at a game directory outside this checkout and -PjechQuickPlayWorld
+// makes it join a world on launch. Both are optional: without them `runClient`
+// keeps loom's own module-relative run directory and joins nothing.
+def jechRunDir = providers.gradleProperty("jechRunDir")
+def jechQuickPlayWorld = providers.gradleProperty("jechQuickPlayWorld")
+
+// The runs container already holds loom's default "client" run; this only adds
+// the two optional arguments, so `./gradlew runClient` is unchanged.
+//
+// runDir is handed to loom as a path *relative to this module*: loom joins the
+// setting onto the module directory with new File(projectDir, runDir), which
+// concatenates rather than replaces, so an absolute path would land inside the
+// checkout instead of where it points. relativePath() turns any target — an
+// absolute one included — into a path loom joins back to exactly that target.
+loom {
+    runs {
+        client {
+            if (jechRunDir.isPresent()) {
+                runDir project.relativePath(new File(jechRunDir.get()))
+            }
+            if (jechQuickPlayWorld.isPresent()) {
+                programArg "--quickPlaySingleplayer"
+                programArg jechQuickPlayWorld.get()
+            }
+        }
+    }
+}
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)

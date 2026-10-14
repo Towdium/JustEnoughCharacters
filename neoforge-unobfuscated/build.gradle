@@ -7,6 +7,13 @@ plugins {
 
 version = "${verspec}.${verbuild}"
 def quickPlaySingleplayerWorld = providers.gradleProperty("quickPlaySingleplayerWorld")
+// The compatibility harness's "gradle backend" properties: -PjechRunDir points
+// the client at a game directory outside this checkout and -PjechQuickPlayWorld
+// makes it join a world on launch. Both are optional and independent of the
+// property above: a run that sets neither keeps run/client/Dev and joins
+// nothing, exactly as before.
+def jechRunDir = providers.gradleProperty("jechRunDir")
+def jechQuickPlayWorld = providers.gradleProperty("jechQuickPlayWorld")
 
 base {
     archivesName = mod_id + '-' + minecraft_version + '-neoforge'
@@ -29,9 +36,16 @@ neoForge {
         client {
             client()
             gameDirectory = project.layout.projectDirectory.dir("run/client/Dev")
+            if (jechRunDir.isPresent()) {
+                gameDirectory = layout.dir(providers.provider { new File(jechRunDir.get()) })
+            }
             if (quickPlaySingleplayerWorld.isPresent()) {
                 programArgument "--quickPlaySingleplayer"
                 programArgument quickPlaySingleplayerWorld.get()
+            }
+            if (jechQuickPlayWorld.isPresent()) {
+                programArgument "--quickPlaySingleplayer"
+                programArgument jechQuickPlayWorld.get()
             }
         }
     }
