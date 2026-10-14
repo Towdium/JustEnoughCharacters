@@ -99,3 +99,8 @@ idea {
         downloadJavadoc = true
     }
 }
+
+// The dev-only in-client UI test harness (the jechtest mod): source sets, the harness wiring for the
+// client run and the -PjechTest gate. Applied last so `version` is already set; every part of it is
+// inert without -PjechTest*, which is also what keeps the harness mod off a plain run's class path.
+apply from: rootProject.file('gradle/jech-uitest-fabric.gradle')

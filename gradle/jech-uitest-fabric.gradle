@@ -1,0 +1,316 @@
+// The in-client UI test harness for JECh, Fabric side: the same engine and scenarios as the NeoForge
+// module's gradle/jech-uitest.gradle, wired the way this module's loader can carry them.
+//
+// Applied from fabric-legacy/build.gradle (as the last statement, so `version` is already set) with:
+//     apply from: rootProject.file('gradle/jech-uitest-fabric.gradle')
+// Every part of it is gated on -PjechTest, so an ordinary runClient, build or test is unaffected.
+//
+// The harness is a mod of its own — jechtest. Its engine, capture, input and mixin sources live in
+// the uitestMod source set, its fabric.mod.json (the mod's definition, the mixin config and the
+// structure resource it sits next to) in uitestModEntry, and its scenarios in uitest. The harness
+// source sets are only put on the client run's class path when -PjechTest is given: on Fabric a mod
+// is discovered from the class path, so a classpath entry that carries a fabric.mod.json IS a loaded
+// mod — there is no per-run "loaded mods" list to keep it out of a plain run, as there is on
+// NeoForge. Without -PjechTest the entry never reaches the run and the build is what it was.
+//
+// The root-relative resources of the harness mod (fabric.mod.json, jechtest.mixins.json, data/) live
+// in one directory on purpose: Fabric Loader resolves a mod's own resources through the paths of the
+// class path entry that declares it, so a mixin config or a data pack file in a *different* directory
+// of the same mod would not be found. (The NeoForge copy can split them: FML composes every source
+// set's output into one mod file, and its ModFile#getContents walks all of them.)
+//
+// The properties travel to the client as system properties, not program arguments, because
+// Minecraft's own argument parser rejects arguments it does not know.
+
+// The output directory is captured as locals: inside a run or task closure the script's own
+// properties are not the closure's delegate, so a script-level name would not resolve there.
+//
+// -PjechRunDir is the compatibility harness's redirect (jt's gradle backend passes it, see
+// compat-tests/lib/instance.py): the harness run gets that game directory instead of its own, and the
+// run's output follows the game into <game dir>/uitest. Without the property nothing changes: the
+// harness keeps runs/client-tests-fabric, the way the NeoForge module keeps runs/client-tests.
+def jechUiTestRunDir = project.findProperty('jechRunDir')?.toString()
+def jechUiTestOutDir = jechUiTestRunDir == null
+        ? rootProject.file('runs/client-tests-fabric')
+        : new File(jechUiTestRunDir, 'uitest')
+def jechUiTestSelection = project.findProperty('jechTest')?.toString()
+def jechUiTestExclude = project.findProperty('jechTestExclude')?.toString() ?: ''
+def jechUiTestGuiScale = project.findProperty('jechTestGuiScale')?.toString()
+def jechUiTestWindow = project.findProperty('jechTestWindow')?.toString()
+def jechUiTestInputMode = project.findProperty('jechTestInputMode')?.toString()
+def jechUiTestWatchdogSec = project.findProperty('jechTestWatchdogSec')?.toString()
+def jechUiTestKeepOpen = project.hasProperty('jechTestKeepOpen')
+def jechUiTestHeadless = project.hasProperty('jechTestHeadless')
+
+// The real input driver warps the OS cursor, which needs a visible, focused window. Rejected at
+// configuration time rather than quietly downgraded to the synthetic driver.
+if (jechUiTestHeadless && jechUiTestInputMode != null && jechUiTestInputMode.equalsIgnoreCase('REAL')) {
+    throw new GradleException(
+        '-PjechTestHeadless cannot be combined with -PjechTestInputMode=REAL: the real input driver '
+            + 'moves the OS cursor and needs a visible, focused window'
+    )
+}
+
+// The window size is given as WxH; anything else is ignored rather than guessed at.
+def jechUiTestWindowWidth = null
+def jechUiTestWindowHeight = null
+if (jechUiTestWindow != null) {
+    def parts = jechUiTestWindow.toLowerCase().split('x')
+    if (parts.length == 2) {
+        jechUiTestWindowWidth = parts[0].trim()
+        jechUiTestWindowHeight = parts[1].trim()
+    }
+}
+
+// The source sets the jechtest mod is built from — the same three as the NeoForge module's, with the
+// same dependency direction: the engine compiles against the mod under test and Minecraft, the entry
+// set against the engine, the scenarios against both.
+//
+// Only the java source dirs are spelled out (the resources dirs are each source set's own default,
+// src/<name>/resources, and naming them again would offer every resource file twice, which Gradle
+// refuses without an explicit duplicate strategy).
+sourceSets {
+    uitestMod {
+        java {
+            srcDir 'src/uitestMod/java'
+        }
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+    uitestModEntry {
+        java {
+            srcDir 'src/uitestModEntry/java'
+        }
+        compileClasspath += sourceSets.uitestMod.output + sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+    uitest {
+        java {
+            srcDir 'src/uitest/java'
+        }
+        compileClasspath += sourceSets.uitestMod.output + sourceSets.uitestModEntry.output
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+
+// The nullness annotations the ported engine carries. They are CLASS-retention and compile-only:
+// nothing at runtime reads them, and the shipped jecharacters jar never sees them.
+dependencies {
+    uitestModCompileOnly 'org.jspecify:jspecify:1.0.1'
+}
+
+// The harness mod's own fabric.mod.json, with the same ${version} expansion the mod under test's
+// gets. The template sits outside the source set's resource directory on purpose, so the expanded
+// copy is the only fabric.mod.json that reaches the output; the expanded file lands in the entry
+// source set's own resource output, next to the mixin config and the data files, because that whole
+// directory is what Fabric Loader treats as the mod's own root (see the header).
+def jechUiTestModMetadata = tasks.register('generateUiTestModMetadata', ProcessResources) {
+    def replaceProperties = [version: project.version.toString()]
+    inputs.properties replaceProperties
+    from 'src/uitestModEntry/templates'
+    expand replaceProperties
+    into 'build/generated/sources/uitestModEntryMetadata'
+}
+sourceSets.uitestModEntry.resources.srcDir jechUiTestModMetadata
+
+// The class path a harness run needs, and only that run gets it. Without -PjechTest nothing here is
+// added, so `runClient`, `build` and every other task see exactly the module they saw before.
+if (jechUiTestSelection != null) {
+    dependencies {
+        localRuntime sourceSets.uitestMod.output
+        localRuntime sourceSets.uitestModEntry.output
+        localRuntime sourceSets.uitest.output
+    }
+}
+
+// The run wiring: the game directory (the module's own, unless -PjechRunDir moved it) and the
+// -PjechTest system properties. Loom's client run is the only run this module has, and the class path
+// addition above is what turns it into a harness run.
+loom {
+    runs {
+        client {
+            if (jechUiTestRunDir != null) {
+                runDir project.relativePath(new File(jechUiTestRunDir))
+            } else if (jechUiTestSelection != null) {
+                // The harness's own game directory, so a harness boot never shares a latest.log or a
+                // world with an ordinary client. relativePath() is what loom needs here: it joins the
+                // setting onto the module directory, so an absolute path would land inside the
+                // checkout instead of where it points.
+                runDir project.relativePath(jechUiTestOutDir)
+            }
+            if (jechUiTestSelection != null) {
+                property 'jech.uitest.run', jechUiTestSelection
+                property 'jech.uitest.out', jechUiTestOutDir.absolutePath
+                property 'jech.uitest.exclude', jechUiTestExclude
+                if (jechUiTestGuiScale != null) property 'jech.uitest.guiScale', jechUiTestGuiScale
+                if (jechUiTestWindowWidth != null) property 'jech.uitest.windowWidth', jechUiTestWindowWidth
+                if (jechUiTestWindowHeight != null) property 'jech.uitest.windowHeight', jechUiTestWindowHeight
+                if (jechUiTestInputMode != null) property 'jech.uitest.inputMode', jechUiTestInputMode
+                if (jechUiTestWatchdogSec != null) property 'jech.uitest.watchdogSec', jechUiTestWatchdogSec
+                if (jechUiTestKeepOpen) property 'jech.uitest.keepOpen', 'true'
+            }
+            if (jechUiTestHeadless) property 'jech.uitest.headless', 'true'
+        }
+    }
+}
+
+// Deletes the previous run's output so the verification task can never read an older verdict. A real
+// task dependency, not a doFirst: Gradle snapshots a task's inputs before running its actions, so a
+// doFirst is never reached when the runtime classpath fails to resolve - exactly the case the delete
+// exists for.
+def jechUiTestCleanReport = tasks.register('jechCleanUiTestReport', Delete) {
+    group = 'verification'
+    description = 'Deletes the previous JECh UI test run output.'
+    if (jechUiTestRunDir == null) {
+        // Why not `delete jechUiTestOutDir` here: in this form that directory is the run's whole game
+        // directory, and <game dir>/jech-scenarios inside it is an *input* - the hot folder a
+        // scenario is dropped into so it needs no rebuild. Removing the directory wholesale would
+        // take the hot channel with it, so enumerate the directory's own direct children and delete
+        // all of them except that hot folder. A Provider, not a File list, so the listing is taken
+        // when the task runs rather than while the script is configured.
+        delete providers.provider {
+            def children = jechUiTestOutDir.listFiles()
+            children == null ? [] : children.findAll { it.name != 'jech-scenarios' }
+        }
+    } else {
+        // With -PjechRunDir the run borrows a game directory a launcher owns; only the harness's own
+        // output directory under it (<game dir>/uitest) is ours to clear.
+        delete jechUiTestOutDir
+    }
+}
+
+// The options.txt a run of this harness needs, written into the game directory Gradle owns. The
+// delete above takes the previous one with the rest of the output, so without this a harness run
+// boots on the client's fresh defaults (en_us, onboarding not done).
+//
+// Two keys, and only those (the same fixture lib/options.py stages for a jt run): lang:zh_cn, because
+// the JEI scenarios assert that a pinyin query reaches a Chinese item name (石头), and
+// onboardAccessibility:true, because the "Welcome to Minecraft!" page is shown while it is false and
+// nothing in a run can press its Continue button.
+//
+// A key_* line must never be added here, for the reason the NeoForge copy's script spells out: this
+// file carries no "version:" line, so OptionsKeyLwjgl3Fix runs Integer.parseInt over every key_*
+// value, a modern binding with a modifier is not a number, the fixer throws, and EVERY option - lang
+// included - stays at its default.
+//
+// A run handed a game directory by a launcher (-PjechRunDir, as jt does) is NOT preset from here:
+// that directory belongs to the launcher, which stages its own options.txt into it.
+def jechUiTestPresetOptions = tasks.register('jechPresetUiTestOptions') {
+    group = 'verification'
+    description = 'Writes the options.txt a bare harness run needs into the harness game directory.'
+    onlyIf { jechUiTestSelection != null && jechUiTestRunDir == null }
+    dependsOn jechUiTestCleanReport
+    def outDir = jechUiTestOutDir
+    inputs.property('jechUiTestOptions', 'onboardAccessibility:true\nlang:zh_cn\n')
+    outputs.file(new File(outDir, 'options.txt'))
+    doLast {
+        def preset = new File(outDir, 'options.txt')
+        preset.parentFile.mkdirs()
+        preset.text = 'onboardAccessibility:true\nlang:zh_cn\n'
+        logger.lifecycle("jechtest-uitest: preset ${preset} (${preset.text.trim().replace('\n', ', ')})")
+    }
+}
+
+def jechUiTestVerify = tasks.register('verifyJechUiTest') {
+    group = 'verification'
+    description = 'Reads the UI test report and fails the build unless every scenario passed.'
+    onlyIf { jechUiTestSelection != null }
+    doLast {
+        def report = new File(jechUiTestOutDir, 'report.json')
+        if (!report.isFile()) {
+            throw new GradleException(
+                "no UI test report at ${report} - the client crashed, never reached the runner, "
+                    + 'or -PjechTest matched no scenarios'
+            )
+        }
+        def run = new groovy.json.JsonSlurper().parse(report)
+        def totals = run.totals
+        logger.lifecycle(
+            "jechtest-uitest ${run.status}: ${totals.passed}/${totals.scenarios} scenarios passed, "
+                + "${totals.checks - totals.checksFailed}/${totals.checks} checks passed, "
+                + "${totals.captures} captures, ${run.durationMs} ms"
+        )
+        def failures = []
+        run.scenarios.each { scenario ->
+            if (scenario.status != 'PASS') {
+                failures.add("scenario ${scenario.name}: ${scenario.status}"
+                    + (scenario.message == null ? '' : " (${scenario.message})"))
+            }
+            scenario.steps.each { step ->
+                if (step.status != 'PASS') {
+                    logger.error("  step ${step.index} ${step.name}: ${step.status}"
+                        + (step.waitingFor == null ? '' : " waitingFor=${step.waitingFor}"))
+                    step.checks.each { check ->
+                        if (!check.passed) {
+                            logger.error("    check ${check.label} FAILED"
+                                + (check.detail == null ? '' : " (${check.detail})"))
+                        }
+                    }
+                    step.captures.each { capture ->
+                        logger.error("    capture ${capture.path}"
+                            + (capture.suspect ? ' SUSPECT flat colour' : ''))
+                    }
+                    if (step.error != null) {
+                        logger.error("    error ${step.error.type}: ${step.error.message}")
+                    }
+                }
+            }
+        }
+        if (!failures.isEmpty()) {
+            throw new GradleException('UI test failed:\n  ' + failures.join('\n  '))
+        }
+    }
+}
+
+// The run task is created by loom while this script is evaluated, so the hook is a configureEach
+// rather than a direct reference. A missing report is itself a failure, which is what makes a client
+// that crashed before the runner started show up as a red build.
+tasks.configureEach { task ->
+    if (task.name != 'runClient' || jechUiTestSelection == null) return
+    task.dependsOn jechUiTestCleanReport
+    // ordered after the delete, so the preset is not deleted with the rest of the output
+    task.dependsOn jechUiTestPresetOptions
+    task.finalizedBy jechUiTestVerify
+}
+
+// The isolation gate: the shipped jecharacters jar must not carry a single harness class, mixin,
+// mixin entry, scenario or mod definition. It reads the jar itself rather than trusting the
+// source-set wiring, so a directory creeping back into sourceSets.main fails the build instead of
+// shipping.
+def jechHarnessIsolationJar = tasks.named('jar', Jar).flatMap { it.archiveFile }
+def jechVerifyHarnessIsolation = tasks.register('verifyHarnessIsolation') {
+    group = 'verification'
+    description = 'Fails when the jecharacters jar carries UI-test harness classes, mixins or resources.'
+    dependsOn tasks.named('jar')
+    def jarArchive = jechHarnessIsolationJar
+    inputs.file(jarArchive)
+    doLast {
+        def offenders = []
+        new java.util.zip.ZipFile(jarArchive.get().asFile).withCloseable { zip ->
+            zip.entries().each { entry ->
+                def name = entry.name
+                if (name.startsWith('me/towdium/jecharacters/uitest/')
+                        || name.startsWith('me/towdium/jecharacters/mixin/uitest/')) {
+                    offenders.add(name)
+                }
+                if (name == 'jechtest.mixins.json') {
+                    offenders.add('jechtest.mixins.json leaked into the mod-under-test jar')
+                }
+                if (name == 'uitest/scenarios/README.md' || name.startsWith('uitest/scenarios/')) {
+                    offenders.add('the harness scenarios leaked into the mod-under-test jar: ' + name)
+                }
+            }
+        }
+        if (!offenders.isEmpty()) {
+            throw new GradleException(
+                'the dev-only UI-test harness leaked into the jecharacters jar:\n  ' + offenders.join('\n  ')
+            )
+        }
+        logger.lifecycle('verifyHarnessIsolation: the jecharacters jar carries no UI-test classes or mixins')
+    }
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('compileUitestModJava')
+    dependsOn tasks.named('compileUitestModEntryJava')
+    dependsOn tasks.named('compileUitestJava')
+    dependsOn jechVerifyHarnessIsolation
+}
