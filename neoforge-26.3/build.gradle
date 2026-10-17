@@ -7,6 +7,8 @@ plugins {
 
 version = "${verspec}.${verbuild}"
 
+evaluationDependsOn(':neoforge-unobfuscated')
+
 def quickPlaySingleplayerWorld = providers.gradleProperty("quickPlaySingleplayerWorld")
 def jechRunDir = providers.gradleProperty("jechRunDir")
 def jechQuickPlayWorld = providers.gradleProperty("jechQuickPlayWorld")
@@ -90,6 +92,7 @@ dependencies {
 compileJava {
     source(project(":common").sourceSets.main.allSource.matching { exclude 'me/towdium/jecharacters/utils/FakeTree.java' })
     source(project(":common-unobfuscated").sourceSets.main.allSource.matching { exclude 'me/towdium/jecharacters/JechJeiPlugin.java' })
+    source(project(":neoforge-unobfuscated").sourceSets.main.java)
 }
 
 processResources {
