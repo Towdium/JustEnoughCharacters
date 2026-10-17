@@ -1,0 +1,94 @@
+plugins {
+    id "fabric-loom"
+    id 'java-library'
+    id 'idea'
+    id 'dev.vfyjxf.gradle.jech'
+}
+
+version = "${verspec}.${verbuild}"
+group = 'me.towdium.jecharacters'
+
+evaluationDependsOn(':common')
+evaluationDependsOn(':coremod-common')
+evaluationDependsOn(':fabric-common')
+evaluationDependsOn(':fabric-legacy')
+
+def jechRunDir = providers.gradleProperty("jechRunDir")
+def jechQuickPlayWorld = providers.gradleProperty("jechQuickPlayWorld")
+
+loom {
+    runs {
+        client {
+            if (jechRunDir.isPresent()) {
+                runDir project.relativePath(new File(jechRunDir.get()))
+            }
+            if (jechQuickPlayWorld.isPresent()) {
+                programArg "--quickPlaySingleplayer"
+                programArg jechQuickPlayWorld.get()
+            }
+        }
+    }
+}
+
+base {
+    archivesName = mod_id + '-' + minecraft_version + '-fabric'
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    compileOnly project(':common')
+    compileOnly project(':fabric-common')
+    implementation "com.github.towdium:PinIn:${verpinin}"
+    include "com.github.Towdium:PinIn:${verpinin}"
+    implementation project(":coremod-common")
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-1.21.11-core:27.4.0.24"
+    compileOnly('net.mezzdev:suffixtree:1.1.0') {
+        transitive = false
+    }
+    modRuntimeOnly "mezz.jei:jei-${minecraft_version}-fabric:${jei_version}"
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+
+    compileOnly 'com.google.auto.service:auto-service-annotations:1.1.1'
+    annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
+}
+
+compileJava {
+    source(project(":common").sourceSets.main.allSource)
+    source(project(":coremod-common").sourceSets.main.allSource)
+    source(project(":fabric-common").sourceSets.main.allSource)
+    source(project(":fabric-legacy").sourceSets.main.java.matching { exclude 'me/towdium/jecharacters/JechJeiPlugin.java' })
+}
+
+processResources {
+    from project(":common").sourceSets.main.resources
+    from project(":coremod-common").sourceSets.main.resources
+    from project(":fabric-common").sourceSets.main.resources
+    from project(":fabric-legacy").sourceSets.main.resources
+}
+
+processResources {
+    inputs.property "version", project.version
+
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

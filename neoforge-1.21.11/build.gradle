@@ -1,0 +1,123 @@
+plugins {
+    id 'java-library'
+    id 'eclipse'
+    id 'idea'
+    id 'net.neoforged.moddev'
+}
+
+version = "${verspec}.${verbuild}"
+
+evaluationDependsOn(':common')
+evaluationDependsOn(':neoforge')
+
+def quickPlaySingleplayerWorld = providers.gradleProperty("quickPlaySingleplayerWorld")
+def jechRunDir = providers.gradleProperty("jechRunDir")
+def jechQuickPlayWorld = providers.gradleProperty("jechQuickPlayWorld")
+
+base {
+    archivesName = mod_id + '-' + minecraft_version + '-neoforge'
+}
+neoForge {
+    version = neo_version
+
+    def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
+    if (at.exists()) {
+        accessTransformers.add(at.absolutePath)
+    }
+
+    runs {
+        configureEach {
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+
+        client {
+            client()
+            gameDirectory = project.layout.projectDirectory.dir("run/client/Dev")
+            if (jechRunDir.isPresent()) {
+                gameDirectory = layout.dir(providers.provider { new File(jechRunDir.get()) })
+            }
+            if (quickPlaySingleplayerWorld.isPresent()) {
+                programArgument "--quickPlaySingleplayer"
+                programArgument quickPlaySingleplayerWorld.get()
+            }
+            if (jechQuickPlayWorld.isPresent()) {
+                programArgument "--quickPlaySingleplayer"
+                programArgument jechQuickPlayWorld.get()
+            }
+        }
+    }
+
+    parchment {
+        minecraftVersion = parchment_minecraft_version
+        mappingsVersion = parchment_mappings_version
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    compileOnly project(':common')
+
+    jarJar(project(':coremod-neoforge'))
+    jarJar(implementation("com.github.towdium:PinIn:${verpinin}"))
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-1.21.11-core:27.4.0.24"
+    compileOnly('net.mezzdev:suffixtree:1.1.0') {
+        transitive = false
+    }
+    compileOnly 'com.google.auto.service:auto-service-annotations:1.1.1'
+    annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
+}
+
+compileJava {
+    source(project(":common").sourceSets.main.allSource)
+    source(project(":neoforge").sourceSets.main.java.matching { exclude 'me/towdium/jecharacters/JechJeiPlugin.java' })
+}
+
+processResources {
+    from project(":common").sourceSets.main.resources
+    from project(":neoforge").file("src/main/resources")
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            loader_version_range: loader_version_range,
+            mod_id              : mod_id,
+            mod_version         : version
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from project(':neoforge').file('src/main/templates')
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}
