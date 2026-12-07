@@ -10,6 +10,7 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
 
 import java.util.Iterator;
 
@@ -49,12 +50,13 @@ public class TransformerJei extends Transformer.Default {
 
     // Legacy JEI: replace its internal suffix tree with the pinyin tree.
     private void transformLegacyJei(ClassNode n) {
-        Transformer.findMethod(n, "<init>").ifPresent(methodNode ->
-                Transformer.transformConstruct(methodNode, "mezz/jei/suffixtree/GeneralizedSuffixTree",
-                        "me/towdium/jecharacters/util/Match$FakeTree"));
-        Transformer.findMethod(n, "createPrefixedSearchTree").ifPresent(methodNode ->
-                Transformer.transformConstruct(methodNode, "mezz/jei/suffixtree/GeneralizedSuffixTree",
-                        "me/towdium/jecharacters/util/Match$FakeTree"));
+        for (MethodNode method : n.methods) {
+            if (method.name.equals("<init>") || method.name.equals("createPrefixedSearchTree") ||
+                    method.name.equals("refreshIngredients")) {
+                Transformer.transformConstruct(method, "mezz/jei/suffixtree/GeneralizedSuffixTree",
+                        "me/towdium/jecharacters/util/Match$FakeTree");
+            }
+        }
         if (JechConfig.enableForceQuote) Transformer.findMethod(n, "getElements").ifPresent(methodNode -> {
             InsnList list = methodNode.instructions;
             list.insert(list.get(3), new MethodInsnNode(Opcodes.INVOKESTATIC,
