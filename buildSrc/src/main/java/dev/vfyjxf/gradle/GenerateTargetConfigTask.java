@@ -42,6 +42,10 @@ public abstract class GenerateTargetConfigTask extends DefaultTask {
         File mappingFile = getMappingsFile().get().getAsFile();
         Yaml yaml = new Yaml();
         Map<String, Set<String>> allTypedTargets = new HashMap<>();
+        Map<String, List<Object>> structuredSections = new LinkedHashMap<>();
+        Gson gson = new GsonBuilder()
+                .setPrettyPrinting()
+                .create();
         try {
             Map<String, String> mappings = mappingFile.exists() && mappingFile.isFile() ?
                     yaml.load(Files.readString(mappingFile.toPath())) : new HashMap<>();
@@ -56,11 +60,20 @@ public abstract class GenerateTargetConfigTask extends DefaultTask {
                 if (!extension.equals("yaml")) continue;
 
                 try {
-                    Map<String, List<String>> typedConfig = yaml.load(Files.readString(file.toPath()));
+                    Map<String, List<Object>> typedConfig = yaml.load(Files.readString(file.toPath()));
+                    if (typedConfig == null) continue;
                     for (var entry : typedConfig.entrySet()) {
                         var type = entry.getKey();
-                        var targets = entry.getValue()
+                        List<Object> rawValues = entry.getValue();
+                        if (rawValues == null) continue;
+                        if (isStructuredSection(type, rawValues)) {
+                            structuredSections.computeIfAbsent(type, k -> new ArrayList<>()).addAll(rawValues);
+                            continue;
+                        }
+                        var targets = rawValues
                                 .stream()
+                                .filter(String.class::isInstance)
+                                .map(String.class::cast)
                                 .filter(this::checkTargetFormat)
                                 .distinct()
                                 .toList();
@@ -99,14 +112,17 @@ public abstract class GenerateTargetConfigTask extends DefaultTask {
                 typedJson.add("additional", new JsonArray());
                 targetsJson.add(type, typedJson);
             }
+            for (var entry : structuredSections.entrySet()) {
+                var typedJson = new JsonObject();
+                typedJson.add("default", gson.toJsonTree(entry.getValue()));
+                typedJson.add("additional", new JsonArray());
+                targetsJson.add(entry.getKey(), typedJson);
+            }
             targetsJson.add("removals", new JsonArray());
             targetsJson.add("suffixClassName", new JsonPrimitive(getSuffixClassName().get()));
 
             //endregion
             //region write to file
-            Gson gson = new GsonBuilder()
-                    .setPrettyPrinting()
-                    .create();
             String jsonStr = gson.toJson(targetsJson);
             File jsonFile = targetsJsonPath.toFile();
             if (jsonFile.exists()) {
@@ -127,6 +143,11 @@ public abstract class GenerateTargetConfigTask extends DefaultTask {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private static boolean isStructuredSection(String type, List<Object> values) {
+        if ("lucene".equals(type) || "shadowLucene".equals(type)) return true;
+        return !values.isEmpty() && values.get(0) instanceof Map;
     }
 
     private static String getFileExtension(String fileName) {

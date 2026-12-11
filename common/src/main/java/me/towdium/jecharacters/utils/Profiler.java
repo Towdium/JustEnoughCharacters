@@ -10,6 +10,8 @@ import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -22,10 +24,13 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.ServiceLoader;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Consumer;
 import java.util.zip.ZipEntry;
@@ -150,36 +155,96 @@ public class Profiler {
     private void scanJar(ZipFile f, Consumer<JarContainer> cbkJar) {
         EnumMap<Type, Set<String>> methods = new EnumMap<>(Type.class);
         for (Type t : Type.values()) methods.put(t, new TreeSet<>());
+        Map<String, LuceneAccumulator> lucene = new TreeMap<>();
 
         JarContainer ret = new JarContainer();
         f.stream().forEach(entry -> {
             try (InputStream is = f.getInputStream(entry)) {
-                if (entry.getName().equals(infoFiles.get(infoReader.getPlatform())))
+                if (infoReader != null && entry.getName().equals(infoFiles.get(infoReader.getPlatform())))
                     ret.mods = infoReader.readInfo(is);
                 else if (entry.getName().endsWith(".class")) {
                     long size = entry.getSize() + 4;
                     if (size > Integer.MAX_VALUE) {
                         LOGGER.info("Class file {} in jar file {} is too large, skip.", entry.getName(), f.getName());
-                    } else scanClass(is, methods);
+                    } else scanClass(is, methods, lucene);
                 } else if (entry.getName().endsWith(".jar")) {
-                    scanJarInJar(is, methods);
+                    scanJarInJar(is, methods, lucene);
                 }
             } catch (IOException e) {
                 LOGGER.info("Fail to read file {} in jar file {}, skip.", entry.getName(), f.getName());
             }
         });
 
-        if (methods.values().stream().anyMatch(i -> !i.isEmpty())) {
+        List<LuceneEntry> luceneEntries = buildLuceneEntries(lucene);
+        if (methods.values().stream().anyMatch(i -> !i.isEmpty()) || !luceneEntries.isEmpty()) {
             ret.contains = new ArrayList<>(methods.get(Type.CONTAINS));
             ret.regExp = new ArrayList<>(methods.get(Type.REGEXP));
             ret.suffix = new ArrayList<>(methods.get(Type.SUFFIX));
             ret.equals = new ArrayList<>(methods.get(Type.EQUALS));
             ret.startsWith = new ArrayList<>(methods.get(Type.STARTS_WITH));
+            if (!luceneEntries.isEmpty()) {
+                ret.lucene = luceneEntries;
+            }
             cbkJar.accept(ret);
         }
     }
 
-    private void scanClass(InputStream is, EnumMap<Type, Set<String>> methods)
+    /** Scans a single jar file for Lucene analyzer and query locators. */
+    public static List<LuceneEntry> scanLuceneInJar(ZipFile f) {
+        Map<String, LuceneAccumulator> lucene = new TreeMap<>();
+        f.stream().forEach(entry -> {
+            try (InputStream is = f.getInputStream(entry)) {
+                if (entry.getName().endsWith(".class")) {
+                    long size = entry.getSize() + 4;
+                    if (size <= Integer.MAX_VALUE) {
+                        scanLuceneClassStream(is, lucene);
+                    }
+                } else if (entry.getName().endsWith(".jar")) {
+                    scanLuceneJarInJar(is, lucene);
+                }
+            } catch (IOException e) {
+                LOGGER.info("Fail to read file {} in jar file {}, skip.", entry.getName(), f.getName());
+            }
+        });
+        return buildLuceneEntries(lucene);
+    }
+
+    /** Scans a single ASM ClassNode for Lucene analyzer and query locators. */
+    public static List<LuceneEntry> scanLuceneInClass(ClassNode classNode) {
+        Map<String, LuceneAccumulator> lucene = new TreeMap<>();
+        scanLuceneClass(classNode, lucene);
+        return buildLuceneEntries(lucene);
+    }
+
+    private static void scanLuceneClassStream(InputStream is, Map<String, LuceneAccumulator> lucene)
+            throws IOException {
+        ClassNode classNode = new ClassNode();
+        ClassReader classReader = new ClassReader(is);
+        try {
+            classReader.accept(classNode, 0);
+        } catch (Exception e) {
+            if (classNode.name == null) throw new IOException(e);
+        }
+        scanLuceneClass(classNode, lucene);
+    }
+
+    private static void scanLuceneJarInJar(InputStream is, Map<String, LuceneAccumulator> lucene)
+            throws IOException {
+        ZipInputStream stream = new ZipInputStream(is);
+        ZipEntry entry;
+        while ((entry = stream.getNextEntry()) != null) {
+            if (entry.getName().endsWith(".class")) {
+                scanLuceneClassStream(stream, lucene);
+            } else if (entry.getName().endsWith(".jar")) {
+                scanLuceneJarInJar(new ZipInputStream(stream), lucene);
+            }
+        }
+    }
+
+    private void scanClass(
+            InputStream is,
+            EnumMap<Type, Set<String>> methods,
+            Map<String, LuceneAccumulator> lucene)
             throws IOException {
         ClassNode classNode = new ClassNode();
         ClassReader classReader = new ClassReader(is);
@@ -195,17 +260,280 @@ public class Profiler {
                 ANALYZERS.forEach(i -> i.analyze(node, classNode, methodNode, methods));
             }
         });
+        scanLuceneClass(classNode, lucene);
     }
 
-    private void scanJarInJar(InputStream is, EnumMap<Type, Set<String>> methods) throws IOException {
+    private void scanJarInJar(
+            InputStream is,
+            EnumMap<Type, Set<String>> methods,
+            Map<String, LuceneAccumulator> lucene)
+            throws IOException {
         ZipInputStream stream = new ZipInputStream(is);
         ZipEntry entry;
         while ((entry = stream.getNextEntry()) != null) {
             if (entry.getName().endsWith(".class")) {
-                scanClass(stream, methods);
+                scanClass(stream, methods, lucene);
             } else if (entry.getName().endsWith(".jar")) {
-                scanJarInJar(new ZipInputStream(stream), methods);
+                scanJarInJar(new ZipInputStream(stream), methods, lucene);
             }
+        }
+    }
+
+    private static void scanLuceneClass(ClassNode classNode, Map<String, LuceneAccumulator> lucene) {
+        if (classNode.name == null) return;
+        String classDot = classNode.name.replace('/', '.');
+
+        Map<String, List<FieldNode>> staticAnalyzerFields = new HashMap<>();
+        if (classNode.fields != null) {
+            for (FieldNode field : classNode.fields) {
+                if ((field.access & Opcodes.ACC_STATIC) == 0) continue;
+                org.objectweb.asm.Type fieldType = org.objectweb.asm.Type.getType(field.desc);
+                if (fieldType.getSort() != org.objectweb.asm.Type.OBJECT) continue;
+                String pkg = extractLuceneAnalyzerPackage(fieldType.getInternalName());
+                if (pkg != null && !isLuceneInternalClass(classNode.name, pkg)) {
+                    staticAnalyzerFields.computeIfAbsent(pkg, k -> new ArrayList<>()).add(field);
+                }
+            }
+        }
+
+        for (MethodNode methodNode : classNode.methods) {
+            if ((methodNode.access & (Opcodes.ACC_SYNTHETIC | Opcodes.ACC_BRIDGE)) != 0) continue;
+            String locator = classDot + ":" + methodNode.name + methodNode.desc;
+            org.objectweb.asm.Type returnType = org.objectweb.asm.Type.getReturnType(methodNode.desc);
+
+            if (returnType.getSort() == org.objectweb.asm.Type.OBJECT) {
+                String retInternal = returnType.getInternalName();
+                String analyzerPkg = extractLuceneAnalyzerPackage(retInternal);
+                if (analyzerPkg != null && !isLuceneInternalClass(classNode.name, analyzerPkg)) {
+                    lucene.computeIfAbsent(analyzerPkg, LuceneAccumulator::new)
+                            .analyzers
+                            .add(new LuceneAnalyzerCandidate("wrapReturn", locator, null, null, null));
+                }
+                String queryPkg = extractLuceneQueryPackage(retInternal);
+                if (queryPkg != null && !isLuceneInternalClass(classNode.name, queryPkg)) {
+                    lucene.computeIfAbsent(queryPkg, LuceneAccumulator::new)
+                            .queries
+                            .add(new LuceneQueryCandidate("wrapReturn", locator, null, null, null));
+                }
+            }
+
+            boolean isClinit = "<clinit>".equals(methodNode.name);
+            Set<String> triggeredStaticFieldPkgs = null;
+            for (AbstractInsnNode insn : methodNode.instructions) {
+                if (insn instanceof MethodInsnNode call) {
+                    String parserPkg = extractLuceneQueryParserPackage(call.owner);
+                    if (parserPkg != null
+                            && "parse".equals(call.name)
+                            && !isLuceneInternalClass(classNode.name, parserPkg)) {
+                        org.objectweb.asm.Type callRet = org.objectweb.asm.Type.getReturnType(call.desc);
+                        if (callRet.getSort() == org.objectweb.asm.Type.OBJECT
+                                && parserPkg.equals(extractLuceneQueryPackage(callRet.getInternalName()))) {
+                            lucene.computeIfAbsent(parserPkg, LuceneAccumulator::new)
+                                    .queries
+                                    .add(
+                                            new LuceneQueryCandidate(
+                                                    "wrapCall",
+                                                    locator,
+                                                    call.owner.replace('/', '.'),
+                                                    call.name,
+                                                    call.desc));
+                        }
+                    }
+                    if (!isClinit && !staticAnalyzerFields.isEmpty()) {
+                        String idxPkg = extractLuceneIndexSetupPackage(call.owner);
+                        if (idxPkg != null && staticAnalyzerFields.containsKey(idxPkg)) {
+                            if (triggeredStaticFieldPkgs == null) triggeredStaticFieldPkgs = new LinkedHashSet<>();
+                            triggeredStaticFieldPkgs.add(idxPkg);
+                        }
+                    }
+                } else if (!isClinit
+                        && !staticAnalyzerFields.isEmpty()
+                        && insn instanceof FieldInsnNode fi
+                        && fi.getOpcode() == Opcodes.GETSTATIC
+                        && fi.owner.equals(classNode.name)) {
+                    org.objectweb.asm.Type ft = org.objectweb.asm.Type.getType(fi.desc);
+                    if (ft.getSort() == org.objectweb.asm.Type.OBJECT) {
+                        String pkg = extractLuceneAnalyzerPackage(ft.getInternalName());
+                        if (pkg != null && staticAnalyzerFields.containsKey(pkg)) {
+                            if (triggeredStaticFieldPkgs == null) triggeredStaticFieldPkgs = new LinkedHashSet<>();
+                            triggeredStaticFieldPkgs.add(pkg);
+                        }
+                    }
+                }
+            }
+
+            if (triggeredStaticFieldPkgs != null) {
+                for (String pkg : triggeredStaticFieldPkgs) {
+                    LuceneAccumulator acc = lucene.computeIfAbsent(pkg, LuceneAccumulator::new);
+                    for (FieldNode field : staticAnalyzerFields.get(pkg)) {
+                        acc.analyzers.add(
+                                new LuceneAnalyzerCandidate(
+                                        "setStaticField", locator, classDot, field.name, field.desc));
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean isLuceneInternalClass(String classInternal, String pkgInternal) {
+        return classInternal.startsWith(pkgInternal + "/");
+    }
+
+    private static @Nullable String extractLuceneAnalyzerPackage(String internalName) {
+        if (internalName.endsWith("/analysis/Analyzer")) {
+            return internalName.substring(0, internalName.length() - "/analysis/Analyzer".length());
+        }
+        return null;
+    }
+
+    private static @Nullable String extractLuceneQueryPackage(String internalName) {
+        if (internalName.endsWith("/search/Query")) {
+            return internalName.substring(0, internalName.length() - "/search/Query".length());
+        }
+        return null;
+    }
+
+    private static @Nullable String extractLuceneQueryParserPackage(String internalName) {
+        String[] suffixes = {
+            "/queryparser/classic/MultiFieldQueryParser",
+            "/queryparser/classic/QueryParser",
+            "/queryparser/classic/QueryParserBase"
+        };
+        for (String suffix : suffixes) {
+            if (internalName.endsWith(suffix)) {
+                return internalName.substring(0, internalName.length() - suffix.length());
+            }
+        }
+        return null;
+    }
+
+    private static @Nullable String extractLuceneIndexSetupPackage(String internalName) {
+        String[] suffixes = {
+            "/index/IndexWriterConfig",
+            "/analysis/miscellaneous/PerFieldAnalyzerWrapper"
+        };
+        for (String suffix : suffixes) {
+            if (internalName.endsWith(suffix)) {
+                return internalName.substring(0, internalName.length() - suffix.length());
+            }
+        }
+        return null;
+    }
+
+    private static List<LuceneEntry> buildLuceneEntries(Map<String, LuceneAccumulator> lucene) {
+        List<LuceneEntry> entries = new ArrayList<>();
+        for (LuceneAccumulator acc : lucene.values()) {
+            if (acc.analyzers.isEmpty() && acc.queries.isEmpty()) continue;
+            String pkgDot = acc.pkgInternal.replace('/', '.');
+            entries.add(
+                    new LuceneEntry(
+                            pkgDot,
+                            !"org.apache.lucene".equals(pkgDot),
+                            new ArrayList<>(acc.analyzers),
+                            new ArrayList<>(acc.queries)));
+        }
+        return entries;
+    }
+
+    private static class LuceneAccumulator {
+        final String pkgInternal;
+        final Set<LuceneAnalyzerCandidate> analyzers = new LinkedHashSet<>();
+        final Set<LuceneQueryCandidate> queries = new LinkedHashSet<>();
+
+        LuceneAccumulator(String pkgInternal) {
+            this.pkgInternal = pkgInternal;
+        }
+    }
+
+    public static class LuceneEntry {
+        public final String lucenePackage;
+        public final boolean shadowed;
+        public final List<LuceneAnalyzerCandidate> analyzers;
+        public final List<LuceneQueryCandidate> queries;
+
+        public LuceneEntry(
+                String lucenePackage,
+                boolean shadowed,
+                List<LuceneAnalyzerCandidate> analyzers,
+                List<LuceneQueryCandidate> queries) {
+            this.lucenePackage = lucenePackage;
+            this.shadowed = shadowed;
+            this.analyzers = analyzers;
+            this.queries = queries;
+        }
+    }
+
+    public static class LuceneAnalyzerCandidate {
+        public final String mode;
+        public final String target;
+        public final @Nullable String fieldOwner;
+        public final @Nullable String fieldName;
+        public final @Nullable String fieldDesc;
+
+        public LuceneAnalyzerCandidate(
+                String mode,
+                String target,
+                @Nullable String fieldOwner,
+                @Nullable String fieldName,
+                @Nullable String fieldDesc) {
+            this.mode = mode;
+            this.target = target;
+            this.fieldOwner = fieldOwner;
+            this.fieldName = fieldName;
+            this.fieldDesc = fieldDesc;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof LuceneAnalyzerCandidate that)) return false;
+            return Objects.equals(mode, that.mode)
+                    && Objects.equals(target, that.target)
+                    && Objects.equals(fieldOwner, that.fieldOwner)
+                    && Objects.equals(fieldName, that.fieldName)
+                    && Objects.equals(fieldDesc, that.fieldDesc);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mode, target, fieldOwner, fieldName, fieldDesc);
+        }
+    }
+
+    public static class LuceneQueryCandidate {
+        public final String mode;
+        public final String target;
+        public final @Nullable String callOwner;
+        public final @Nullable String callName;
+        public final @Nullable String callDesc;
+
+        public LuceneQueryCandidate(
+                String mode,
+                String target,
+                @Nullable String callOwner,
+                @Nullable String callName,
+                @Nullable String callDesc) {
+            this.mode = mode;
+            this.target = target;
+            this.callOwner = callOwner;
+            this.callName = callName;
+            this.callDesc = callDesc;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof LuceneQueryCandidate that)) return false;
+            return Objects.equals(mode, that.mode)
+                    && Objects.equals(target, that.target)
+                    && Objects.equals(callOwner, that.callOwner)
+                    && Objects.equals(callName, that.callName)
+                    && Objects.equals(callDesc, that.callDesc);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mode, target, callOwner, callName, callDesc);
         }
     }
 
@@ -221,6 +549,7 @@ public class Profiler {
         List<String> suffix;
         List<String> equals;
         List<String> startsWith;
+        List<LuceneEntry> lucene;
     }
 
     @SuppressWarnings("unused")

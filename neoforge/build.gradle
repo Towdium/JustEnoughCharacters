@@ -50,8 +50,22 @@ dependencies {
     compileOnly project(':common')
 
     jarJar(project(':coremod-neoforge'))
-    jarJar(implementation("com.github.towdium:PinIn:${verpinin}"))
-    clientAdditionalRuntimeClasspath "com.github.towdium:PinIn:${verpinin}"
+    jarJar(implementation("com.github.vfyjxf.PhonIn:phonin-core:${verphonin}")) {
+        transitive = false
+    }
+    jarJar(implementation("com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}")) {
+        transitive = false
+    }
+    jarJar(implementation("com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}")) {
+        transitive = false
+    }
+    jarJar(implementation("com.github.vfyjxf.PhonIn:phonin-lucene:${verphonin}")) {
+        transitive = false
+    }
+    clientAdditionalRuntimeClasspath "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}"
+    clientAdditionalRuntimeClasspath "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}"
+    clientAdditionalRuntimeClasspath "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}"
+    clientAdditionalRuntimeClasspath "com.github.vfyjxf.PhonIn:phonin-lucene:${verphonin}"
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     compileOnly 'com.google.auto.service:auto-service-annotations:1.1.1'
     annotationProcessor 'com.google.auto.service:auto-service:1.1.1'

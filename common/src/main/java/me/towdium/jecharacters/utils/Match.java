@@ -1,31 +1,70 @@
 package me.towdium.jecharacters.utils;
 
+import dev.vfyjxf.phonin.AbbrevPolicy;
+import dev.vfyjxf.phonin.MatchMode;
+import dev.vfyjxf.phonin.PhonInConfig;
+import dev.vfyjxf.phonin.PhonInEngine;
+import dev.vfyjxf.phonin.PhoneticSpec;
+import dev.vfyjxf.phonin.dict.DictionaryOverlay;
+import dev.vfyjxf.phonin.fuzzy.FuzzyRules;
+import dev.vfyjxf.phonin.search.TreeSearcher;
 import me.towdium.jecharacters.config.JechConfig;
-import me.towdium.pinin.DictLoader;
-import me.towdium.pinin.PinIn;
-import me.towdium.pinin.searchers.TreeSearcher;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.util.Collections;
-import java.util.Set;
-import java.util.WeakHashMap;
-import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import static me.towdium.pinin.searchers.Searcher.Logic.CONTAIN;
-
 public class Match {
     private static final Logger LOGGER = LogManager.getLogger("Jech Match");
-    public static final PinIn context = new PinIn(new Loader()).config().accelerate(true).commit();
+    private static final DictionaryOverlay JECH_OVERLAY = DictionaryOverlay.builder(PhoneticSpec.MANDARIN)
+            .put('\u9FCF', "mai4")   // 钅麦
+            .put('\u9FD4', "ge1")    // 钅哥
+            .put('\u9FED', "ni3")    // 钅尔
+            .put('\u9FEC', "tian2")  // 石田
+            .put('\u9FEB', "ao4")    // 奥气
+            .put('\uE900', "lu2")    // 钅卢
+            .put('\uE901', "du4")    // 钅杜
+            .put('\uE902', "xi3")    // 钅喜
+            .put('\uE903', "bo1")    // 钅波
+            .put('\uE904', "hei1")   // 钅黑
+            .put('\uE906', "da2")    // 钅达
+            .put('\uE907', "lun2")   // 钅仑
+            .put('\uE910', "fu1")    // 钅夫
+            .put('\uE912', "li4")    // 钅立
+            .build();
+
+    public static final PhonInEngine context = PhonInEngine.builder(buildConfig())
+            .dictionaries(b -> b.loadClasspath(PhoneticSpec.MANDARIN)
+                    .loadClasspath(PhoneticSpec.ZHUYIN)
+                    .overlay(JECH_OVERLAY))
+            .build();
     static final Pattern p = Pattern.compile("a");
-    static Set<TreeSearcher<?>> searchers = Collections.newSetFromMap(new WeakHashMap<>());
+
+    private static PhonInConfig buildConfig() {
+        JechConfig.Spell spell = JechConfig.enumKeyboard;
+        PhoneticSpec spec = spell.spec();
+        PhonInConfig.Builder builder = PhonInConfig.builder(spec)
+                .keyboard(spell.get())
+                .abbrevPolicy(AbbrevPolicy.INITIALS);
+        if (spec == PhoneticSpec.MANDARIN) {
+            builder.fuzzy(FuzzyRules.ZH_Z, JechConfig.enableFZh2z)
+                    .fuzzy(FuzzyRules.SH_S, JechConfig.enableFSh2s)
+                    .fuzzy(FuzzyRules.CH_C, JechConfig.enableFCh2c)
+                    .fuzzy(FuzzyRules.ANG_AN, JechConfig.enableFAng2an)
+                    .fuzzy(FuzzyRules.ING_IN, JechConfig.enableFIng2in)
+                    .fuzzy(FuzzyRules.ENG_EN, JechConfig.enableFEng2en)
+                    .fuzzy(FuzzyRules.U_V, JechConfig.enableFU2v);
+        } else if (spec == PhoneticSpec.ZHUYIN) {
+            builder.fuzzy(FuzzyRules.ZHUYIN_ZH_Z, JechConfig.enableFZh2z)
+                    .fuzzy(FuzzyRules.ZHUYIN_SH_S, JechConfig.enableFSh2s)
+                    .fuzzy(FuzzyRules.ZHUYIN_CH_C, JechConfig.enableFCh2c);
+        }
+        return builder.build();
+    }
 
     public static <T> TreeSearcher<T> searcher() {
-        TreeSearcher<T> ret = new TreeSearcher<>(CONTAIN, context);
-        searchers.add(ret);
-        return ret;
+        return context.newTreeSearcher(MatchMode.CONTAINS);
     }
 
     // Psi
@@ -95,33 +134,7 @@ public class Match {
     }
 
     public static void onConfigChange() {
-        context.config().keyboard(JechConfig.enumKeyboard.get())
-                .fAng2An(JechConfig.enableFAng2an).fEng2En(JechConfig.enableFEng2en)
-                .fIng2In(JechConfig.enableFIng2in).fZh2Z(JechConfig.enableFZh2z)
-                .fCh2C(JechConfig.enableFCh2c).fSh2S(JechConfig.enableFSh2s)
-                .fU2V(JechConfig.enableFU2v).commit();
-        searchers.forEach(TreeSearcher::refresh);
-    }
-
-    private static class Loader extends DictLoader.Default {
-        @Override
-        public void load(BiConsumer<Character, String[]> feed) {
-            super.load(feed);
-            feed.accept('\u9FCF', new String[]{"mai4"});   // 钅麦
-            feed.accept('\u9FD4', new String[]{"ge1"});    // 钅哥
-            feed.accept('\u9FED', new String[]{"ni3"});    // 钅尔
-            feed.accept('\u9FEC', new String[]{"tian2"});  // 石田
-            feed.accept('\u9FEB', new String[]{"ao4"});    // 奥气
-            feed.accept('\uE900', new String[]{"lu2"});    // 钅卢
-            feed.accept('\uE901', new String[]{"du4"});    // 钅杜
-            feed.accept('\uE902', new String[]{"xi3"});    // 钅喜
-            feed.accept('\uE903', new String[]{"bo1"});    // 钅波
-            feed.accept('\uE904', new String[]{"hei1"});   // 钅黑
-            feed.accept('\uE906', new String[]{"da2"});    // 钅达
-            feed.accept('\uE907', new String[]{"lun2"});   // 钅仑
-            feed.accept('\uE910', new String[]{"fu1"});    // 钅夫
-            feed.accept('\uE912', new String[]{"li4"});    // 钅立
-        }
+        context.reloadConfig(buildConfig());
     }
 
 }

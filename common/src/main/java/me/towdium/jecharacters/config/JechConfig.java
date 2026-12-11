@@ -1,6 +1,9 @@
 package me.towdium.jecharacters.config;
 
-import me.towdium.pinin.Keyboard;
+import dev.vfyjxf.phonin.Keyboard;
+import dev.vfyjxf.phonin.PhoneticSpec;
+import dev.vfyjxf.phonin.mandarin.ShuangpinKeyboard;
+import dev.vfyjxf.phonin.zhuyin.DaqianKeyboard;
 import org.jetbrains.annotations.Nullable;
 
 public final class JechConfig {
@@ -30,20 +33,26 @@ public final class JechConfig {
     }
 
     public enum Spell {
-        QUANPIN(Keyboard.QUANPIN),
-        DAQIAN(Keyboard.DAQIAN),
-        XIAOHE(Keyboard.XIAOHE),
-        ZIRANMA(Keyboard.ZIRANMA),
-        SOUGOU(Keyboard.SOUGOU),
-        GUOBIAO(Keyboard.GUOBIAO),
-        MICROSOFT(Keyboard.MICROSOFT),
-        PINYINPP(Keyboard.PINYINPP),
-        ZIGUANG(Keyboard.ZIGUANG);
+        QUANPIN(PhoneticSpec.MANDARIN, Keyboard.IDENTITY),
+        DAQIAN(PhoneticSpec.ZHUYIN, DaqianKeyboard.instance()),
+        XIAOHE(PhoneticSpec.MANDARIN, ShuangpinKeyboard.flypy()),
+        ZIRANMA(PhoneticSpec.MANDARIN, ShuangpinKeyboard.zrm()),
+        SOUGOU(PhoneticSpec.MANDARIN, ShuangpinKeyboard.sogou()),
+        GUOBIAO(PhoneticSpec.MANDARIN, ShuangpinKeyboard.guobiao()),
+        MICROSOFT(PhoneticSpec.MANDARIN, ShuangpinKeyboard.mspy()),
+        PINYINPP(PhoneticSpec.MANDARIN, ShuangpinKeyboard.pyjj()),
+        ZIGUANG(PhoneticSpec.MANDARIN, ShuangpinKeyboard.ziguang());
 
+        public final PhoneticSpec spec;
         public final Keyboard keyboard;
 
-        Spell(Keyboard keyboard) {
+        Spell(PhoneticSpec spec, Keyboard keyboard) {
+            this.spec = spec;
             this.keyboard = keyboard;
+        }
+
+        public PhoneticSpec spec() {
+            return spec;
         }
 
         public Keyboard get() {

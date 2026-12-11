@@ -21,7 +21,12 @@ neoForge {
 
 
 dependencies {
-    compileOnly "com.github.towdium:PinIn:${verpinin}"
+    compileOnly "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}"
+    compileOnly "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}"
+    compileOnly "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}"
+    compileOnly("com.github.vfyjxf.PhonIn:phonin-lucene:${verphonin}") {
+        transitive = false
+    }
     implementation 'org.ow2.asm:asm:9.6'
     implementation 'org.ow2.asm:asm-tree:9.6'
     compileOnlyApi "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
@@ -31,6 +36,22 @@ dependencies {
     compileOnlyApi('net.mezzdev:suffixtree:1.1.0') {
         transitive = false
     }
+
+    testImplementation "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}"
+    testImplementation "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}"
+    testImplementation "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}"
+    testImplementation("com.github.vfyjxf.PhonIn:phonin-lucene:${verphonin}") {
+        transitive = false
+    }
+    testImplementation project(':coremod-common')
+    testImplementation 'com.google.code.gson:gson:2.10.1'
+    testImplementation 'org.apache.logging.log4j:log4j-api:2.19.0'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
 }
 
 idea {

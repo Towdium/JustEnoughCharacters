@@ -325,3 +325,60 @@
   "com.denfop.screen.ScreenVeinSensor:drawGuiContainerBackgroundLayer(Lnet/minecraft/client/gui/GuiGraphics;FII)V", # Industrial Upgrade (since 3.4.0.13)
   "org.embeddedt.embeddium.impl.util.StringUtils:fuzzySearch(Ljava/lang/Iterable;Ljava/lang/String;ILjava/util/function/Function;)Ljava/util/List;", # Embeddium (verified on 1.0.15+mc1.21.1)
 ]
+
+"lucene": [
+  {
+    id: "guideme", # Applied Energistics 2 / GuideME
+    lucenePackage: "guideme.internal.shaded.lucene",
+    analyzers: [
+      {
+        mode: "wrapReturn",
+        target: "guideme.internal.search.LanguageSpecificAnalyzerWrapper:getWrappedAnalyzer(Ljava/lang/String;)Lguideme/internal/shaded/lucene/analysis/Analyzer;",
+        fieldArgIndex: 1,
+        fieldSuffixes: ["_cn", "_zh"]
+      }
+    ],
+    queries: [
+      {
+        mode: "wrapReturn",
+        target: "guideme.internal.search.GuideQueryParser:parse(Ljava/lang/String;Lguideme/internal/shaded/lucene/analysis/Analyzer;Ljava/util/Collection;)Lguideme/internal/shaded/lucene/search/Query;",
+        queryArgIndex: 0,
+        analyzerArgIndex: 1,
+        languagesArgIndex: 2,
+        fields: [
+          { name: "page_title_{lang}", boost: 1.2 },
+          { name: "page_text_{lang}", boost: 1.0 }
+        ],
+        allowPrefix: true
+      }
+    ]
+  },
+  {
+    id: "ars_nouveau", # Ars Nouveau (Worn Notebook documentation search)
+    lucenePackage: "org.apache.lucene.ars_nouveau",
+    analyzers: [
+      {
+        mode: "setStaticField",
+        target: "com.hollingsworth.arsnouveau.api.documentation.search.Search:initSearchIndex()V",
+        fieldOwner: "com.hollingsworth.arsnouveau.api.documentation.search.Search",
+        fieldName: "cjkAnalyzer",
+        fieldDesc: "Lorg/apache/lucene/ars_nouveau/analysis/Analyzer;"
+      }
+    ],
+    queries: [
+      {
+        mode: "wrapCall",
+        target: "com.hollingsworth.arsnouveau.api.documentation.search.Search:search(Ljava/lang/String;)Ljava/util/List;",
+        callOwner: "org.apache.lucene.ars_nouveau.queryparser.classic.MultiFieldQueryParser",
+        callName: "parse",
+        callDesc: "(Ljava/lang/String;)Lorg/apache/lucene/ars_nouveau/search/Query;",
+        queryArgIndex: 0,
+        fields: [
+          { name: "titleCjk", boost: 4.0 },
+          { name: "tagsCjk", boost: 2.0 }
+        ],
+        allowPrefix: true
+      }
+    ]
+  }
+]

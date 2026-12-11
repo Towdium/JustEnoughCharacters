@@ -17,8 +17,16 @@ dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings loom.officialMojangMappings()
     compileOnly project(':common')
-    implementation "com.github.towdium:PinIn:${verpinin}"
-    include "com.github.Towdium:PinIn:${verpinin}"
+    implementation "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}"
+    implementation "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}"
+    implementation "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}"
+    implementation("com.github.vfyjxf.PhonIn:phonin-lucene:${verphonin}") {
+        transitive = false
+    }
+    include "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}"
+    include "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}"
+    include "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}"
+    include "com.github.vfyjxf.PhonIn:phonin-lucene:${verphonin}"
     implementation project(":coremod-common")
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"

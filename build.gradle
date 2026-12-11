@@ -5,6 +5,7 @@ plugins {
 
 subprojects { Project subproject ->
     repositories {
+        mavenLocal()
         mavenCentral()
         maven { url = 'https://jitpack.io' }
         maven { url = "https://dvs1.progwml6.com/files/maven/" }
@@ -15,5 +16,13 @@ subprojects { Project subproject ->
 
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
+    }
+
+    def checkFqn = tasks.register('checkFqn', dev.vfyjxf.gradle.CheckFqnTask) {
+        group = 'verification'
+        description = 'Checks Java sources for unnecessary fully qualified class names.'
+    }
+    tasks.matching { it.name == 'check' }.configureEach {
+        dependsOn(checkFqn)
     }
 }
