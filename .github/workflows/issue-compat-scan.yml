@@ -17,6 +17,14 @@ on:
         required: false
         type: string
         default: "compat-harness"
+      run_profiler:
+        description: "Download mod JAR and run bytecode profiler for candidate hooks"
+        required: false
+        type: boolean
+        default: true
+    secrets:
+      CF_API_KEY:
+        required: false
 
   workflow_dispatch:
     inputs:
@@ -29,6 +37,11 @@ on:
         required: false
         type: string
         default: "1.21.1"
+      run_profiler:
+        description: "Download mod JAR and run bytecode profiler for candidate hooks"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   issues: write
@@ -52,7 +65,13 @@ jobs:
             generate.yaml
           path: jech-src
 
-      - name: Fetch issue and run compatibility scan
+      - name: Setup JDK 21 (for javap bytecode profiler)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Fetch issue and run static compatibility scan
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -73,6 +92,62 @@ jobs:
             --generate-yaml jech-src/generate.yaml \
             --json-out scan_result.json \
             --markdown-out scan_comment.md
+
+      - name: Download mod JAR and run bytecode profiler (best-effort)
+        if: ${{ inputs.run_profiler != false }}
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+        run: |
+          python3 - << 'PY'
+          import json, os, subprocess, sys
+          res = json.load(open("scan_result.json", encoding="utf-8"))
+          ids = res.get("identifiers", {})
+          mc_versions = res.get("mc_versions", [])
+          loaders = res.get("loaders", [])
+          mc_ver = mc_versions[0] if mc_versions else "1.21.1"
+          loader = loaders[0] if loaders else "neoforge"
+          issue_num = os.environ.get("ISSUE_NUMBER", "")
+
+          cmd = [
+              sys.executable,
+              "harness/scripts/profile-mod-jar.py",
+              "--mc-version", mc_ver,
+              "--loader", loader,
+              "--generate-yaml", "jech-src/generate.yaml",
+              "--issue-number", issue_num,
+              "--json-out", "profiler_report.json",
+              "--markdown-out", "profiler_comment.md",
+          ]
+          if ids.get("modrinth_slugs"):
+              cmd += ["--modrinth-slug", ids["modrinth_slugs"][0]]
+          elif ids.get("curseforge_ids"):
+              cmd += ["--curseforge-id", ids["curseforge_ids"][0]]
+          elif ids.get("curseforge_slugs"):
+              cmd += ["--curseforge-slug", ids["curseforge_slugs"][0]]
+          else:
+              print("No Modrinth/CurseForge identifier found; skipping bytecode profiler.")
+              sys.exit(0)
+
+          p = subprocess.run(cmd, capture_output=True, text=True)
+          print(p.stdout)
+          if p.returncode != 0:
+              print("Profiler failed (non-fatal):", p.stderr, file=sys.stderr)
+              with open("scan_comment.md", "a", encoding="utf-8") as f:
+                  err_line = (p.stderr or p.stdout or "unknown error").strip().splitlines()[-1]
+                  f.write(f"\n#### 自动字节码 Profiler\n- 自动下载/扫描未完成：`{err_line}`\n")
+          else:
+              with open("scan_comment.md", "a", encoding="utf-8") as f:
+                  f.write("\n" + open("profiler_comment.md", encoding="utf-8").read())
+          PY
+
+      - name: Upload full bytecode profiler JSON report
+        if: ${{ always() && hashFiles('profiler_report.json') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: profiler-report-issue-${{ inputs.issue_number }}
+          path: profiler_report.json
+          retention-days: 14
 
       - name: Apply labels and post triage comment
         env:
