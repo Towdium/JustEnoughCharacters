@@ -402,14 +402,16 @@ def render_profiler_markdown(report: dict[str, Any], issue_number: str = "") -> 
     meta = report.get("mod", {})
     lines = ["", "#### 自动字节码 Profiler 候选分析（仅供参考）"]
     src_desc = meta.get("filename") or "unknown"
-    extra = []
-    if meta.get("source"):
-        extra.append(meta["source"])
-    if meta.get("project_id"):
-        extra.append(f"CF `{meta['project_id']}:{meta.get('file_id')}`")
-    elif meta.get("version_id"):
-        extra.append(f"Modrinth `{meta['version_id']}`")
-    lines.append(f"- **已扫描 JAR**：`{src_desc}`" + (f" ({', '.join(extra)})" if extra else ""))
+    source = meta.get("source")
+    coord = ""
+    if source == "curseforge" and meta.get("project_id"):
+        coord = f"（CurseForge `{meta['project_id']}:{meta.get('file_id')}`）"
+    elif source == "modrinth" and meta.get("version_id"):
+        slug = meta.get("slug")
+        coord = f"（Modrinth `{slug}` / `{meta['version_id']}`）" if slug else f"（Modrinth `{meta['version_id']}`）"
+    elif source == "local":
+        coord = "（本地文件）"
+    lines.append(f"- **已扫描 JAR**：`{src_desc}`{coord}")
 
     counts = {k: len(v) for k, v in report.get("raw", {}).items()}
     lines.append(
