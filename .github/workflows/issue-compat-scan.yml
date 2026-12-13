@@ -55,9 +55,10 @@ jobs:
       - name: Fetch issue and run compatibility scan
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ inputs.issue_number }}
         run: |
-          gh issue view "$ISSUE_NUMBER" --json title,body > issue.json
+          gh issue view "$ISSUE_NUMBER" --repo "$GH_REPO" --json title,body > issue.json
           python3 - << 'PY'
           import json
           data = json.load(open("issue.json", encoding="utf-8"))
@@ -76,19 +77,22 @@ jobs:
       - name: Apply labels and post triage comment
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           ISSUE_NUMBER: ${{ inputs.issue_number }}
         run: |
           python3 - << 'PY'
-          import json, subprocess
+          import json, os, subprocess
+          repo = os.environ["GH_REPO"]
+          issue_num = os.environ["ISSUE_NUMBER"]
           res = json.load(open("scan_result.json", encoding="utf-8"))
           for label in res.get("labels", []):
               subprocess.run(
-                  ["gh", "label", "create", label, "--force", "--description", "JECh compat triage"],
+                  ["gh", "label", "create", label, "--repo", repo, "--force", "--description", "JECh compat triage"],
                   check=False,
               )
               subprocess.run(
-                  ["gh", "issue", "edit", str("${{ inputs.issue_number }}"), "--add-label", label],
+                  ["gh", "issue", "edit", issue_num, "--repo", repo, "--add-label", label],
                   check=False,
               )
           PY
-          gh issue comment "$ISSUE_NUMBER" --body-file scan_comment.md
+          gh issue comment "$ISSUE_NUMBER" --repo "$GH_REPO" --body-file scan_comment.md
