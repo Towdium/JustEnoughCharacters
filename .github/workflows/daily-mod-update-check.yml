@@ -9,8 +9,8 @@ on:
       max_suites_per_loader:
         description: "Max updated suites per loader per run (0 = unlimited)"
         required: false
-        type: number
-        default: 25
+        type: string
+        default: "25"
       auto_merge:
         description: "Auto-merge version-bump PR when all updated suites pass"
         required: false
@@ -28,7 +28,7 @@ jobs:
     with:
       jech_ref: "1.21.1"
       harness_ref: "compat-harness"
-      max_suites_per_loader: ${{ inputs.max_suites_per_loader || 25 }}
+      max_suites_per_loader: ${{ inputs.max_suites_per_loader || '25' }}
       auto_merge: ${{ inputs.auto_merge != false }}
     secrets:
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
