@@ -138,6 +138,31 @@ jobs:
           ref: ${{ inputs.jech_ref || '1.21.1' }}
           path: jech-src
 
+      - name: Cache shared MC 1.21.1 NeoFormRuntime & Fabric Loom caches
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/neoformruntime
+            ~/.gradle/caches/fabric-loom
+          key: jech-mc-1.21.1-loader-caches-${{ inputs.loader }}-v1
+          restore-keys: |
+            jech-mc-1.21.1-loader-caches-${{ inputs.loader }}-
+            jech-mc-1.21.1-loader-caches-
+
+      - name: Cache Loom / ModDevGradle workspace toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            harness/.gradle/loom-cache
+            harness/runtime-1.21.1-fabric/.gradle/loom-cache
+            harness/runtime-1.21.1-neoforge/build/moddev
+            jech-src/.gradle/loom-cache
+            jech-src/fabric/.gradle/loom-cache
+            jech-src/neoforge/build/moddev
+          key: jech-compat-toolchain-1.21.1-${{ inputs.loader }}-${{ hashFiles('harness/gradle.properties', 'harness/**/build.gradle*') }}
+          restore-keys: |
+            jech-compat-toolchain-1.21.1-${{ inputs.loader }}-
+
       - name: Build JECh JAR from source (${{ inputs.loader }})
         if: ${{ inputs.jech_artifact_name == '' && inputs.jech_jar_url == '' }}
         working-directory: jech-src
@@ -193,17 +218,6 @@ jobs:
           fi
           echo "suites=$LIST" >> "$GITHUB_OUTPUT"
           echo "Resolved suites: $LIST"
-
-      - name: Cache Loom / ModDevGradle workspace toolchain
-        uses: actions/cache@v4
-        with:
-          path: |
-            harness/.gradle/loom-cache
-            harness/runtime-1.21.1-fabric/.gradle/loom-cache
-            harness/runtime-1.21.1-neoforge/build/moddev
-          key: jech-compat-toolchain-1.21.1-${{ inputs.loader }}-${{ hashFiles('harness/gradle.properties', 'harness/**/build.gradle*') }}
-          restore-keys: |
-            jech-compat-toolchain-1.21.1-${{ inputs.loader }}-
 
       - name: Cache downloaded mods
         uses: actions/cache@v4
