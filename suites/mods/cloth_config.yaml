@@ -16,7 +16,7 @@ environment:
     - source: modrinth
       name: cloth-config
       slug: cloth-config
-      version: "izKINKFg"
+      version: "hKRoaPL6" # cloth-config-15.0.166-neoforge.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth

@@ -16,7 +16,7 @@ environment:
     - source: modrinth
       name: jade
       slug: jade
-      version: "j3kLnyzH" # Jade-1.21.1-NeoForge-15.11.0.jar
+      version: "eYz2YBGT" # Jade-1.21.1-NeoForge-15.10.6.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
