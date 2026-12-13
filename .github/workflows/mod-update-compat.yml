@@ -1,0 +1,535 @@
+name: Daily Mod Update Compat Check (Reusable)
+
+on:
+  workflow_call:
+    inputs:
+      jech_ref:
+        description: "JECh source branch to build"
+        required: false
+        type: string
+        default: "1.21.1"
+      harness_ref:
+        description: "Branch containing compat-harness"
+        required: false
+        type: string
+        default: "compat-harness"
+      max_suites_per_loader:
+        description: "Maximum updated suites to test per loader per run (0 = unlimited)"
+        required: false
+        type: number
+        default: 25
+      auto_merge:
+        description: "Attempt to auto-merge the version-bump PR when updated suites pass"
+        required: false
+        type: boolean
+        default: true
+    secrets:
+      CF_API_KEY:
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  detect-updates:
+    runs-on: ubuntu-latest
+    outputs:
+      has_updates: ${{ steps.scan.outputs.has_updates }}
+      neoforge_suites: ${{ steps.scan.outputs.neoforge_suites }}
+      fabric_suites: ${{ steps.scan.outputs.fabric_suites }}
+    steps:
+      - name: Checkout compat-harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.harness_ref || 'compat-harness' }}
+          path: harness
+
+      - name: Check Modrinth & CurseForge for mod updates
+        id: scan
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          MAX_SUITES: ${{ inputs.max_suites_per_loader }}
+        run: |
+          python3 harness/scripts/check-mod-updates.py \
+            --suites-dir harness/suites \
+            --max-suites-per-loader "${MAX_SUITES:-25}" \
+            --json-out updates.json > /dev/null
+
+          python3 - << 'PY'
+          import json, os
+          data = json.load(open("updates.json", encoding="utf-8"))
+          neo = ",".join(data.get("neoforge_suites", []))
+          fab = ",".join(data.get("fabric_suites", []))
+          has = "true" if data.get("has_updates") else "false"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"has_updates={has}\n")
+              out.write(f"neoforge_suites={neo}\n")
+              out.write(f"fabric_suites={fab}\n")
+
+          summary_lines = [
+              "### 每日模组更新巡检结果",
+              f"- 已检查套件：{data.get('checked_suites', 0)}（跳过 `incompatible`: {data.get('skipped_incompatible', 0)}，去重查询: {data.get('unique_mod_lookups', 0)} 个模组）",
+          ]
+          if has == "false":
+              summary_lines.append("- 所有模组均为当前锁定最新版本，今日无需启动兼容性测试。")
+          else:
+              summary_lines.append(f"- 检测到更新的 NeoForge 套件：{len(data.get('neoforge_suites', []))} 个")
+              summary_lines.append(f"- 检测到更新的 Fabric 套件：{len(data.get('fabric_suites', []))} 个")
+              summary_lines.append("")
+              summary_lines.append("| 套件 | Loader | 模组 | 旧版本 | 新版本 |")
+              summary_lines.append("|---|---|---|---|---|")
+              for rel, info in data.get("suites", {}).items():
+                  for ch in info.get("changes", []):
+                      summary_lines.append(
+                          f"| `{rel}` | `{info['loader']}` | `{ch['name']}` | `{ch['old_version']}` | `{ch['new_version']}` (`{ch.get('new_filename', '')}`) |"
+                      )
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as sf:
+              sf.write("\n".join(summary_lines) + "\n")
+          PY
+
+      - name: Upload updates manifest
+        if: ${{ steps.scan.outputs.has_updates == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-mod-updates-manifest
+          path: updates.json
+          retention-days: 7
+
+  test-neoforge:
+    needs: detect-updates
+    if: ${{ needs.detect-updates.outputs.neoforge_suites != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout compat-harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.harness_ref || 'compat-harness' }}
+          path: harness
+
+      - name: Checkout JECh source branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.jech_ref || '1.21.1' }}
+          path: jech-src
+
+      - name: Download updates manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: daily-mod-updates-manifest
+          path: .
+
+      - name: Patch updated NeoForge suites in workspace
+        run: |
+          python3 harness/scripts/check-mod-updates.py \
+            --apply updates.json \
+            --repo-root harness \
+            --only-suites "${{ needs.detect-updates.outputs.neoforge_suites }}"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build JECh NeoForge JAR
+        working-directory: jech-src
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :neoforge:build -x test
+
+      - name: Locate JECh JAR
+        id: jar
+        run: |
+          JAR=$(find jech-src/neoforge/build/libs -maxdepth 1 -name "jecharacters-*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+          echo "path=$(realpath "$JAR")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache downloaded mods
+        uses: actions/cache@v4
+        with:
+          path: ~/.jech-compat/cache
+          key: jech-compat-mods-1.21.1-neoforge-daily-${{ github.run_id }}
+          restore-keys: |
+            jech-compat-mods-1.21.1-neoforge-
+
+      - name: Install headless Xvfb and Mesa software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
+
+      - name: Run NeoForge compat check on updated suites
+        id: compat
+        continue-on-error: true
+        working-directory: harness
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_GL_VERSION_OVERRIDE: "3.3"
+        run: |
+          chmod +x ./gradlew
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            ./gradlew runCompatMatrix \
+            -PcompatLoader=neoforge \
+            -PcompatSuites="${{ needs.detect-updates.outputs.neoforge_suites }}" \
+            -PcompatMode=parallel \
+            -PcompatConcurrency=2 \
+            -PcompatHeadless=true \
+            -PjechJar="${{ steps.jar.outputs.path }}"
+
+      - name: Upload NeoForge report & artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-neoforge-report
+          path: |
+            harness/runs/matrix-report.json
+            harness/runs/**/compat-out/
+            harness/runs/**/logs/latest.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  test-fabric:
+    needs: detect-updates
+    if: ${{ needs.detect-updates.outputs.fabric_suites != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout compat-harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.harness_ref || 'compat-harness' }}
+          path: harness
+
+      - name: Checkout JECh source branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.jech_ref || '1.21.1' }}
+          path: jech-src
+
+      - name: Download updates manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: daily-mod-updates-manifest
+          path: .
+
+      - name: Patch updated Fabric suites in workspace
+        run: |
+          python3 harness/scripts/check-mod-updates.py \
+            --apply updates.json \
+            --repo-root harness \
+            --only-suites "${{ needs.detect-updates.outputs.fabric_suites }}"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build JECh Fabric JAR
+        working-directory: jech-src
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :fabric:build -x test
+
+      - name: Locate JECh JAR
+        id: jar
+        run: |
+          JAR=$(find jech-src/fabric/build/libs -maxdepth 1 -name "jecharacters-*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+          echo "path=$(realpath "$JAR")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache downloaded mods
+        uses: actions/cache@v4
+        with:
+          path: ~/.jech-compat/cache
+          key: jech-compat-mods-1.21.1-fabric-daily-${{ github.run_id }}
+          restore-keys: |
+            jech-compat-mods-1.21.1-fabric-
+
+      - name: Install headless Xvfb and Mesa software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
+
+      - name: Run Fabric compat check on updated suites
+        id: compat
+        continue-on-error: true
+        working-directory: harness
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_GL_VERSION_OVERRIDE: "3.3"
+        run: |
+          chmod +x ./gradlew
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            ./gradlew runCompatMatrix \
+            -PcompatLoader=fabric \
+            -PcompatSuites="${{ needs.detect-updates.outputs.fabric_suites }}" \
+            -PcompatMode=parallel \
+            -PcompatConcurrency=2 \
+            -PcompatHeadless=true \
+            -PjechJar="${{ steps.jar.outputs.path }}"
+
+      - name: Upload Fabric report & artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-fabric-report
+          path: |
+            harness/runs/fabric/matrix-report.json
+            harness/runs/fabric/**/compat-out/
+            harness/runs/fabric/**/logs/latest.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  finalize:
+    needs: [detect-updates, test-neoforge, test-fabric]
+    if: ${{ always() && needs.detect-updates.outputs.has_updates == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout compat-harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.harness_ref || 'compat-harness' }}
+          path: harness
+          fetch-depth: 0
+
+      - name: Checkout JECh generate.yaml
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.jech_ref || '1.21.1' }}
+          sparse-checkout: |
+            generate.yaml
+          path: jech-src
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Download updates manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: daily-mod-updates-manifest
+          path: .
+
+      - name: Download NeoForge report (if present)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: daily-neoforge-report
+          path: reports/neoforge
+
+      - name: Download Fabric report (if present)
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: daily-fabric-report
+          path: reports/fabric
+
+      - name: Partition passed vs failed suites and open/merge PR or regression issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          AUTO_MERGE: ${{ inputs.auto_merge }}
+          HARNESS_REF: ${{ inputs.harness_ref || 'compat-harness' }}
+        run: |
+          python3 - << 'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+
+          repo = os.environ["GH_REPO"]
+          run_url = os.environ["RUN_URL"]
+          harness_ref = os.environ["HARNESS_REF"]
+          auto_merge = os.environ.get("AUTO_MERGE", "true").lower() == "true"
+
+          updates = json.load(open("updates.json", encoding="utf-8"))
+          suites_map = updates.get("suites", {})
+
+          # Load pass/fail status by (loader, suiteId)
+          status_by_key: dict[tuple[str, str], bool] = {}
+          for loader in ("neoforge", "fabric"):
+              for rp in Path(f"reports/{loader}").rglob("matrix-report.json"):
+                  rep = json.load(open(rp, encoding="utf-8"))
+                  for item in rep.get("suites", []):
+                      status_by_key[(loader, item["suiteId"])] = bool(item.get("passed"))
+
+          passed_paths: list[str] = []
+          failed_paths: list[str] = []
+          for rel, info in suites_map.items():
+              ok = status_by_key.get((info["loader"], info["suite_id"]), False)
+              if ok:
+                  passed_paths.append(rel)
+              else:
+                  failed_paths.append(rel)
+
+          print(f"Passed suites ({len(passed_paths)}): {passed_paths}")
+          print(f"Failed suites ({len(failed_paths)}): {failed_paths}")
+
+          # 1. Create / update PR for PASSED suites and attempt auto-merge
+          if passed_paths:
+              subprocess.run(
+                  [
+                      sys.executable,
+                      "harness/scripts/check-mod-updates.py",
+                      "--apply", "updates.json",
+                      "--repo-root", "harness",
+                      "--only-suites", ",".join(passed_paths),
+                  ],
+                  check=True,
+              )
+
+              bot_branch = "chore/compat-mod-updates"
+              git = lambda *args, check=True: subprocess.run(["git", "-C", "harness", *args], check=check, text=True, capture_output=True)
+              git("config", "user.name", "github-actions[bot]")
+              git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
+              git("checkout", "-B", bot_branch)
+              git("add", "suites/")
+              diff = git("diff", "--cached", "--quiet", check=False)
+              if diff.returncode != 0:
+                  git("commit", "-m", f"chore(compat): bump {len(passed_paths)} verified mod suite(s)")
+                  git("push", "--force", "origin", bot_branch)
+
+                  rows = [
+                      "### 每日模组版本自动更新（已通过 Compat Check）",
+                      "",
+                      f"- 验证流水线：{run_url}",
+                      f"- 通过套件数：`{len(passed_paths)}`",
+                      "",
+                      "| 套件 | Loader | 模组 | 旧版本 | 新版本 |",
+                      "|---|---|---|---|---|",
+                  ]
+                  for rel in passed_paths:
+                      info = suites_map[rel]
+                      for ch in info["changes"]:
+                          rows.append(
+                              f"| `{rel}` | `{info['loader']}` | `{ch['name']}` | `{ch['old_version']}` | `{ch['new_version']}` (`{ch.get('new_filename', '')}`) |"
+                          )
+                  Path("pr_body.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+                  existing = subprocess.run(
+                      [
+                          "gh", "pr", "list", "--repo", repo,
+                          "--base", harness_ref, "--head", bot_branch,
+                          "--state", "open", "--json", "url", "-q", ".[0].url",
+                      ],
+                      capture_output=True, text=True, check=False,
+                  ).stdout.strip()
+
+                  pr_url = existing
+                  if existing:
+                      subprocess.run(
+                          ["gh", "pr", "edit", existing, "--repo", repo, "--body-file", "pr_body.md"],
+                          check=False,
+                      )
+                  else:
+                      created = subprocess.run(
+                          [
+                              "gh", "pr", "create", "--repo", repo,
+                              "--base", harness_ref, "--head", bot_branch,
+                              "--title", f"chore(compat): bump {len(passed_paths)} verified mod version(s)",
+                              "--body-file", "pr_body.md",
+                          ],
+                          capture_output=True, text=True, check=False,
+                      )
+                      if created.returncode == 0:
+                          pr_url = created.stdout.strip().splitlines()[-1]
+                      else:
+                          print("WARNING: gh pr create failed:", created.stderr, file=sys.stderr)
+
+                  if pr_url and auto_merge:
+                      m = subprocess.run(
+                          ["gh", "pr", "merge", pr_url, "--repo", repo, "--squash", "--delete-branch"],
+                          capture_output=True, text=True, check=False,
+                      )
+                      if m.returncode != 0:
+                          print("Direct squash merge failed, trying --auto:", m.stderr, file=sys.stderr)
+                          m2 = subprocess.run(
+                              ["gh", "pr", "merge", pr_url, "--repo", repo, "--auto", "--squash", "--delete-branch"],
+                              capture_output=True, text=True, check=False,
+                          )
+                          if m2.returncode != 0:
+                              print("Auto-merge not enabled/permitted (PR left open for manual merge):", m2.stderr, file=sys.stderr)
+
+          # 2. For FAILED suites: run bytecode Profiler on updated mod and open/update regression issue
+          if failed_paths:
+              subprocess.run(
+                  ["gh", "label", "create", "mod-update-regression", "--repo", repo, "--force",
+                   "--description", "Mod upstream update broke JECh compat test"],
+                  check=False,
+              )
+              open_issues_raw = subprocess.run(
+                  ["gh", "issue", "list", "--repo", repo, "--label", "mod-update-regression",
+                   "--state", "open", "--limit", "50", "--json", "number,title"],
+                  capture_output=True, text=True, check=False,
+              ).stdout.strip()
+              open_issues = json.loads(open_issues_raw) if open_issues_raw else []
+              issue_by_title = {i["title"]: str(i["number"]) for i in open_issues}
+
+              for rel in failed_paths:
+                  info = suites_map[rel]
+                  suite_id = info["suite_id"]
+                  loader = info["loader"]
+                  mc_ver = info["mc_version"]
+                  title = f"[Compat Regression] {suite_id} ({loader} {mc_ver})"
+
+                  body_lines = [
+                      f"### 模组更新兼容性回归失败：`{suite_id}`",
+                      "",
+                      f"- **套件**：`{rel}` (`{loader}` / `{mc_ver}`)",
+                      f"- **CI 运行记录**（含失败截图与 `latest.log`）：{run_url}",
+                      "",
+                      "| 模组 | 旧版本 | 新版本 |",
+                      "|---|---|---|",
+                  ]
+                  for ch in info["changes"]:
+                      body_lines.append(
+                          f"| `{ch['name']}` | `{ch['old_version']}` | `{ch['new_version']}` (`{ch.get('new_filename', '')}`) |"
+                      )
+
+                  # Run bytecode profiler on the first updated mod
+                  first_ch = info["changes"][0]
+                  cmd = [
+                      sys.executable,
+                      "harness/scripts/profile-mod-jar.py",
+                      "--mc-version", mc_ver,
+                      "--loader", loader,
+                      "--generate-yaml", "jech-src/generate.yaml",
+                  ]
+                  if first_ch["source"] == "modrinth" and first_ch.get("slug"):
+                      cmd += ["--modrinth-slug", first_ch["slug"]]
+                  elif first_ch["source"] == "curseforge" and first_ch.get("project_id"):
+                      cmd += ["--curseforge-id", str(first_ch["project_id"])]
+                  else:
+                      cmd = []
+
+                  if cmd:
+                      p = subprocess.run(cmd, capture_output=True, text=True, check=False)
+                      if p.returncode == 0 and p.stdout.strip():
+                          body_lines.append("")
+                          body_lines.append(p.stdout.strip())
+
+                  body_file = Path(f"regression_{suite_id}.md")
+                  body_file.write_text("\n".join(body_lines) + "\n", encoding="utf-8")
+
+                  if title in issue_by_title:
+                      subprocess.run(
+                          ["gh", "issue", "comment", issue_by_title[title], "--repo", repo, "--body-file", str(body_file)],
+                          check=False,
+                      )
+                  else:
+                      subprocess.run(
+                          ["gh", "issue", "create", "--repo", repo, "--title", title,
+                           "--label", "mod-update-regression", "--body-file", str(body_file)],
+                          check=False,
+                      )
+
+          if failed_paths:
+              sys.exit(1)
+          PY
