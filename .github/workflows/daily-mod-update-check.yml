@@ -1,0 +1,34 @@
+name: Daily Mod Update Compat Check
+
+on:
+  schedule:
+    # Daily at 02:00 UTC (10:00 Beijing Time)
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      max_suites_per_loader:
+        description: "Max updated suites per loader per run (0 = unlimited)"
+        required: false
+        type: number
+        default: 25
+      auto_merge:
+        description: "Auto-merge version-bump PR when all updated suites pass"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  daily-check:
+    uses: Towdium/JustEnoughCharacters/.github/workflows/mod-update-compat.yml@compat-harness
+    with:
+      jech_ref: "1.21.1"
+      harness_ref: "compat-harness"
+      max_suites_per_loader: ${{ inputs.max_suites_per_loader || 25 }}
+      auto_merge: ${{ inputs.auto_merge != false }}
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
