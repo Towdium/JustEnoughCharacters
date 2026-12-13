@@ -27,13 +27,13 @@ environment:
     - source: curseforge
       name: sodium
       project_id: 394468
-      file_id: 6382649 # sodium-fabric-0.6.13+mc1.21.1.jar
+      file_id: 10139634 # sodium-fabric-0.8.15-mc1.21.1.jar
       version_strategy: latest_release
       resolve_dependencies: false
     - source: curseforge
       name: iris
       project_id: 455508
-      file_id: 6213635 # iris-fabric-1.8.8+mc1.21.1.jar
+      file_id: 8242801 # iris-fabric-1.8.14-beta.1+mc1.21.1.jar
       version_strategy: latest_release
       resolve_dependencies: false
     - source: curseforge
@@ -72,7 +72,7 @@ scenarios:
       - action: wait_ticks
         ticks: 8
       - action: click_widget
-        locator: { type: coord, x_percent: 0.31, y_percent: 0.03 }
+        locator: { type: coord, x_percent: 0.23, y_percent: 0.355 }
       - action: await_screen
         class_contains: "ShaderPackScreen"
         timeout_ms: 15000

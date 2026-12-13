@@ -69,7 +69,19 @@ tasks.named('jar', Jar).configure {
 tasks.register('exportCompatLaunchSpec') {
     group = 'verification'
     description = 'Exports a production-intermediary Fabric 1.21.1 client launch spec for SuiteMatrixRunner.'
-    dependsOn 'remapJar', 'downloadAssets'
+    dependsOn 'remapJar'
+    def hasCachedAssets = [
+            new File(gradle.gradleUserHomeDir, 'caches/neoformruntime/assets'),
+            new File(gradle.gradleUserHomeDir, 'caches/fabric-loom/assets'),
+            new File(rootProject.projectDir, '.gradle/loom-cache/assets'),
+            new File(project.projectDir, '.gradle/loom-cache/assets')
+    ].any { dir ->
+        new File(dir, "indexes/${minecraft_version}-17.json").exists() ||
+                new File(dir, 'indexes/17.json').exists()
+    }
+    if (!hasCachedAssets) {
+        dependsOn 'downloadAssets'
+    }
 
     def outFile = layout.buildDirectory.file('compat-launch-spec.json')
     inputs.property('fabricLoaderVersion', project.property('fabric_loader_version'))
