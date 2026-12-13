@@ -181,6 +181,11 @@ public final class RunWorkspacePreparer {
     private static void writeOptionsTxt(Path optionsTxt, CompatSuiteSpec spec) throws IOException {
         String lang = spec.environment.language != null ? spec.environment.language : "zh_cn";
         int guiScale = spec.environment.guiScale > 0 ? spec.environment.guiScale : 2;
+        // On macOS Retina (2x framebuffer: 1708x960), guiScale=2 yields 854x480 logical GUI coords.
+        // On 1x Linux Xvfb (854x480 framebuffer), halve guiScale (2 -> 1) to match the exact 854x480 GUI layout.
+        if (System.getProperty("os.name", "").toLowerCase().contains("linux")) {
+            guiScale = Math.max(1, guiScale / 2);
+        }
         String content = """
                 lang:%s
                 guiScale:%d

@@ -69,7 +69,7 @@ tasks.named('jar', Jar).configure {
 tasks.register('exportCompatLaunchSpec') {
     group = 'verification'
     description = 'Exports a production-intermediary Fabric 1.21.1 client launch spec for SuiteMatrixRunner.'
-    dependsOn 'remapJar'
+    dependsOn 'remapJar', 'downloadAssets'
 
     def outFile = layout.buildDirectory.file('compat-launch-spec.json')
     inputs.property('fabricLoaderVersion', project.property('fabric_loader_version'))
