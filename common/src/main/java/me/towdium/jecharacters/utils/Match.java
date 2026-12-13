@@ -88,6 +88,11 @@ public class Match {
         else return contains(a, b);
     }
 
+    public static boolean containsDefault(CharSequence a, CharSequence b, boolean ignoreCase, int mask, Object marker) {
+        boolean effectiveIgnoreCase = (mask & 2) == 0 && ignoreCase;
+        return contains(a, b, effectiveIgnoreCase);
+    }
+
     public static boolean equals(String s, Object o) {
         boolean b = o instanceof String && context.matches(s, (String) o);
         if (JechConfig.enableVerbose)

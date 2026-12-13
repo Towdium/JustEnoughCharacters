@@ -59,6 +59,10 @@ public class Profiler {
                     "(Ljava/lang/CharSequence;Ljava/lang/CharSequence)Z"
             ),
             new Analyzer.Invoke(
+                    Type.CONTAINS, true, "kotlin/text/StringsKt", "contains$default",
+                    "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;ZILjava/lang/Object;)Z"
+            ),
+            new Analyzer.Invoke(
                     Type.CONTAINS, true,
                     "org/apache/commons/lang3/StringUtils", "containsIgnoreCase",
                     "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z"

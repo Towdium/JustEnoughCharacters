@@ -119,6 +119,14 @@ public interface Transformer {
                 "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z"
         );
         transformInvoke(method,
+                "kotlin/text/StringsKt",
+                "contains$default",
+                "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;ZILjava/lang/Object;)Z",
+                "me/towdium/jecharacters/utils/Match",
+                "containsDefault",
+                "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;ZILjava/lang/Object;)Z"
+        );
+        transformInvoke(method,
                 "org/apache/commons/lang3/StringUtils",
                 "containsIgnoreCase",
                 "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z",
