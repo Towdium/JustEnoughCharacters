@@ -57,7 +57,8 @@ neoForge {
 
 dependencies {
     implementation project(':runtime-api')
-    def jechJar = rootProject.file(property('jech_jar_path'))
+    def jechJarPath = findProperty('jechJar') ?: property('jech_jar_path')
+    def jechJar = rootProject.file(jechJarPath)
     if (jechJar.exists()) {
         compileOnly files(jechJar)
     }

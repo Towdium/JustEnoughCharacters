@@ -33,7 +33,8 @@ dependencies {
     }
 
     implementation project(':runtime-api')
-    def jechFabricJar = rootProject.file(property('jech_fabric_jar_path'))
+    def jechFabricJarPath = findProperty('jechJar') ?: property('jech_fabric_jar_path')
+    def jechFabricJar = rootProject.file(jechFabricJarPath)
     if (jechFabricJar.exists()) {
         modCompileOnly files(jechFabricJar)
     }

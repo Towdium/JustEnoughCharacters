@@ -507,43 +507,30 @@ jobs:
                           if m2.returncode != 0:
                               print("Auto-merge not enabled/permitted (PR left open for manual merge):", m2.stderr, file=sys.stderr)
 
-          # 2. For FAILED suites: run bytecode Profiler on updated mod and open/update regression issue
+          # 2. For FAILED suites: run bytecode Profiler and write consolidated summary (NO auto-issue spam)
+          summary_lines = [
+              "### 每日模组更新 Compat Check 汇总",
+              f"- **通过套件**：`{len(passed_paths)}` 个",
+              f"- **失败套件**：`{len(failed_paths)}` 个",
+              f"- **缺失报告**：`{len(missing_report_paths)}` 个",
+          ]
           if failed_paths:
-              subprocess.run(
-                  ["gh", "label", "create", "mod-update-regression", "--repo", repo, "--force",
-                   "--description", "Mod upstream update broke JECh compat test"],
-                  check=False,
-              )
-              open_issues_raw = subprocess.run(
-                  ["gh", "issue", "list", "--repo", repo, "--label", "mod-update-regression",
-                   "--state", "open", "--limit", "50", "--json", "number,title"],
-                  capture_output=True, text=True, check=False,
-              ).stdout.strip()
-              open_issues = json.loads(open_issues_raw) if open_issues_raw else []
-              issue_by_title = {i["title"]: str(i["number"]) for i in open_issues}
-
+              summary_lines.append("")
+              summary_lines.append("#### 回归失败详情（不自动建 Issue，按需查看下方 Profiler 候选与失败 Artifact）")
               for rel in failed_paths:
                   info = suites_map[rel]
                   suite_id = info["suite_id"]
                   loader = info["loader"]
                   mc_ver = info["mc_version"]
-                  title = f"[Compat Regression] {suite_id} ({loader} {mc_ver})"
 
-                  body_lines = [
-                      f"### 模组更新兼容性回归失败：`{suite_id}`",
-                      "",
-                      f"- **套件**：`{rel}` (`{loader}` / `{mc_ver}`)",
-                      f"- **CI 运行记录**（含失败截图与 `latest.log`）：{run_url}",
-                      "",
-                      "| 模组 | 旧版本 | 新版本 |",
-                      "|---|---|---|",
-                  ]
+                  summary_lines.append("")
+                  summary_lines.append(f"##### `{suite_id}` (`{loader}` / `{mc_ver}`)")
+                  summary_lines.append(f"- 套件：`{rel}`")
                   for ch in info["changes"]:
-                      body_lines.append(
-                          f"| `{ch['name']}` | `{ch['old_version']}` | `{ch['new_version']}` (`{ch.get('new_filename', '')}`) |"
+                      summary_lines.append(
+                          f"- 模组：`{ch['name']}` (`{ch['old_version']}` -> `{ch['new_version']}` / `{ch.get('new_filename', '')}`)"
                       )
 
-                  # Run bytecode profiler on the first updated mod
                   first_ch = info["changes"][0]
                   cmd = [
                       sys.executable,
@@ -562,23 +549,12 @@ jobs:
                   if cmd:
                       p = subprocess.run(cmd, capture_output=True, text=True, check=False)
                       if p.returncode == 0 and p.stdout.strip():
-                          body_lines.append("")
-                          body_lines.append(p.stdout.strip())
+                          summary_lines.append(p.stdout.strip())
 
-                  body_file = Path(f"regression_{suite_id}.md")
-                  body_file.write_text("\n".join(body_lines) + "\n", encoding="utf-8")
-
-                  if title in issue_by_title:
-                      subprocess.run(
-                          ["gh", "issue", "comment", issue_by_title[title], "--repo", repo, "--body-file", str(body_file)],
-                          check=False,
-                      )
-                  else:
-                      subprocess.run(
-                          ["gh", "issue", "create", "--repo", repo, "--title", title,
-                           "--label", "mod-update-regression", "--body-file", str(body_file)],
-                          check=False,
-                      )
+          summary_md = "\n".join(summary_lines) + "\n"
+          Path("daily_regression_summary.md").write_text(summary_md, encoding="utf-8")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as sf:
+              sf.write(summary_md)
 
           if failed_paths or missing_report_paths:
               sys.exit(1)
