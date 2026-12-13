@@ -135,9 +135,13 @@ tasks.register('exportCompatLaunchSpec') {
             jvmArgsAll.add('-XstartOnFirstThread')
         }
 
+        def assetIndexId = new File(assetsDir, "indexes/${minecraft_version}-17.json").exists()
+                ? "${minecraft_version}-17"
+                : '17'
+
         def progArgsAll = [
                 '--version', minecraft_version.toString(),
-                '--assetIndex', '17',
+                '--assetIndex', assetIndexId,
                 '--assetsDir', assetsDir.absolutePath,
                 '--accessToken', '0'
         ]
