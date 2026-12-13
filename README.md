@@ -1,44 +1,40 @@
-[![][2]][1] 
-[![][3]][1]
-[![][4]][5]
+# JustEnoughCharacters (通用拼音搜索)
 
-# JustEnoughCharacters
+> **分支说明**：由于仓库默认分支历史原因，当前 `1.18` 分支已改造为**仓库主页与元信息分支**（专门存放项目介绍、分支导航、Issue 模板与自动扫描入口工作流）。原 Minecraft 1.18 Forge 模组源码已完整备份至 `1.18-archive` 分支。
 
-## 作用
+## 简介
 
-使用这个模组，你可以在市面上绝大部分模组中使用拼音搜索。这包括了各类模组的手册，物流模组的容器，还有各种稀奇古怪的场景。简体和繁体都可以使用。你可以使用原文，全拼，声母的各种组合进行搜索，你可以使用声调或者忽略声调，任何你能想到的组合都可以使用。模组默认使用全拼拼法，也可以通过修改配置切换到注音或者双拼。当然，双拼场景下字形辅助码是不能用的，但是你可以像其他拼法一样使用声调来过滤。任何不支持的模组搜索都欢迎到 issue 区提给我。
+使用 **JustEnoughCharacters (JECh)**，你可以在 Minecraft 原版以及市面上绝大多数模组中使用拼音搜索——包括各类模组手册、物流与存储终端、配置界面、JEI / EMI / REI 等。
 
-尽管有一些个人实现的代码库已经在当前版本支持 config GUI 了，Forge 在当前版本仍然没有官方支持，因此本模组目前也不开放图形化配置。你可以修改配置文件或者使用 `/jech` 命令来配置。
+- 支持**简体与繁体**中文，支持原文、全拼、首字母缩写及混合组合搜索；
+- 支持**全拼、双拼、注音**等多种拼法，并可按需启用或忽略声调；
+- 现行新版本基于 PhonIn / PinIn 匹配引擎，通过统一配置（`generate.yaml`）与字节码转换器实现跨 NeoForge / Fabric 模组适配。
 
-> 一个意外的好处是，和 JEI 一同使用时，JEI 的内存占用可能会缩减 100M 左右。
+## 分支导航
 
-## 原理
+请根据目标 Minecraft 版本或用途切换到对应分支：
 
-由于核心匹配逻辑已经分离到 [PinIn][9] 这个项目了，本模组当前版本的工作原理极为简单。我们只需要将各模组文本匹配相关的代码找到，然后替换成兼容拼音的实现即可。我们将相关的调用位置填写在 [generate.py][10] 里，然后基于 Forge 现版本的 coremod 机制，使用脚本直接生成所需的 coremod，编译时打入模组包中即可。当然，有一些模组需要特别的兼容处理，这一部分内容你可以在 [这里][11] 找到。
+| 分支 | 用途 / 对应版本 | 说明 |
+| --- | --- | --- |
+| `1.21.1` | **MC 1.21.1（NeoForge & Fabric）** | 当前主力维护分支（JECh 5.0.0+，集成 PhonIn 与数据驱动 Lucene 支持） |
+| `1.21.9+` | MC 1.21.9+ | 新版本适配分支 |
+| `1.21.4` | MC 1.21.4 | 1.21.4 维护分支 |
+| `1.20` | MC 1.20.x | 1.20 系列分支 |
+| `1.19` / `fabric-1.19` | MC 1.19.x | 1.19 Forge / Fabric 分支 |
+| `1.18-archive` / `fabric-1.18` | MC 1.18.x（归档） | 原 `1.18` 分支源码完整归档与 Fabric 1.18 分支 |
+| `1.16` / `1.12.0` | 历史版本 | 1.16 / 1.12 历史分支 |
+| `compat-harness` | **自动化兼容性测试框架** | 独立维护的 NeoForge & Fabric 无头自动化测试框架、回归套件与可复用 CI 工作流 |
 
-至于 Fabric，我实在没有时间研究如何进行开发了，但是基于 PinIn 的基础上进行开发的话，根据经验来看仍然会是一个小于 1k 行的小项目，这方面欢迎其他人接坑。本项目和 PinIn 的核心匹配逻辑，在肉眼可见的将来我还是会保持维护的，这方面不必担心。
+## 模组兼容反馈与自动扫描
 
-## 开发
+如果你发现某个模组的搜索框尚不支持拼音搜索，或现有适配在新版本失效：
 
-尽管直到目前该项目的贡献者屈指可数，给该项目贡献代码仍然是十分简单的。如果你发现有某个模组不支持拼音搜索，你只需要执行 `/jech profile` 命令获得一份全量搜索报告，排查该模组相关的调用栈（需要亿点点技巧），然后提交上来即可。当然，如果能力有限，直接把模组名甩给我也是欢迎的。
+1. 请在 Issues 页面选择 **Mod 兼容性适配 / 反馈** 模板（`.github/ISSUE_TEMPLATE/mod-compat.yml`），并附上 Modrinth 或 CurseForge 链接；
+2. 提交后，仓库工作流会自动调用 `compat-harness` 分支的扫描脚本，检查 `generate.yaml` 现有签名与自动化测试套件覆盖情况，并自动打标签与回复诊断摘要；
+3. 如希望自行排查，可在游戏内执行 `/jech profile` 导出搜索调用栈并提交 PR 至对应 MC 版本分支（如 `1.21.1`）。
 
 ## 致谢
 
-- 本模组更新到 1.16 的绝大部分工作是由 [yzl210][8] 完成的。
-- 本模组更新到 1.18 的绝大部分工作是由 [yzl210][8] 和 [vfyjxf][13] 完成的。
-- 本模组对于 1.16 的一吨 mod 的支持是由 [Death-123][12] 完成的。
-- 本模组的核心库 PinIn 中使用的拼音数据来自于 [地球拼音][6] 和 [pinyin-data][7]。
-
-[1]: https://minecraft.curseforge.com/projects/just-enough-characters
-[2]: http://cf.way2muchnoise.eu/full_250702_downloads.svg
-[3]: http://cf.way2muchnoise.eu/versions/250702.svg
-[4]: https://img.shields.io/discord/517485644163973120.svg?logo=discord
-[5]: https://discord.gg/M3fNfTW
-[6]: https://github.com/rime/rime-terra-pinyin
-[7]: https://github.com/mozillazg/pinyin-data
-[8]: https://github.com/yzl210
-[9]: https://github.com/Towdium/PinIn
-[10]: https://github.com/Towdium/JustEnoughCharacters/blob/1.16/generate.py
-[11]: https://github.com/Towdium/JustEnoughCharacters/tree/1.16/src/main/resources/me/towdium/jecharacters/scripts
-[12]: https://github.com/Death-123
-[13]: https://github.com/vfyjxf
+- 原作者：Towdium
+- 1.16 / 1.18 及后续多版本更新与持续维护：yzl210、vfyjxf、Death-123 以及所有贡献者。
+- 拼音数据来源：rime-terra-pinyin（地球拼音）与 pinyin-data。

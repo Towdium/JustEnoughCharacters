@@ -1,0 +1,20 @@
+name: Issue Compat Auto-Triage
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  triage:
+    if: >-
+      contains(github.event.issue.labels.*.name, 'compat-request') ||
+      startsWith(github.event.issue.title, '[Compat]')
+    uses: Towdium/JustEnoughCharacters/.github/workflows/issue-compat-scan.yml@compat-harness
+    with:
+      issue_number: ${{ github.event.issue.number }}
+      jech_ref: "1.21.1"
+      harness_ref: "compat-harness"
