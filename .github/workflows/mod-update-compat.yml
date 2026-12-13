@@ -16,8 +16,8 @@ on:
       max_suites_per_loader:
         description: "Maximum updated suites to test per loader per run (0 = unlimited)"
         required: false
-        type: number
-        default: 25
+        type: string
+        default: "25"
       auto_merge:
         description: "Attempt to auto-merge the version-bump PR when updated suites pass"
         required: false
