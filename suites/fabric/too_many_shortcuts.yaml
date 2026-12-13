@@ -16,7 +16,7 @@ environment:
     - source: modrinth
       name: too-many-shortcuts
       slug: too-many-shortcuts
-      version: "o4fyQKNQ" # 0.0.6+mc.1.21.1
+      version: "7JTRjh0r" # too-many-shortcuts-0.0.14.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

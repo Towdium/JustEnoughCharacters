@@ -22,7 +22,7 @@ environment:
     - source: modrinth
       name: cloth-config
       slug: cloth-config
-      version: "HpMb5wGb" # cloth-config-15.0.140-fabric.jar
+      version: "cJ3qekXn" # cloth-config-15.0.166-fabric.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
