@@ -194,6 +194,17 @@ jobs:
           echo "suites=$LIST" >> "$GITHUB_OUTPUT"
           echo "Resolved suites: $LIST"
 
+      - name: Cache Loom / ModDevGradle workspace toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            harness/.gradle/loom-cache
+            harness/runtime-1.21.1-fabric/.gradle/loom-cache
+            harness/runtime-1.21.1-neoforge/build/moddev
+          key: jech-compat-toolchain-1.21.1-${{ inputs.loader }}-${{ hashFiles('harness/gradle.properties', 'harness/**/build.gradle*') }}
+          restore-keys: |
+            jech-compat-toolchain-1.21.1-${{ inputs.loader }}-
+
       - name: Cache downloaded mods
         uses: actions/cache@v4
         with:
