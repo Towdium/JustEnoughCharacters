@@ -396,23 +396,31 @@ jobs:
 
           # Load pass/fail status by (loader, suiteId)
           status_by_key: dict[tuple[str, str], bool] = {}
+          loaders_with_report: set[str] = set()
           for loader in ("neoforge", "fabric"):
               for rp in Path(f"reports/{loader}").rglob("matrix-report.json"):
+                  loaders_with_report.add(loader)
                   rep = json.load(open(rp, encoding="utf-8"))
                   for item in rep.get("suites", []):
                       status_by_key[(loader, item["suiteId"])] = bool(item.get("passed"))
 
           passed_paths: list[str] = []
           failed_paths: list[str] = []
+          missing_report_paths: list[str] = []
           for rel, info in suites_map.items():
-              ok = status_by_key.get((info["loader"], info["suite_id"]), False)
-              if ok:
+              key = (info["loader"], info["suite_id"])
+              if info["loader"] not in loaders_with_report or key not in status_by_key:
+                  missing_report_paths.append(rel)
+              elif status_by_key[key]:
                   passed_paths.append(rel)
               else:
                   failed_paths.append(rel)
 
           print(f"Passed suites ({len(passed_paths)}): {passed_paths}")
           print(f"Failed suites ({len(failed_paths)}): {failed_paths}")
+          if missing_report_paths:
+              print(f"ERROR: Missing matrix-report.json for {len(missing_report_paths)} suite(s): {missing_report_paths}", file=sys.stderr)
+              print("Skipping regression issue creation for suites without a test report (check test-neoforge / test-fabric logs).", file=sys.stderr)
 
           # 1. Create / update PR for PASSED suites and attempt auto-merge
           if passed_paths:
@@ -572,6 +580,6 @@ jobs:
                           check=False,
                       )
 
-          if failed_paths:
+          if failed_paths or missing_report_paths:
               sys.exit(1)
           PY
