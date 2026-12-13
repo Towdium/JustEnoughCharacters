@@ -1,0 +1,96 @@
+id: functional_storage
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Functional Storage 1.21.1 ArmoryCabinetScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 200
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: functional-storage
+      project_id: 556861
+      file_id: 8459097 # functionalstorage-1.21.1-1.5.8.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 1, 0]
+      block: "functionalstorage:armory_cabinet"
+    - pos: [0, 2, 0]
+      block: "minecraft:hopper[facing=down]"
+  settle_ticks: 15
+
+scenarios:
+  - name: functional_storage_armory_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # Feed diamond_sword and iron_pickaxe into Armory Cabinet via hopper above
+      - action: run_command
+        command: "item replace block 0 -58 0 container.0 with minecraft:diamond_sword 1"
+      - action: run_command
+        command: "item replace block 0 -58 0 container.1 with minecraft:iron_pickaxe 1"
+      - action: wait_ticks
+        ticks: 25
+      - action: interact_block
+        pos: [0, 1, 0]
+        face: south
+        hand: main
+      - action: await_screen
+        class_contains: "ArmoryCabinet"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "functional_storage_initial.json"
+
+      # Pinyin search ("zuanshijian" -> "钻石剑", filters out "铁镐")
+      - action: probe_window_start
+        window_id: fs_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshijian"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "functional_storage_search.json"
+      - action: assert_jech_triggered
+        label: "functional_storage_jech_hook"
+        window_id: fs_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.buuz135.functionalstorage."
+        min_calls: 1
+      - action: assert_results
+        label: "functional_storage_pinyin_results"
+        extractor: { type: rendered_items, region: [0.40, 0.33, 0.58, 0.48] }
+        min_count: 1
+        expect_contains: ["钻石剑"]
+        expect_not_contains: ["铁镐"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "functional_storage_negative_control"
+        extractor: { type: rendered_items, region: [0.40, 0.33, 0.58, 0.48] }
+        expect_not_contains: ["钻石剑", "铁镐"]
+
+      - action: close_screen

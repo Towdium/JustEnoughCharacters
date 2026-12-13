@@ -1,0 +1,100 @@
+id: figura
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Figura 1.21.1 ConfigScreen search matching with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: figura
+      slug: figura
+      version: "AvgeQoZm" # figura-0.1.6+1.21.1-neoforge-mc.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  settle_ticks: 15
+
+scenarios:
+  - name: figura_config_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.474 }
+      - action: await_screen
+        class_contains: "ModListScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "Figura"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.080, y_percent: 0.095 }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.090, y_percent: 0.912 }
+      - action: await_screen
+        class_contains: "ConfigScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+
+      # Search ("shader" -> "Shader Pack Compatibility Fix") -> covers org.figuramc.figura.gui.widgets.config.AbstractConfigElement:matchesFilter
+      - action: probe_window_start
+        window_id: figura_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.488, y_percent: 0.085 }
+        text: "shader"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "figura_config_search.json"
+      - action: assert_jech_triggered
+        label: "figura_jech_hook"
+        window_id: figura_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "org.figuramc.figura."
+        min_calls: 1
+      - action: assert_results
+        label: "figura_search_results"
+        extractor: { type: rendered_texts, region: [0.25, 0.12, 0.72, 0.92], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["Shader Pack Compatibility Fix"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.488, y_percent: 0.085 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "figura_negative_control"
+        extractor: { type: rendered_texts, region: [0.25, 0.12, 0.72, 0.92], exclude_editbox: true }
+        expect_not_contains: ["Shader Pack Compatibility Fix"]
+
+      - action: close_screen

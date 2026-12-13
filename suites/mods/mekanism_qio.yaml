@@ -1,0 +1,201 @@
+id: mekanism_qio
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Mekanism 1.21.1 QIO Dashboard SearchQueryParser pinyin & tooltip search with a live QIO Drive Array, frequency, and stored items."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 280
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: mekanism
+      slug: mekanism
+      version: "5KzzycBT" # Mekanism-1.21.1-10.7.19.85.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  preset: mekanism_qio_network
+
+scenarios:
+  - name: mekanism_qio_dashboard_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # 1. Open QIO Drive Array, insert QIO Drive, and create/select frequency "test"
+      - action: interact_block
+        pos: [1, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "GuiQIODriveArray"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 6
+      - action: quick_move_item
+        item: "mekanism:qio_drive_base"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.381, y_percent: 0.323 }
+      - action: await_screen
+        class_contains: "FrequencySelect"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "test"
+      - action: press_key
+        key: "enter"
+      - action: wait_ticks
+        ticks: 10
+      - action: close_screen
+      - action: wait_ticks
+        ticks: 6
+
+      # 2. Open QIO Dashboard, link it to frequency "test"
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "GuiQIODashboard"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.381, y_percent: 0.317 }
+      - action: await_screen
+        class_contains: "FrequencySelect"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "test"
+      - action: press_key
+        key: "enter"
+      - action: wait_ticks
+        ticks: 10
+      - action: close_screen
+      - action: wait_ticks
+        ticks: 6
+
+      # 3. Re-open QIO Dashboard (connected to "test"), shift-click items into QIO storage, and search
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "GuiQIODashboard"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: quick_move_item
+        item: "minecraft:diamond"
+      - action: quick_move_item
+        item: "minecraft:redstone"
+      - action: quick_move_item
+        item: "minecraft:netherite_upgrade_smithing_template"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "mekanism_qio_open.json"
+
+      # 1. Pinyin name search ("zuanshi") -> covers SearchQueryParser$QueryType$1
+      - action: probe_window_start
+        window_id: mek_qio_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "mekanism_qio_search_zuanshi.json"
+      - action: assert_jech_triggered
+        label: "mekanism_qio_jech_hook"
+        window_id: mek_qio_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "mekanism.common.content.qio.SearchQueryParser$QueryType$1"
+        min_calls: 1
+      - action: assert_results
+        label: "mekanism_qio_pinyin_results"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.60] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 2. Mod ID prefix search ("@minecraft") -> covers SearchQueryParser$QueryType$2
+      - action: probe_window_start
+        window_id: mek_qio_modid
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "@minecraft"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "mekanism_qio_modid_jech_hook"
+        window_id: mek_qio_modid
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "mekanism.common.content.qio.SearchQueryParser$QueryType$2"
+        min_calls: 1
+      - action: assert_results
+        label: "mekanism_qio_modid_results"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.60] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 3. Tooltip prefix search ("$xiajiehejin") -> covers SearchQueryParser$QueryType$3
+      - action: probe_window_start
+        window_id: mek_qio_tooltip
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "$xiajiehejin"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "mekanism_qio_tooltip_jech_hook"
+        window_id: mek_qio_tooltip
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "mekanism.common.content.qio.SearchQueryParser$QueryType$3"
+        min_calls: 1
+      - action: assert_results
+        label: "mekanism_qio_tooltip_results"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.60] }
+        min_count: 1
+        expect_contains: ["锻造模板"]
+
+      # 4. Tag prefix search ("#gems") -> covers SearchQueryParser$QueryType$4
+      - action: probe_window_start
+        window_id: mek_qio_tag
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "#gems"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "mekanism_qio_tag_jech_hook"
+        window_id: mek_qio_tag
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "mekanism.common.content.qio.SearchQueryParser$QueryType$4"
+        min_calls: 1
+      - action: assert_results
+        label: "mekanism_qio_tag_results"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.60] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "mekanism_qio_negative_control"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.60] }
+        max_count: 0
+
+      - action: close_screen

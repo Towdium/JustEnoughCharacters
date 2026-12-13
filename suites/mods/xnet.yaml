@@ -1,0 +1,101 @@
+id: xnet
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies XNet 1.21.1 Controller GUI pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: xnet
+      project_id: 260912
+      file_id: 10108460 # xnet-1.21-7.0.10.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  clear_box:
+    from: [-3, 0, -3]
+    to: [4, 3, 3]
+  blocks:
+    - pos: [0, 0, 0]
+      block: "xnet:controller"
+      nbt: '{energy:100000L,Info:{energy:100000L}}'
+    - pos: [1, 0, 0]
+      block: "xnet:connector"
+    - pos: [2, 0, 0]
+      block: "minecraft:chest"
+  player:
+    pos: [0.5, 0.0, 2.2]
+    look_at: [0.5, 0.5, 0.5]
+    gamemode: creative
+    hotbar_slot: 0
+  settle_ticks: 25
+
+scenarios:
+  - name: xnet_controller_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "GuiController"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "xnet_controller_open.json"
+
+      # McJtyLib search box is at top-left of GuiController (rx=0.315, ry=0.273)
+      # Pinyin search ("xiangzi" -> "箱子") -> covers mcjty.xnet.modules.controller.client.GuiController:populateList
+      - action: probe_window_start
+        window_id: xnet_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.315, y_percent: 0.273 }
+        text: "xiangzi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "xnet_controller_search.json"
+      - action: assert_jech_triggered
+        label: "xnet_controller_jech_hook"
+        window_id: xnet_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "mcjty.xnet."
+        min_calls: 1
+      - action: assert_results
+        label: "xnet_controller_pinyin_results"
+        extractor: { type: rendered_items, region: [0.25, 0.32, 0.32, 0.72] }
+        min_count: 1
+        expect_contains: ["箱子"]
+
+      # Note: XNet GuiController highlights matching rows in yellow rather than hiding non-matching rows;
+      # verify negative query triggers JECh again cleanly without error
+      - action: probe_window_start
+        window_id: xnet_neg
+      - action: type_into
+        locator: { type: coord, x_percent: 0.315, y_percent: 0.273 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "xnet_controller_negative_jech_hook"
+        window_id: xnet_neg
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "mcjty.xnet."
+        min_calls: 1
+      - action: screenshot
+        save_as: "xnet_controller_negative_control"
+
+      - action: close_screen

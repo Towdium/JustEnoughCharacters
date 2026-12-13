@@ -1,0 +1,97 @@
+id: container_searcher
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Noob's Container Searcher 1.21.1 ContainerSearchScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: noobs-container-searcher
+      slug: noobs-container-searcher
+      version: "R1wL1R52" # noobs-container-searcher-1.22.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 0, 0]
+      block: "minecraft:chest"
+  containers:
+    - pos: [0, 0, 0]
+      items:
+        - { slot: 0, item: "minecraft:diamond_sword", count: 1 }
+        - { slot: 1, item: "minecraft:apple", count: 1 }
+        - { slot: 2, item: "minecraft:emerald", count: 1 }
+  settle_ticks: 15
+
+scenarios:
+  - name: container_searcher_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        hand: main
+      - action: await_screen
+        class_contains: "ContainerScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: close_screen
+      - action: wait_ticks
+        ticks: 8
+      - action: press_keybind
+        keybind: "key.noobs_container_searcher.open_search_menu"
+      - action: await_screen
+        class_contains: "ContainerSearchScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("zuanshijian" -> "钻石剑") -> covers com.noobfly.containersearcher
+      - action: probe_window_start
+        window_id: cs_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshijian"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "container_searcher_search.json"
+      - action: assert_jech_triggered
+        label: "container_searcher_jech_hook"
+        window_id: cs_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.noobfly.containersearcher."
+        min_calls: 1
+      - action: assert_results
+        label: "container_searcher_pinyin_results"
+        extractor: { type: rendered_items, region: [0.32, 0.36, 0.85, 0.88] }
+        min_count: 1
+        expect_contains: ["钻石剑"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "container_searcher_negative_control"
+        extractor: { type: rendered_items, region: [0.32, 0.36, 0.85, 0.88] }
+        max_count: 0
+
+      - action: close_screen

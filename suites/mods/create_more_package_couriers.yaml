@@ -1,0 +1,138 @@
+id: create_more_package_couriers
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Create More: Package Couriers 1.21.1 PortableStockTickerScreen (Create Factory Abstractions GenericSearch) pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: create
+      slug: create
+      version: "UjX6dr61" # create-1.21.1-6.0.10.jar
+      version_strategy: latest_release
+      resolve_dependencies: false
+    - source: modrinth
+      name: create-more-package-couriers
+      slug: create-more-package-couriers
+      version: "aG9jHA8l" # cmpackagecouriers-neoforge-2.3.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.5]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "create:stock_ticker"
+        count: 1
+      - slot: 1
+        item: "cmpackagecouriers:portable_stock_ticker"
+        count: 1
+  blocks:
+    - pos: [0, 0, 0]
+      block: "minecraft:stone"
+    - pos: [2, 1, 0]
+      block: "minecraft:chest"
+    - pos: [1, 1, 0]
+      block: "create:packager[facing=west,linked=false]"
+    - pos: [1, 2, 0]
+      block: "create:stock_link[face=floor,facing=south]"
+  settle_ticks: 20
+
+scenarios:
+  - name: cmpc_portable_stock_ticker_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: run_command
+        command: "item replace block 2 -59 0 container.0 with minecraft:diamond 16"
+      - action: run_command
+        command: "item replace block 2 -59 0 container.1 with minecraft:gold_ingot 16"
+      - action: wait_ticks
+        ticks: 6
+      # Bind Stock Ticker to Stock Link at [1,2,0] and place it at [0,1,0]
+      - action: hotbar_select
+        slot: 0
+      - action: interact_block
+        pos: [1, 2, 0]
+        face: south
+        hand: main
+      - action: wait_ticks
+        ticks: 6
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: up
+        hand: main
+      - action: wait_ticks
+        ticks: 15
+      # Sneak-right-click Stock Ticker at [0,1,0] with Portable Stock Ticker to tune it
+      - action: hotbar_select
+        slot: 1
+      - action: interact_block
+        pos: [0, 1, 0]
+        face: south
+        hand: main
+        sneak: true
+      - action: wait_ticks
+        ticks: 10
+      # Open PortableStockTickerScreen
+      - action: use_item
+        hand: main
+      - action: await_screen
+        class_contains: "PortableStockTickerScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 15
+      - action: dump_ui_tree
+        save_as: "cmpc_open.json"
+
+      # Pinyin search ("zuanshi" -> "钻石", filters out "金锭")
+      - action: probe_window_start
+        window_id: cmpc_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "cmpc_jech_hook"
+        window_id: cmpc_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "ru.zznty.create_factory_abstractions."
+        min_calls: 1
+      - action: assert_results
+        label: "cmpc_pinyin_results"
+        extractor: { type: rendered_items, region: [0.36, 0.12, 0.64, 0.80] }
+        min_count: 1
+        expect_contains: ["钻石"]
+        expect_not_contains: ["金锭"]
+      - action: screenshot
+        name: "cmpc_pinyin"
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "cmpc_negative_control"
+        extractor: { type: rendered_items, region: [0.36, 0.12, 0.64, 0.80] }
+        expect_not_contains: ["钻石", "金锭"]
+      - action: screenshot
+        name: "cmpc_negative"
+
+      - action: close_screen

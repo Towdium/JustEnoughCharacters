@@ -1,0 +1,104 @@
+id: embeddium
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Embeddium 1.21.1 video settings search bar pinyin matching (startsWith) with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: embeddium
+      slug: embeddium
+      version: "J7b96IEd" # embeddium-1.0.15+mc1.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  settle_ticks: 15
+
+scenarios:
+  - name: embeddium_video_settings_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # PauseScreen -> Options... -> Video Settings...
+      - action: press_key
+        key: escape
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "选项" }
+      - action: await_screen
+        class_contains: "OptionsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "视频设置" }
+      - action: await_screen
+        class_contains: "Options"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "embeddium_video_open.json"
+
+      # Pinyin search ("xuanran" -> "渲染距离") -> covers org.embeddedt.embeddium.impl.util.StringUtils:fuzzySearch
+      # EmbeddiumVideoOptionsScreen.init() focuses searchTextField directly on Screen, so click 1 transitions
+      # screen.focused to parentFrame (unfocusing searchTextField), and click 2 inside type_into focuses searchTextField cleanly.
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.400, y_percent: 0.092 }
+      - action: wait_ticks
+        ticks: 2
+      - action: probe_window_start
+        window_id: embeddium_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.400, y_percent: 0.092 }
+        text: "xuanran"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "embeddium_video_search.json"
+      - action: assert_jech_triggered
+        label: "embeddium_jech_hook"
+        window_id: embeddium_py
+        hooks: ["Match.startsWith", "Match.contains", "Match.searcher"]
+        caller_prefix: "org.embeddedt.embeddium."
+        min_calls: 1
+      - action: assert_results
+        label: "embeddium_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.25, 0.11, 0.85, 0.70], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["渲染距离"]
+
+      # Negative control (rebuildUI re-focuses searchTextField on Screen, so click once before type_into)
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.400, y_percent: 0.092 }
+      - action: wait_ticks
+        ticks: 2
+      - action: type_into
+        locator: { type: coord, x_percent: 0.400, y_percent: 0.092 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "embeddium_negative_control"
+        extractor: { type: rendered_texts, region: [0.25, 0.11, 0.85, 0.70], exclude_editbox: true }
+        expect_not_contains: ["渲染距离"]
+
+      - action: close_screen

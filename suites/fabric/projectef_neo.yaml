@@ -1,0 +1,89 @@
+id: projectef_neo
+mc_version: "1.21.1"
+loader: fabric
+jech_baseline: "5.0.0"
+description: "Verifies ProjectEF Neo 1.21.1 Fabric Transmutation Table pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: projectef-neo
+      project_id: 1618732
+      file_id: 9034464 # ProjectEF-1.21.1-PE1.3.2.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 0, 0]
+      block: "projecte:transmutation_table"
+  post_settle_commands:
+    - "projecte emc set @p 100000"
+    - "projecte knowledge learn @p minecraft:diamond"
+    - "projecte knowledge learn @p minecraft:gold_ingot"
+    - "projecte knowledge learn @p minecraft:emerald"
+  settle_ticks: 15
+
+scenarios:
+  - name: projectef_neo_pinyin_search
+    timeout_ms: 60000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: up
+      - action: await_screen
+        class_contains: "GUITransmutation"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: probe_window_start
+        window_id: "projectef_py"
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "projectef_jech_hook"
+        window_id: "projectef_py"
+        hooks: ["Match.contains", "Match.equals", "Match.startsWith", "Match.searcher"]
+        caller_prefix: "moze_intel.projecte."
+        min_calls: 1
+      - action: assert_results
+        label: "projectef_pinyin_hit"
+        extractor:
+          type: rendered_items
+          region: [0.48, 0.25, 0.66, 0.55]
+        min_count: 1
+        expect_contains: ["钻石"]
+        expect_not_contains: ["金锭", "绿宝石"]
+      - action: screenshot
+        save_as: "projectef_pinyin_pass"
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "projectef_neg_empty"
+        extractor:
+          type: rendered_items
+          region: [0.48, 0.25, 0.66, 0.55]
+        max_count: 0
+        expect_not_contains: ["钻石", "金锭", "绿宝石"]
+      - action: screenshot
+        save_as: "projectef_neg_pass"
+      - action: close_screen

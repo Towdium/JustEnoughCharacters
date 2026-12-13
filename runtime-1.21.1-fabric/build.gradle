@@ -1,0 +1,158 @@
+import groovy.json.JsonOutput
+
+plugins {
+    id 'java-library'
+    id 'fabric-loom'
+}
+
+evaluationDependsOn(':runtime-api')
+evaluationDependsOn(':runtime-1.21.1-neoforge')
+
+base {
+    archivesName = "jech-compat-runtime-${minecraft_version}-fabric"
+}
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+configurations {
+    fabricIntermediary
+    fabricApiJar
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+
+    fabricIntermediary "net.fabricmc:intermediary:${minecraft_version}:v2"
+    fabricApiJar("net.fabricmc.fabric-api:fabric-api:${fabric_version}") {
+        transitive = false
+    }
+
+    implementation project(':runtime-api')
+    def jechFabricJar = rootProject.file(property('jech_fabric_jar_path'))
+    if (jechFabricJar.exists()) {
+        modCompileOnly files(jechFabricJar)
+    }
+}
+
+tasks.named('compileJava', JavaCompile).configure {
+    source(project(':runtime-1.21.1-neoforge').fileTree('src/main/java') {
+        exclude 'dev/vfyjxf/jechcompat/runtime/JechCompatMod.java'
+        exclude 'dev/vfyjxf/jechcompat/runtime/input/SyntheticInputDriver.java'
+        exclude 'dev/vfyjxf/jechcompat/runtime/engine/SceneBuilder.java'
+        exclude 'dev/vfyjxf/jechcompat/runtime/mixin/GuiGraphicsCaptureMixin.java'
+    })
+}
+
+processResources {
+    from(project(':runtime-1.21.1-neoforge').fileTree('src/main/resources') {
+        exclude 'META-INF/neoforge.mods.toml'
+        exclude 'jechcompat.mixins.json'
+    })
+    inputs.property 'version', project.version
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    from(project(':runtime-api').sourceSets.main.output)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.register('exportCompatLaunchSpec') {
+    group = 'verification'
+    description = 'Exports a production-intermediary Fabric 1.21.1 client launch spec for SuiteMatrixRunner.'
+    dependsOn 'remapJar'
+
+    def outFile = layout.buildDirectory.file('compat-launch-spec.json')
+    inputs.property('fabricLoaderVersion', project.property('fabric_loader_version'))
+    inputs.property('fabricVersion', project.property('fabric_version'))
+    outputs.file(outFile)
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def remappedHarnessJar = tasks.named('remapJar').get().archiveFile.get().asFile.absolutePath
+
+        // Locate official obfuscated minecraft-client.jar cached by Fabric Loom
+        def loomCacheMcDir = new File(gradle.gradleUserHomeDir, "caches/fabric-loom/${minecraft_version}")
+        def mcClientJar = new File(loomCacheMcDir, 'minecraft-client.jar')
+        if (!mcClientJar.exists()) {
+            throw new GradleException("Could not locate Loom cached minecraft-client.jar at ${mcClientJar}")
+        }
+
+        // Reuse already-cached MC 1.21.1 assets (NeoFormRuntime or Fabric Loom)
+        def assetsDirCandidates = [
+                new File(gradle.gradleUserHomeDir, 'caches/neoformruntime/assets'),
+                new File(gradle.gradleUserHomeDir, 'caches/fabric-loom/assets'),
+                new File(rootProject.projectDir, '.gradle/loom-cache/assets'),
+                new File(project.projectDir, '.gradle/loom-cache/assets')
+        ]
+        def assetsDir = assetsDirCandidates.find { it.exists() && new File(it, 'indexes').exists() }
+        if (assetsDir == null) {
+            assetsDir = assetsDirCandidates[0]
+        }
+
+        // Build production Intermediary classpath: MC runtime libraries + fabric-loader + intermediary + official minecraft-client.jar
+        def cpSet = new LinkedHashSet<String>()
+        ['minecraftRuntimeLibraries', 'loaderLibraries', 'minecraftLibraries'].each { cfgName ->
+            def cfg = configurations.findByName(cfgName)
+            if (cfg != null && cfg.canBeResolved) {
+                cfg.files.each { f ->
+                    if (f.name.endsWith('.jar')) cpSet.add(f.absolutePath)
+                }
+            }
+        }
+        // Add fabric-loader and its transitive deps (ASM, SpongeMixin, tiny-remapper, etc.)
+        configurations.runtimeClasspath.files.each { f ->
+            def n = f.name
+            if (!n.endsWith('.jar')) return
+            // Skip dev-only / named MC / loom-remapped mod jars
+            if (n.contains('minecraft-merged') || n.contains('minecraft-client-named')
+                    || n.contains('fabric-api') || n.contains('jecharacters')
+                    || n.contains('jech-compat') || n.contains('dev-launch-injector')
+                    || f.absolutePath.contains('loom-cache/remapped_mods')) {
+                return
+            }
+            cpSet.add(f.absolutePath)
+        }
+        configurations.fabricIntermediary.files.each { f -> cpSet.add(f.absolutePath) }
+        cpSet.add(mcClientJar.absolutePath)
+
+        def fabricApiFile = configurations.fabricApiJar.files.find { it.name.endsWith('.jar') }
+
+        def jvmArgsAll = [
+                '-Xmx2G',
+                "-Dfabric.addMods=${remappedHarnessJar}".toString()
+        ]
+        if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+            jvmArgsAll.add('-XstartOnFirstThread')
+        }
+
+        def progArgsAll = [
+                '--version', minecraft_version.toString(),
+                '--assetIndex', '17',
+                '--assetsDir', assetsDir.absolutePath,
+                '--accessToken', '0'
+        ]
+
+        def javaExec = new File(System.getProperty('java.home'), 'bin/java').absolutePath
+        def specMap = [
+                loader             : 'fabric',
+                javaExecutable     : javaExec,
+                mainClass          : 'net.fabricmc.loader.impl.launch.knot.KnotClient',
+                classpath          : cpSet.toList(),
+                jvmArgs            : jvmArgsAll,
+                programArgs        : progArgsAll,
+                defaultFabricApiJar: fabricApiFile != null ? fabricApiFile.absolutePath : ''
+        ]
+        def target = outFile.get().asFile
+        target.parentFile.mkdirs()
+        target.text = JsonOutput.prettyPrint(JsonOutput.toJson(specMap))
+    }
+}

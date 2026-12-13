@@ -1,0 +1,85 @@
+id: wildex
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Wildex Bestiary 1.21.1 mob list pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: wildex-bestiary
+      slug: wildex-bestiary
+      version: "bTs8kSoW" # wildex-3.0.0.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "wildex:wildex_book"
+        count: 1
+  settle_ticks: 15
+
+scenarios:
+  - name: wildex_bestiary_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: hotbar_select
+        slot: 0
+      - action: wait_ticks
+        ticks: 4
+      - action: use_item
+        hand: main
+      - action: await_screen
+        class_contains: "Wildex"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("beijixiong" -> filters 80 entries down to 1: Polar Bear)
+      - action: probe_window_start
+        window_id: wildex_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "beijixiong"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "wildex_jech_hook"
+        window_id: wildex_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "de.coldfang.wildex."
+        min_calls: 1
+      - action: assert_results
+        label: "wildex_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.25, 0.18, 0.50, 0.45], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["Entries: 1"]
+        expect_not_contains: ["Entries: 0", "Entries: 80"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "wildex_negative_control"
+        extractor: { type: rendered_texts, region: [0.25, 0.18, 0.50, 0.45], exclude_editbox: true }
+        expect_contains: ["Entries: 0"]
+        expect_not_contains: ["Entries: 1"]
+
+      - action: close_screen

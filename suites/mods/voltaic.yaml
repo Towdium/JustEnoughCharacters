@@ -1,0 +1,96 @@
+id: voltaic
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Voltaic API 1.21.1 ScreenGuidebook pinyin search with JECh 5.0.0 (using Electrodynamics chapters)."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: voltaic-api
+      project_id: 1237904
+      file_id: 10202650 # voltaic-1.21.1-1.2.4.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: curseforge
+      name: electrodynamics
+      project_id: 316867
+      file_id: 9323935 # electrodynamics-1.21.1-1.1.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: false
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "voltaic:guidebook"
+        count: 1
+  settle_ticks: 15
+
+scenarios:
+  - name: voltaic_guidebook_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: use_item
+      - action: await_screen
+        class_contains: "ScreenGuidebook"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      # Turn cover page
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.600, y_percent: 0.500 }
+      - action: wait_ticks
+        ticks: 8
+      # Click bottom-right magnifying glass search icon (rx=0.678, ry=0.698)
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.678, y_percent: 0.698 }
+      - action: wait_ticks
+        ticks: 8
+
+      # Pinyin search ("zhuangjia" -> "装甲") -> covers voltaic.client.guidebook.ScreenGuidebook:onTextSearched
+      - action: probe_window_start
+        window_id: voltaic_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.594, y_percent: 0.299 }
+        text: "zhuangjia"
+      - action: wait_ticks
+        ticks: 12
+      - action: dump_ui_tree
+        save_as: "voltaic_search_results.json"
+      - action: assert_jech_triggered
+        label: "voltaic_jech_hook"
+        window_id: voltaic_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "voltaic."
+        min_calls: 1
+      - action: assert_results
+        label: "voltaic_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.50, 0.32, 0.70, 0.72] }
+        min_count: 1
+        expect_contains: ["装甲"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.594, y_percent: 0.299 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "voltaic_negative_control"
+        extractor: { type: rendered_texts, region: [0.50, 0.32, 0.70, 0.72] }
+        expect_not_contains: ["装甲"]
+
+      - action: close_screen

@@ -1,0 +1,32 @@
+id: mekanism_qio_network
+description: "Mekanism 1.21.1 QIO Drive Array + QIO Dashboard with QIO Drive and sample items in hotbar."
+world_type: superflat
+gamemode: creative
+origin: [0, -60, 0]
+clear_box:
+  from: [-3, 0, -3]
+  to: [3, 4, 3]
+blocks:
+  - pos: [0, 0, 0]
+    block: "mekanism:qio_dashboard"
+  - pos: [1, 0, 0]
+    block: "mekanism:qio_drive_array"
+player:
+  pos: [0.5, 0.0, 2.2]
+  look_at: [0.5, 0.8, 0.5]
+  gamemode: creative
+  hotbar_slot: 0
+  give_items:
+    - slot: 0
+      item: "mekanism:qio_drive_base"
+      count: 1
+    - slot: 1
+      item: "minecraft:diamond"
+      count: 16
+    - slot: 2
+      item: "minecraft:redstone"
+      count: 16
+    - slot: 3
+      item: "minecraft:netherite_upgrade_smithing_template"
+      count: 1
+settle_ticks: 25

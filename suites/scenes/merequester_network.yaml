@@ -1,0 +1,35 @@
+# Reusable scene preset: Full powered ME Requester network with Controller, Creative Energy Cell, ME Requester, and ME Requester Terminal.
+world_type: superflat
+gamemode: creative
+origin: [0, -60, 0]
+
+clear_box:
+  from: [-4, 0, -4]
+  to: [4, 4, 4]
+
+blocks:
+  - pos: [-2, 0, -1]
+    block: "ae2:creative_energy_cell"
+  - pos: [-1, 0, -1]
+    block: "ae2:controller"
+  - pos: [0, 0, -1]
+    block: "merequester:requester"
+  - pos: [0, 0, 0]
+    block: "ae2:cable_bus"
+    nbt: '{cable:{id:"ae2:fluix_glass_cable"},south:{id:"merequester:requester_terminal"}}'
+
+player:
+  pos: [0.5, 0.0, 2.2]
+  look_at: [0.5, 0.5, 0.5]
+  gamemode: creative
+  hotbar_slot: 0
+
+settle_ticks: 45
+
+ready_checks:
+  - type: block_entity_exists
+    pos: [-1, 0, -1]
+  - type: block_entity_exists
+    pos: [0, 0, 0]
+  - type: block_entity_exists
+    pos: [0, 0, -1]

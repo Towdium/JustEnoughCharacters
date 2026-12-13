@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.vfyjxf.jechcompat.runtime.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MinecraftWindowActiveMixin",
+    "GameRendererFrameMixin",
+    "MouseHandlerMixin",
+    "KeyboardHandlerMixin",
+    "ScreenModifierMixin",
+    "GuiGraphicsCaptureMixin",
+    "ItemRendererCaptureMixin",
+    "AbstractWidgetCaptureMixin",
+    "EditBoxCaptureMixin",
+    "JechMatchProbeMixin",
+    "JechLuceneProbeMixin",
+    "JechFakeArrayProbeMixin",
+    "JechSearchStorageProbeMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

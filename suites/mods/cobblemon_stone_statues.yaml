@@ -1,0 +1,102 @@
+id: cobblemon_stone_statues
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Cobblemon Stone Statues 1.21.1 StatueChiselScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: cobblemon
+      slug: cobblemon
+      version: "xsVHrAsY" # Cobblemon-neoforge-1.8.4+1.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: cobblemon-stone-statues
+      slug: cobblemon-stone-statues
+      version: "fjmqrivb" # cobblemonstonestatues-neoforge-1.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "cobblemonstonestatues:statue_chisel"
+        count: 1
+      - slot: 1
+        item: "minecraft:stone"
+        count: 64
+  blocks:
+    - pos: [0, 0, 0]
+      block: "minecraft:stone"
+  settle_ticks: 20
+
+scenarios:
+  - name: cobblemon_stone_statues_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: hotbar_select
+        slot: 0
+      - action: wait_ticks
+        ticks: 4
+      - action: use_item
+        hand: main
+      - action: await_screen
+        class_contains: "StatueChiselScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "statue_chisel_open.json"
+
+      # Pinyin search ("pikaqiu" -> "皮卡丘")
+      - action: probe_window_start
+        window_id: css_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "pikaqiu"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "statue_chisel_search.json"
+      - action: assert_jech_triggered
+        label: "cobblemon_stone_statues_jech_hook"
+        window_id: css_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.jorgaomc.cobblemonstonestatues."
+        min_calls: 1
+      - action: assert_results
+        label: "cobblemon_stone_statues_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.10, 0.10, 0.90, 0.90], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["皮卡丘"]
+        expect_not_contains: ["妙蛙种子"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "cobblemon_stone_statues_negative_control"
+        extractor: { type: rendered_texts, region: [0.10, 0.10, 0.90, 0.90], exclude_editbox: true }
+        expect_not_contains: ["皮卡丘", "妙蛙种子"]
+
+      - action: close_screen

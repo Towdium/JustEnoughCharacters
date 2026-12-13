@@ -1,0 +1,102 @@
+id: immersive_enchanting
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Immersive Enchanting 1.21.1 enchanting searchbar pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: immersive-enchanting
+      slug: immersive-enchanting
+      version: "1axWAPS7" # beta-immersiveenchanting-6.0.1-neoforge-1.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  clear_box:
+    from: [-3, 0, -3]
+    to: [3, 3, 3]
+  blocks:
+    - pos: [0, 0, 0]
+      block: "minecraft:enchanting_table"
+  player:
+    pos: [0.5, 0.0, 2.0]
+    look_at: [0.5, 0.5, 0.5]
+    gamemode: creative
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "minecraft:diamond_sword"
+        count: 1
+  settle_ticks: 15
+
+scenarios:
+  - name: immersive_enchanting_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: up
+      - action: await_screen
+        class_contains: "Enchant"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "immersive_enchanting_open.json"
+
+      # Click the Enchanted Book tab (purple book icon at rx=0.596, ry=0.522) to open Book tab with Searchbar
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.596, y_percent: 0.522 }
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "immersive_enchanting_book_tab.json"
+
+      # Pinyin search ("fengli" -> "锋利") -> covers me.alfie.immersiveenchanting.gui.tab.book.Searchbar:checkSearch
+      # Custom black search bar inside Book tab at (0.570, 0.460)
+      - action: probe_window_start
+        window_id: ie_ench_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.570, y_percent: 0.460 }
+        text: "fengli"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "immersive_enchanting_search.json"
+      - action: assert_jech_triggered
+        label: "immersive_enchanting_jech_hook"
+        window_id: ie_ench_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "me.alfie.immersiveenchanting."
+        min_calls: 1
+      - action: assert_results
+        label: "immersive_enchanting_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.35, 0.22, 0.65, 0.42], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["锋利", "1 enchantment(s)"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.570, y_percent: 0.460 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "immersive_enchanting_negative_control"
+        extractor: { type: rendered_texts, region: [0.35, 0.22, 0.65, 0.42], exclude_editbox: true }
+        expect_contains: ["0 enchantment(s)"]
+        expect_not_contains: ["锋利"]
+
+      - action: close_screen

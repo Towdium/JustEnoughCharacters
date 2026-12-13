@@ -1,0 +1,94 @@
+name: Issue Compatibility Scan (Reusable)
+
+on:
+  workflow_call:
+    inputs:
+      issue_number:
+        description: "GitHub Issue number to scan"
+        required: true
+        type: number
+      jech_ref:
+        description: "JECh source branch containing generate.yaml"
+        required: false
+        type: string
+        default: "1.21.1"
+      harness_ref:
+        description: "Branch containing compat-harness"
+        required: false
+        type: string
+        default: "compat-harness"
+
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "GitHub Issue number to scan"
+        required: true
+        type: number
+      jech_ref:
+        description: "JECh source branch containing generate.yaml"
+        required: false
+        type: string
+        default: "1.21.1"
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  scan-issue:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout compat-harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.harness_ref || 'compat-harness' }}
+          path: harness
+
+      - name: Checkout JECh source branch for generate.yaml
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.jech_ref || '1.21.1' }}
+          sparse-checkout: |
+            generate.yaml
+          path: jech-src
+
+      - name: Fetch issue and run compatibility scan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+        run: |
+          gh issue view "$ISSUE_NUMBER" --json title,body > issue.json
+          python3 - << 'PY'
+          import json
+          data = json.load(open("issue.json", encoding="utf-8"))
+          open("issue_title.txt", "w", encoding="utf-8").write(data.get("title", ""))
+          open("issue_body.md", "w", encoding="utf-8").write(data.get("body", "") or "")
+          PY
+
+          python3 harness/scripts/scan-compat-issue.py \
+            --title "$(cat issue_title.txt)" \
+            --body-file issue_body.md \
+            --suites-dir harness/suites \
+            --generate-yaml jech-src/generate.yaml \
+            --json-out scan_result.json \
+            --markdown-out scan_comment.md
+
+      - name: Apply labels and post triage comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+        run: |
+          python3 - << 'PY'
+          import json, subprocess
+          res = json.load(open("scan_result.json", encoding="utf-8"))
+          for label in res.get("labels", []):
+              subprocess.run(
+                  ["gh", "label", "create", label, "--force", "--description", "JECh compat triage"],
+                  check=False,
+              )
+              subprocess.run(
+                  ["gh", "issue", "edit", str("${{ inputs.issue_number }}"), "--add-label", label],
+                  check=False,
+              )
+          PY
+          gh issue comment "$ISSUE_NUMBER" --body-file scan_comment.md

@@ -1,0 +1,99 @@
+id: mighty_mail
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Mighty Mail 1.21.1 PostBoxScreen mailbox search matching with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: mighty-mail
+      project_id: 902986
+      file_id: 6542124 # mighty_mail-neoforge-1.21.1-1.1.4.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "mighty_mail:oak_mail_box"
+        count: 1
+  blocks:
+    - pos: [0, 0, 0]
+      block: "mighty_mail:post_box"
+    - pos: [1, -1, 0]
+      block: "minecraft:stone"
+  settle_ticks: 20
+
+scenarios:
+  - name: mighty_mail_post_box_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # Place oak_mail_box by player right-click on top of [1, -1, 0] so DeliveryService registers it (owner: Dev)
+      - action: interact_block
+        pos: [1, -1, 0]
+        face: up
+        hand: main
+      - action: wait_ticks
+        ticks: 10
+      # Open PostBoxScreen
+      - action: hotbar_select
+        slot: 1
+      - action: wait_ticks
+        ticks: 4
+      - action: interact_block
+        pos: [0, 0, 0]
+        hand: main
+      - action: await_screen
+        class_contains: "PostBox"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+
+      # Search ("@dev" -> matches registered mailbox owned by Dev, displayed as "Mailbox") -> covers PostBoxScreen:lambda$updateSearchFilter$4
+      - action: probe_window_start
+        window_id: mm_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.397, y_percent: 0.371 }
+        text: "@dev"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "mighty_mail_search.json"
+      - action: assert_jech_triggered
+        label: "mighty_mail_jech_hook"
+        window_id: mm_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.mrcrayfish.mightymail."
+        min_calls: 1
+      - action: assert_results
+        label: "mighty_mail_search_results"
+        extractor: { type: rendered_texts, region: [0.33, 0.38, 0.46, 0.66], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["Mailbox"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.397, y_percent: 0.371 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "mighty_mail_negative_control"
+        extractor: { type: rendered_texts, region: [0.33, 0.38, 0.46, 0.66], exclude_editbox: true }
+        max_count: 0
+
+      - action: close_screen

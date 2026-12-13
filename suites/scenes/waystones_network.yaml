@@ -1,0 +1,32 @@
+# Reusable scene preset: Two Waystones within player reach so both can be activated and searched.
+world_type: superflat
+gamemode: creative
+origin: [0, -60, 0]
+
+clear_box:
+  from: [-3, 0, -3]
+  to: [5, 4, 3]
+
+blocks:
+  - pos: [0, 0, 0]
+    block: "waystones:waystone[half=lower]"
+  - pos: [0, 1, 0]
+    block: "waystones:waystone[half=upper]"
+  - pos: [2, 0, 0]
+    block: "waystones:waystone[half=lower]"
+  - pos: [2, 1, 0]
+    block: "waystones:waystone[half=upper]"
+
+player:
+  pos: [1.0, 0.0, 2.2]
+  look_at: [1.0, 0.8, 0.5]
+  gamemode: creative
+  hotbar_slot: 0
+
+settle_ticks: 25
+
+ready_checks:
+  - type: block_entity_exists
+    pos: [0, 0, 0]
+  - type: block_entity_exists
+    pos: [2, 0, 0]

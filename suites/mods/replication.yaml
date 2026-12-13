@@ -1,0 +1,91 @@
+id: replication
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Replication 1.21.1 ReplicationTerminalScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: replication
+      project_id: 638351
+      file_id: 9629335 # Replication-1.21.1-1.2.8.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: replication_terminal_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: replication_terminal
+      origin: [0, -60, 0]
+    steps:
+      # 1. Insert Creative Memory Chip into Chip Storage (at [1, 1, 0]) via its container GUI
+      - action: interact_block
+        pos: [1, 1, 0]
+        face: south
+      - action: await_screen
+        class_contains: "Addon"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 6
+      - action: quick_move_item
+        item: "replication:creative_memory_chip"
+      - action: wait_ticks
+        ticks: 8
+      - action: close_screen
+      - action: wait_ticks
+        ticks: 15
+
+      # 2. Open Replication Terminal (at [0, 1, 0]) and search stored patterns by pinyin
+      - action: interact_block
+        pos: [0, 1, 0]
+        face: south
+      - action: await_screen
+        class_contains: "ReplicationTerminalScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "replication_terminal_open.json"
+
+      - action: probe_window_start
+        window_id: rep_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "replication_terminal_search.json"
+      - action: assert_jech_triggered
+        label: "replication_jech_hook"
+        window_id: rep_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.buuz135.replication."
+        min_calls: 1
+      - action: assert_results
+        label: "replication_pinyin_results"
+        extractor: { type: rendered_items, region: [0.35, 0.20, 0.65, 0.55] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "replication_negative_control"
+        extractor: { type: rendered_items, region: [0.35, 0.20, 0.65, 0.55] }
+        max_count: 0
+
+      - action: close_screen

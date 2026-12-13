@@ -1,0 +1,99 @@
+id: immersive_railroading
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Immersive Railroading 1.21.1 TrackGui ListSelector pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: immersive_railroading
+      project_id: 277736
+      file_id: 8329738
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "immersiverailroading:item_rail"
+        count: 1
+  settle_ticks: 20
+
+scenarios:
+  - name: ir_track_selector_pinyin
+    timeout_ms: 90000
+    steps:
+      - action: use_item
+        hand: main
+      - action: await_screen
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: click_widget
+        locator:
+          type: coord
+          x_percent: 0.117
+          y_percent: 0.854
+      - action: wait_ticks
+        ticks: 10
+      - action: probe_window_start
+        window_id: "pinyin_search"
+      - action: type_into
+        locator:
+          type: coord
+          x_percent: 0.380
+          y_percent: 0.021
+        text: "xiajiezhuan"
+      - action: wait_ticks
+        ticks: 10
+      - action: screenshot
+        save_as: "ir_pinyin"
+      - action: assert_jech_triggered
+        window_id: "pinyin_search"
+        caller_prefix: "cam72cam.immersiverailroading."
+        min_calls: 1
+      - action: assert_results
+        label: "pinyin_xiajiezhuan"
+        extractor:
+          type: rendered_texts
+          region: [0.23, 0.075, 0.53, 0.99]
+          exclude_editbox: true
+        expect_contains:
+          - "下界砖块"
+        expect_not_contains:
+          - "白色陶瓦"
+          - "橡木原木"
+      - action: type_into
+        locator:
+          type: coord
+          x_percent: 0.380
+          y_percent: 0.021
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: screenshot
+        save_as: "ir_neg"
+      - action: assert_results
+        label: "neg_empty"
+        extractor:
+          type: rendered_texts
+          region: [0.23, 0.075, 0.53, 0.99]
+          exclude_editbox: true
+        max_count: 0
+      - action: close_screen

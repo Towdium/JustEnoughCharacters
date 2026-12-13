@@ -1,0 +1,128 @@
+id: portable_blueprints
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Portable Blueprints 1.21.1 TabletBlueprintScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: portable-blueprints
+      slug: portable-blueprints
+      version: "eNemFHbI" # portable_blueprints-v2.0.10-mv1.21.1neoforge.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.5]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "portable_blueprints:scanner"
+        count: 1
+      - slot: 1
+        item: "portable_blueprints:tablet"
+        count: 1
+  blocks:
+    - pos: [0, 0, 0]
+      block: "minecraft:stone"
+    - pos: [1, 0, 0]
+      block: "minecraft:oak_planks"
+  settle_ticks: 20
+
+scenarios:
+  - name: portable_blueprints_tablet_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # Scan 2 corners and save a Chinese-named blueprint "测试蓝图"
+      - action: interact_block
+        pos: [0, 0, 0]
+        hand: main
+      - action: wait_ticks
+        ticks: 6
+      - action: interact_block
+        pos: [1, 0, 0]
+        hand: main
+      - action: wait_ticks
+        ticks: 6
+      - action: use_item
+        hand: main
+      - action: await_screen
+        class_contains: "ScannerScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: type_into
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.471 }
+        text: "测试蓝图"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.570, y_percent: 0.509 }
+      - action: wait_ticks
+        ticks: 20
+      # Switch to tablet (slot 1), open TabletScreen -> Blueprints -> TabletBlueprintScreen
+      - action: hotbar_select
+        slot: 1
+      - action: wait_ticks
+        ticks: 4
+      - action: use_item
+        hand: main
+      - action: await_screen
+        class_contains: "TabletScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.448, y_percent: 0.373 }
+      - action: await_screen
+        class_contains: "TabletBlueprintScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("ceshi" -> "测试蓝图") -> covers TabletBlueprintScreen:MakeList
+      - action: probe_window_start
+        window_id: pb_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.504, y_percent: 0.340 }
+        text: "ceshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "portable_blueprints_search_ceshi.json"
+      - action: assert_jech_triggered
+        label: "portable_blueprints_jech_hook"
+        window_id: pb_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "nimble.portable_blueprints."
+        min_calls: 1
+      - action: assert_results
+        label: "portable_blueprints_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.40, 0.36, 0.62, 0.70], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["测试蓝图"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.504, y_percent: 0.340 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "portable_blueprints_negative_control"
+        extractor: { type: rendered_texts, region: [0.40, 0.36, 0.62, 0.70], exclude_editbox: true }
+        expect_not_contains: ["测试蓝图"]
+
+      - action: close_screen

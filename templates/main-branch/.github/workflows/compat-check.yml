@@ -1,0 +1,73 @@
+name: JECh Compatibility Check
+
+on:
+  pull_request:
+    branches: ["1.21.1"]
+    paths:
+      - "generate.yaml"
+      - "common/**"
+      - "coremod-common/**"
+      - "neoforge/**"
+      - "fabric/**"
+  workflow_dispatch:
+    inputs:
+      loader:
+        description: "Target loader"
+        type: choice
+        options: ["neoforge", "fabric", "both"]
+        default: "both"
+      suites:
+        description: "Comma-separated suite paths, 'smoke', or 'all'"
+        type: string
+        default: "smoke"
+
+jobs:
+  build-jech:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build NeoForge & Fabric JECh JARs
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :neoforge:build :fabric:build -x test
+      - name: Upload built JECh JARs for compat-harness assembly
+        uses: actions/upload-artifact@v4
+        with:
+          name: jech-built-jars-${{ github.run_id }}
+          path: |
+            neoforge/build/libs/jecharacters-*.jar
+            fabric/build/libs/jecharacters-*.jar
+            !**/jecharacters-*-sources.jar
+            !**/jecharacters-*-dev.jar
+          retention-days: 3
+
+  compat-neoforge:
+    needs: build-jech
+    if: ${{ inputs.loader == '' || inputs.loader == 'neoforge' || inputs.loader == 'both' }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      loader: "neoforge"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_artifact_name: jech-built-jars-${{ github.run_id }}
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  compat-fabric:
+    needs: build-jech
+    if: ${{ inputs.loader == '' || inputs.loader == 'fabric' || inputs.loader == 'both' }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      loader: "fabric"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_artifact_name: jech-built-jars-${{ github.run_id }}
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}

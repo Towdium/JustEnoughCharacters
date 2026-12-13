@@ -1,0 +1,105 @@
+id: iska_utils
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Iskandert's Utilities 1.21.1 Deep Drawer pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: jei
+      project_id: 238222
+      file_id: 9882346 # jei-1.21.1-neoforge-19.76.1.484.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: fusion-connected-textures
+      slug: fusion-connected-textures
+      version: "bMsje0Q7"
+      version_strategy: latest_release
+      resolve_dependencies: false
+    - source: modrinth
+      name: iska-utils
+      slug: iska-utils
+      version: "wANmybBB" # iska_utils-3.11.0.0.0-neoforge-1.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 1, 0]
+      block: "iska_utils:deep_drawers"
+    - pos: [0, 2, 0]
+      block: "minecraft:hopper[facing=down]"
+      nbt: '{Items:[{Slot:0b,id:"minecraft:diamond_sword",count:1}]}'
+    - pos: [1, 1, 0]
+      block: "minecraft:hopper[facing=west]"
+      nbt: '{Items:[{Slot:0b,id:"minecraft:gold_ingot",count:1}]}'
+  settle_ticks: 30
+
+scenarios:
+  - name: iska_utils_deep_drawer_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 1, 0]
+        face: south
+        hand: main
+      - action: await_screen
+        class_contains: "DeepDrawersScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("zuanshijian" -> "钻石剑", filters out "金锭")
+      - action: probe_window_start
+        window_id: iska_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshijian"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "iska_utils_jech_hook"
+        window_id: iska_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "net.unfamily.iskautils."
+        min_calls: 1
+      - action: assert_results
+        label: "iska_utils_pinyin_results"
+        extractor: { type: rendered_items, region: [0.35, 0.35, 0.62, 0.54] }
+        min_count: 1
+        expect_contains: ["钻石剑"]
+        expect_not_contains: ["金锭"]
+      - action: screenshot
+        name: "iska_deep_drawer_pinyin"
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "iska_utils_negative_control"
+        extractor: { type: rendered_items, region: [0.35, 0.35, 0.62, 0.54] }
+        expect_not_contains: ["钻石剑", "金锭"]
+      - action: screenshot
+        name: "iska_deep_drawer_negative"
+
+      - action: close_screen

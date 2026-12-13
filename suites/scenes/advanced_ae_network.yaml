@@ -1,0 +1,40 @@
+# Reusable scene preset: Full powered Advanced AE network with Controller, Creative Energy Cell, Quantum Crafter, Quantum Crafter Terminal, and encoded crafting pattern in hotbar.
+world_type: superflat
+gamemode: creative
+origin: [0, -60, 0]
+
+clear_box:
+  from: [-4, 0, -4]
+  to: [4, 4, 4]
+
+blocks:
+  - pos: [-2, 0, -1]
+    block: "ae2:creative_energy_cell"
+  - pos: [-1, 0, -1]
+    block: "ae2:controller"
+  - pos: [0, 0, -1]
+    block: "advanced_ae:quantum_crafter"
+  - pos: [0, 0, 0]
+    block: "ae2:cable_bus"
+    nbt: '{cable:{id:"ae2:fluix_glass_cable"},south:{id:"advanced_ae:quantum_crafter_terminal"}}'
+
+player:
+  pos: [0.5, 0.0, 2.2]
+  look_at: [0.5, 0.5, 0.5]
+  gamemode: creative
+  hotbar_slot: 0
+  give_items:
+    - slot: 0
+      item: "ae2:crafting_pattern"
+      count: 1
+      components: '[ae2:encoded_crafting_pattern={inputs:[{id:"minecraft:oak_log",count:1},{},{},{},{},{},{},{},{}],recipeId:"minecraft:oak_planks",result:{id:"minecraft:oak_planks",count:4},canSubstitute:0b,canSubstituteFluids:0b}]'
+
+settle_ticks: 45
+
+ready_checks:
+  - type: block_entity_exists
+    pos: [-1, 0, -1]
+  - type: block_entity_exists
+    pos: [0, 0, 0]
+  - type: block_entity_exists
+    pos: [0, 0, -1]

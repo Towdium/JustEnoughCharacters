@@ -1,0 +1,14 @@
+.gradle/
+**/build/
+build/
+out/
+runs/
+.compat-watch/
+.idea/
+*.iml
+*.log
+.DS_Store
+**/.DS_Store
+.env.local
+compat.lock.json.tmp
+runtime-*/.gradle/

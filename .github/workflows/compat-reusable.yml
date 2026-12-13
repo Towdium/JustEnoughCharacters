@@ -1,0 +1,236 @@
+name: JECh Compat Harness (Reusable)
+
+on:
+  workflow_call:
+    inputs:
+      loader:
+        description: "Target mod loader: neoforge or fabric"
+        required: false
+        type: string
+        default: "neoforge"
+      suites:
+        description: "Comma-separated suite paths (e.g. suites/mods/jei.yaml) or 'smoke' or 'all'"
+        required: false
+        type: string
+        default: "smoke"
+      concurrency:
+        description: "Parallel Minecraft client instances"
+        required: false
+        type: string
+        default: "2"
+      jech_artifact_name:
+        description: "Artifact name containing prebuilt JECh JAR uploaded by caller workflow"
+        required: false
+        type: string
+        default: ""
+      jech_repo:
+        description: "JECh source repository to build from when no artifact/URL is provided"
+        required: false
+        type: string
+        default: ""
+      jech_ref:
+        description: "JECh branch/tag/SHA to build from (e.g. 1.21.1)"
+        required: false
+        type: string
+        default: "1.21.1"
+      jech_jar_url:
+        description: "Direct download URL for a prebuilt JECh JAR"
+        required: false
+        type: string
+        default: ""
+      harness_ref:
+        description: "Branch/tag/SHA of the compat-harness branch"
+        required: false
+        type: string
+        default: "compat-harness"
+    secrets:
+      CF_API_KEY:
+        required: false
+
+  workflow_dispatch:
+    inputs:
+      loader:
+        description: "Target mod loader"
+        required: true
+        type: choice
+        options:
+          - neoforge
+          - fabric
+        default: "neoforge"
+      suites:
+        description: "Comma-separated suite paths, 'smoke', or 'all'"
+        required: true
+        type: string
+        default: "smoke"
+      concurrency:
+        description: "Parallel client concurrency"
+        required: false
+        type: string
+        default: "2"
+      jech_ref:
+        description: "JECh source branch/tag/SHA to build"
+        required: false
+        type: string
+        default: "1.21.1"
+      jech_jar_url:
+        description: "Optional direct URL to a prebuilt JECh JAR (skips source build)"
+        required: false
+        type: string
+        default: ""
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout compat-harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.harness_ref || github.ref_name }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate all compatibility YAML specs
+        run: ./gradlew validateCompatSpecs
+
+  run-compat:
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout compat-harness
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.harness_ref || github.ref_name }}
+          path: harness
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # Assembly mode 1: Receive prebuilt JECh JAR via caller workflow artifact
+      - name: Download prebuilt JECh JAR from artifact
+        if: ${{ inputs.jech_artifact_name != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.jech_artifact_name }}
+          path: jech-prebuilt
+
+      # Assembly mode 2: Download prebuilt JECh JAR from direct URL
+      - name: Download prebuilt JECh JAR from URL
+        if: ${{ inputs.jech_artifact_name == '' && inputs.jech_jar_url != '' }}
+        run: |
+          mkdir -p jech-prebuilt
+          curl -fsSL "${{ inputs.jech_jar_url }}" -o jech-prebuilt/jecharacters-prebuilt.jar
+
+      # Assembly mode 3: Dual-checkout JECh source branch and build target loader JAR
+      - name: Checkout JECh source branch
+        if: ${{ inputs.jech_artifact_name == '' && inputs.jech_jar_url == '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.jech_repo || github.repository }}
+          ref: ${{ inputs.jech_ref || '1.21.1' }}
+          path: jech-src
+
+      - name: Build JECh JAR from source (${{ inputs.loader }})
+        if: ${{ inputs.jech_artifact_name == '' && inputs.jech_jar_url == '' }}
+        working-directory: jech-src
+        run: |
+          chmod +x ./gradlew
+          if [ "${{ inputs.loader }}" = "fabric" ]; then
+            ./gradlew :fabric:build -x test
+          else
+            ./gradlew :neoforge:build -x test
+          fi
+
+      - name: Resolve assembled JECh JAR path
+        id: resolve-jar
+        run: |
+          LOADER="${{ inputs.loader }}"
+          JAR=""
+          if [ -d jech-prebuilt ]; then
+            JAR=$(find jech-prebuilt -maxdepth 3 -name "*${LOADER}*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+            if [ -z "$JAR" ]; then
+              JAR=$(find jech-prebuilt -maxdepth 3 -name "*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+            fi
+          elif [ -d "jech-src/${LOADER}/build/libs" ]; then
+            JAR=$(find "jech-src/${LOADER}/build/libs" -maxdepth 1 -name "jecharacters-*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+          fi
+          if [ -z "$JAR" ] || [ ! -f "$JAR" ]; then
+            echo "ERROR: Could not locate assembled JECh JAR for loader=$LOADER"
+            exit 1
+          fi
+          ABS_JAR=$(realpath "$JAR")
+          echo "jar_path=$ABS_JAR" >> "$GITHUB_OUTPUT"
+          echo "Assembled JECh JAR: $ABS_JAR"
+
+      - name: Resolve suite list
+        id: resolve-suites
+        working-directory: harness
+        run: |
+          LOADER="${{ inputs.loader }}"
+          REQ="${{ inputs.suites }}"
+          if [ "$REQ" = "smoke" ]; then
+            if [ "$LOADER" = "fabric" ]; then
+              LIST="suites/fabric/vanilla_creative.yaml,suites/fabric/modmenu.yaml,suites/fabric/emi.yaml"
+            else
+              LIST="suites/mods/vanilla_creative.yaml,suites/mods/jei.yaml,suites/mods/ae2.yaml"
+            fi
+          elif [ "$REQ" = "all" ]; then
+            if [ "$LOADER" = "fabric" ]; then
+              LIST=$(ls suites/fabric/*.yaml | paste -sd, -)
+            else
+              LIST="all"
+            fi
+          else
+            LIST="$REQ"
+          fi
+          echo "suites=$LIST" >> "$GITHUB_OUTPUT"
+          echo "Resolved suites: $LIST"
+
+      - name: Cache downloaded mods
+        uses: actions/cache@v4
+        with:
+          path: ~/.jech-compat/cache
+          key: jech-compat-mods-1.21.1-${{ inputs.loader }}-${{ hashFiles('harness/suites/**') }}
+          restore-keys: |
+            jech-compat-mods-1.21.1-${{ inputs.loader }}-
+
+      - name: Install headless Xvfb and Mesa software OpenGL
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
+
+      - name: Run headless compatibility matrix (${{ inputs.loader }})
+        working-directory: harness
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_GL_VERSION_OVERRIDE: "3.3"
+        run: |
+          chmod +x ./gradlew
+          xvfb-run -a -s "-screen 0 1280x720x24" \
+            ./gradlew runCompatMatrix \
+            -PcompatLoader="${{ inputs.loader }}" \
+            -PcompatSuites="${{ steps.resolve-suites.outputs.suites }}" \
+            -PcompatMode=parallel \
+            -PcompatConcurrency="${{ inputs.concurrency || '2' }}" \
+            -PcompatHeadless=true \
+            -PjechJar="${{ steps.resolve-jar.outputs.jar_path }}"
+
+      - name: Upload compatibility report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compat-report-${{ inputs.loader }}-${{ github.run_id }}
+          path: |
+            harness/runs/**/matrix-report.json
+            harness/runs/**/compat-out/
+            harness/runs/**/logs/latest.log
+          if-no-files-found: warn

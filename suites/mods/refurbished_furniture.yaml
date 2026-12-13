@@ -1,0 +1,135 @@
+id: refurbished_furniture
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies MrCrayfish's Furniture Mod: Refurbished 1.21.1 PostBoxScreen mailbox pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 200
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: refurbished-furniture
+      project_id: 897116
+      file_id: 7473565 # refurbished_furniture-neoforge-1.21.1-1.0.22.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "refurbished_furniture:oak_mail_box"
+        count: 4
+  blocks:
+    - pos: [0, 1, 0]
+      block: "refurbished_furniture:post_box"
+    - pos: [1, 0, 0]
+      block: "minecraft:stone"
+    - pos: [-1, 0, 0]
+      block: "minecraft:stone"
+  settle_ticks: 20
+
+scenarios:
+  - name: refurbished_furniture_postbox_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # Place first mailbox and name it "钻石邮箱"
+      - action: interact_block
+        pos: [1, 0, 0]
+        face: up
+        hand: main
+      - action: await_screen
+        class_contains: "TextInputScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 4
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "钻石邮箱"
+      - action: wait_ticks
+        ticks: 3
+      - action: click_widget
+        locator: { type: field, value: "acceptButton" }
+      - action: wait_ticks
+        ticks: 8
+
+      # Place second mailbox and name it "金锭邮箱"
+      - action: interact_block
+        pos: [-1, 0, 0]
+        face: up
+        hand: main
+      - action: await_screen
+        class_contains: "TextInputScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 4
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "金锭邮箱"
+      - action: wait_ticks
+        ticks: 3
+      - action: click_widget
+        locator: { type: field, value: "acceptButton" }
+      - action: wait_ticks
+        ticks: 8
+
+      # Open PostBoxScreen and verify pinyin search
+      - action: interact_block
+        pos: [0, 1, 0]
+        face: south
+        hand: main
+      - action: await_screen
+        class_contains: "PostBoxScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+
+      - action: probe_window_start
+        window_id: rf_postbox_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshiyouxiang"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "refurbished_furniture_jech_hook"
+        window_id: rf_postbox_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.mrcrayfish.furniture.refurbished."
+        min_calls: 1
+      - action: assert_results
+        label: "refurbished_furniture_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.30, 0.35, 0.50, 0.72], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["钻石邮箱"]
+        expect_not_contains: ["金锭邮箱"]
+      - action: screenshot
+        name: "refurbished_furniture_pinyin"
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "refurbished_furniture_negative_control"
+        extractor: { type: rendered_texts, region: [0.30, 0.35, 0.50, 0.72], exclude_editbox: true }
+        expect_not_contains: ["钻石邮箱", "金锭邮箱"]
+      - action: screenshot
+        name: "refurbished_furniture_negative"
+
+      - action: close_screen

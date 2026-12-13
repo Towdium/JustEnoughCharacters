@@ -1,0 +1,95 @@
+id: amecs
+mc_version: "1.21.1"
+loader: fabric
+jech_baseline: "5.0.0"
+description: "Verifies Amecs Reborn 1.21.1 Fabric keybinds pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: amecs-reborn
+      slug: amecs-reborn
+      version: "Npsjy3PD" # Amecs-Reborn-2.0.2+mc1.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 10
+
+scenarios:
+  - name: amecs_keybinds_pinyin_search
+    timeout_ms: 60000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 5
+      - action: click_widget
+        locator: { type: widget_text, value: "选项" }
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 5
+      - action: click_widget
+        locator: { type: widget_text, value: "控制" }
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 5
+      - action: click_widget
+        locator: { type: widget_text, value: "按键绑定" }
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: probe_window_start
+        window_id: "amecs_py"
+      - action: type_into
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.098 }
+        text: "tiaoyue"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_jech_triggered
+        label: "amecs_jech_hook"
+        window_id: "amecs_py"
+        hooks: ["Match.contains", "Match.equals", "Match.startsWith", "Match.searcher"]
+        caller_prefix: "de.siphalor.amecs."
+        min_calls: 1
+      - action: assert_results
+        label: "amecs_pinyin_hit"
+        extractor:
+          type: rendered_texts
+          region: [0.20, 0.13, 0.80, 0.90]
+          exclude_editbox: true
+        min_count: 1
+        expect_contains: ["跳跃"]
+        expect_not_contains: ["潜行", "疾跑"]
+      - action: screenshot
+        save_as: "amecs_pinyin_pass"
+      - action: type_into
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.098 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_results
+        label: "amecs_neg_empty"
+        extractor:
+          type: rendered_texts
+          region: [0.20, 0.13, 0.80, 0.90]
+          exclude_editbox: true
+        expect_not_contains: ["跳跃", "潜行", "疾跑"]
+      - action: screenshot
+        save_as: "amecs_neg_pass"
+      - action: close_screen

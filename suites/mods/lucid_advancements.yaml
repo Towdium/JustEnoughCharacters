@@ -1,0 +1,92 @@
+id: lucid_advancements
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Lucid Advancements 1.21.1 advancement search pinyin matching with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: lucid-advancements
+      slug: lucid-advancements
+      version: "ei0eVl2W" # lucidadvancements-neoforge-1.21-1.2.21.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  commands:
+    - "advancement grant @a only minecraft:story/root"
+    - "advancement grant @a only minecraft:story/mine_stone"
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  settle_ticks: 20
+
+scenarios:
+  - name: lucid_advancements_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # PauseScreen -> Advancements ("进度")
+      - action: press_key
+        key: escape
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "进度" }
+      - action: await_screen
+        class_contains: "LucidAdvancements"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "lucid_advancements_open.json"
+      - action: screenshot
+        save_as: "lucid_advancements_open"
+
+      # Pinyin search ("shiqi" -> "石器时代") -> covers com.niixlabs.lucidadvancements.client.gui.screen.LucidAdvancementsScreen:matchesSearch
+      - action: probe_window_start
+        window_id: lucid_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "shiqi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "lucid_advancements_search.json"
+      - action: assert_jech_triggered
+        label: "lucid_advancements_jech_hook"
+        window_id: lucid_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.niixlabs.lucidadvancements."
+        min_calls: 1
+      - action: assert_results
+        label: "lucid_advancements_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.05, 0.12, 0.95, 0.90], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["石器时代"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "lucid_advancements_negative_control"
+        extractor: { type: rendered_texts, region: [0.05, 0.12, 0.95, 0.90], exclude_editbox: true }
+        expect_not_contains: ["石器时代"]
+
+      - action: close_screen

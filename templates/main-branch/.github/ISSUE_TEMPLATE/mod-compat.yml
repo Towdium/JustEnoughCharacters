@@ -1,0 +1,74 @@
+name: Mod 兼容性适配 / 反馈 (Mod Compatibility Request)
+description: 请求为某个 Mod 适配拼音搜索，或反馈已有适配失效（将自动触发扫描）
+title: "[Compat] "
+labels: ["compat-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请尽可能填写以下信息，提交后机器人会自动扫描 `generate.yaml` 与 `compat-harness` 回归测试套件。
+
+  - type: input
+    id: mod_name
+    attributes:
+      label: Mod 名称 (Mod Name)
+      description: 模组的完整名称
+      placeholder: "例如：Iris & Oculus Search / Fabric Waystones"
+    validations:
+      required: true
+
+  - type: input
+    id: mod_url
+    attributes:
+      label: Modrinth 或 CurseForge 链接 (Mod URL)
+      description: 用于自动识别 slug / project_id 并匹配测试套件
+      placeholder: "https://modrinth.com/mod/... 或 https://www.curseforge.com/minecraft/mc-mods/..."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mc_version
+    attributes:
+      label: Minecraft 版本
+      options:
+        - "1.21.1"
+        - "1.21.4"
+        - "1.20.1"
+        - "其他 (请在下方说明)"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: loader
+    attributes:
+      label: Mod Loader
+      options:
+        - label: NeoForge
+        - label: Fabric
+        - label: Forge
+
+  - type: input
+    id: mod_version
+    attributes:
+      label: Mod 版本 & JECh 版本
+      placeholder: "例如：Mod 1.9.0 / JECh 5.0.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: screen_desc
+    attributes:
+      label: 搜索界面与复现步骤 (Search UI & Steps to Reproduce)
+      description: 描述在哪个界面（物品栏、终端、配置页、指南书等）输入拼音无效
+      placeholder: |
+        1. 打开 xxx 界面
+        2. 在搜索框输入 `zuanshi`
+        3. 预期出现「钻石」，实际无结果
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息 / 日志 / 截图 (Optional)
+      description: 如有报错日志、前置依赖或界面截图请附在此处

@@ -1,0 +1,79 @@
+id: chipped
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Chipped 1.21.1 WorkbenchMenu pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: chipped
+      slug: chipped
+      version: "eqVowbGc" # chipped-neoforge-1.21.1-4.0.2.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: chipped_workbench_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: chipped_workbench
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "WorkbenchScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      # Left-click the stone stack in inventory (slot 27) to select it in Mason Table so variants populate
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.460, y_percent: 0.719 }
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "chipped_workbench_open.json"
+
+      # Pinyin search ("shitou" -> 石头; Chipped 4.0.2 has only en_us.json for custom blocks, so vanilla 石头 is the zh_cn target)
+      - action: probe_window_start
+        window_id: chipped_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "shitou"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "chipped_workbench_search_shitou.json"
+      - action: assert_jech_triggered
+        label: "chipped_jech_hook"
+        window_id: chipped_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "earth.terrarium.chipped.common.menus.WorkbenchMenu"
+        min_calls: 1
+      - action: assert_results
+        label: "chipped_pinyin_results"
+        extractor: { type: rendered_items, region: [0.46, 0.31, 0.68, 0.52] }
+        min_count: 1
+        expect_contains: ["石头"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "chipped_negative_control"
+        extractor: { type: rendered_items, region: [0.46, 0.31, 0.68, 0.52] }
+        max_count: 0
+
+      - action: close_screen

@@ -1,0 +1,96 @@
+id: chest_tracker
+mc_version: "1.21.1"
+loader: fabric
+jech_baseline: "5.0.0"
+description: "Verifies Chest Tracker 1.21.1 Fabric item pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: chest-tracker
+      slug: chest-tracker
+      version: "3MLcSYh8" # chesttracker-2.6.7+1.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 0, 0]
+      block: "minecraft:chest"
+  containers:
+    - pos: [0, 0, 0]
+      items:
+        - { slot: 0, item: "minecraft:diamond", count: 16 }
+        - { slot: 1, item: "minecraft:gold_ingot", count: 16 }
+        - { slot: 2, item: "minecraft:emerald", count: 16 }
+  settle_ticks: 15
+
+scenarios:
+  - name: chest_tracker_pinyin_search
+    timeout_ms: 60000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: close_screen
+      - action: wait_ticks
+        ticks: 8
+      - action: press_keybind
+        keybind: "key.chesttracker.open_gui"
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: probe_window_start
+        window_id: "ct_py"
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_jech_triggered
+        label: "ct_jech_hook"
+        window_id: "ct_py"
+        hooks: ["Match.contains", "Match.equals", "Match.startsWith", "Match.searcher"]
+        caller_prefix: "red.jackf.chesttracker."
+        min_calls: 1
+      - action: assert_results
+        label: "ct_pinyin_hit"
+        extractor:
+          type: rendered_items
+          region: [0.38, 0.41, 0.62, 0.66]
+        min_count: 1
+        expect_contains: ["钻石"]
+        expect_not_contains: ["金锭", "绿宝石"]
+      - action: screenshot
+        save_as: "ct_pinyin_pass"
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_results
+        label: "ct_neg_empty"
+        extractor:
+          type: rendered_items
+          region: [0.38, 0.41, 0.62, 0.66]
+        max_count: 0
+      - action: screenshot
+        save_as: "ct_neg_pass"
+      - action: close_screen

@@ -1,0 +1,181 @@
+id: emi
+mc_version: "1.21.1"
+loader: fabric
+jech_baseline: "5.0.0"
+description: "Verifies EMI 1.21.1 Fabric ingredient, regex, and config pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: emi
+      slug: emi
+      version: "on5GT1qh" # emi-1.1.24+1.21.1+fabric.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: modmenu
+      slug: modmenu
+      version: "6lgOkclV" # modmenu-11.0.5.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 20
+
+scenarios:
+  - name: emi_overlay_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: open_inventory
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 20
+
+      - action: probe_window_start
+        window_id: emi_py
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "zuanshi"
+      - action: wait_ms
+        ms: 600
+      - action: assert_jech_triggered
+        label: "emi_name_jech_hook"
+        window_id: emi_py
+        hooks: ["FakeArray.search", "Match.contains", "Match.searcher", "Match.matches"]
+        min_calls: 1
+      - action: assert_results
+        label: "emi_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.05] }
+        min_count: 1
+        expect_contains: ["第 1 页，共 1 页"]
+      - action: screenshot
+        save_as: "emi_pinyin_pass"
+
+      - action: probe_window_start
+        window_id: emi_regex
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "/zuanshi/"
+      - action: wait_ms
+        ms: 600
+      - action: assert_jech_triggered
+        label: "emi_regex_jech_hook"
+        window_id: emi_regex
+        hooks: ["Match.matches", "Match.contains", "Match.searcher"]
+        caller_prefix: "dev.emi.emi.search.RegexNameQuery"
+        min_calls: 1
+      - action: assert_results
+        label: "emi_regex_name_results"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.05] }
+        min_count: 1
+        expect_contains: ["第 1 页，共 1 页"]
+
+      - action: probe_window_start
+        window_id: emi_regex_tooltip
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "$/xiajiehejin/"
+      - action: wait_ms
+        ms: 600
+      - action: assert_jech_triggered
+        label: "emi_regex_tooltip_jech_hook"
+        window_id: emi_regex_tooltip
+        hooks: ["Match.matches", "Match.matcher", "Match.contains", "Match.searcher"]
+        caller_prefix: "dev.emi.emi.search.RegexTooltipQuery"
+        min_calls: 1
+      - action: assert_results
+        label: "emi_regex_tooltip_results"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.05] }
+        min_count: 1
+        expect_contains: ["第 1 页，共 1 页"]
+
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "zzzznotfound999"
+      - action: wait_ms
+        ms: 600
+      - action: assert_results
+        label: "emi_negative_control"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.05] }
+        expect_not_contains: ["共 6 页", "共 5 页", "共 4 页", "共 3 页", "共 2 页"]
+      - action: screenshot
+        save_as: "emi_neg_pass"
+
+      - action: close_screen
+
+  - name: emi_config_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.388 }
+      - action: await_screen
+        class_contains: "ModsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "EMI"
+      - action: wait_ticks
+        ticks: 6
+      - action: hover_widget
+        locator: { type: coord, x_percent: 0.025, y_percent: 0.180 }
+      - action: wait_ticks
+        ticks: 3
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.025, y_percent: 0.180 }
+      - action: await_screen
+        class_contains: "ConfigScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+
+      - action: probe_window_start
+        window_id: emi_cfg_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuocebianlan"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "emi_config_jech_hook"
+        window_id: emi_cfg_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "dev.emi.emi.screen.widget.config.ConfigEntryWidget"
+        min_calls: 1
+      - action: assert_results
+        label: "emi_config_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.05, 0.12, 0.95, 0.88], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["左侧边栏"]
+      - action: screenshot
+        save_as: "emi_config_pinyin_pass"
+
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "emi_config_negative_control"
+        extractor: { type: rendered_texts, region: [0.05, 0.12, 0.95, 0.88], exclude_editbox: true }
+        expect_not_contains: ["左侧边栏"]
+
+      - action: close_screen

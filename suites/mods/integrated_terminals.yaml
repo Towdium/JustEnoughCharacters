@@ -1,0 +1,194 @@
+id: integrated_terminals
+mc_version: "1.21.1"
+loader: neoforge
+jech_baseline: "5.0.0"
+description: "Verifies Integrated Dynamics / Integrated Terminals 1.21.1 Logic Programmer pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 280
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: integrated-terminals
+      slug: integrated-terminals
+      version: "11gNJtJk" # integratedterminals-1.21.1-neoforge-1.11.3.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: refined-storage
+      slug: refined-storage
+      version: "lHHiI26k" # refinedstorage-neoforge-2.0.9.jar
+      version_strategy: latest_release
+      resolve_dependencies: false
+    - source: modrinth
+      name: integrated-crafting
+      slug: integrated-crafting
+      version: "WdprKuZs" # integratedcrafting-1.21.1-neoforge-1.8.2.jar
+      version_strategy: latest_release
+      resolve_dependencies: false
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "integrateddynamics:portable_logic_programmer"
+        count: 1
+  settle_ticks: 20
+
+scenarios:
+  - name: integrated_dynamics_logic_programmer_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: hotbar_select
+        slot: 0
+      - action: use_item
+      - action: await_screen
+        class_contains: "LogicProgrammer"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "integrated_logic_programmer_open.json"
+
+      # Pinyin search ("wupin" -> 物品) -> covers ContainerLogicProgrammerBase / WidgetTextFieldDropdown
+      - action: probe_window_start
+        window_id: id_lp_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "wupin"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "integrated_logic_programmer_search.json"
+      - action: screenshot
+        save_as: "pass_integrated_logic_programmer_wupin"
+      - action: assert_jech_triggered
+        label: "integrated_dynamics_jech_hook"
+        window_id: id_lp_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "org.cyclops.integrateddynamics."
+        min_calls: 1
+
+      - action: close_screen
+
+  # Scenario 2: Integrated Terminals Storage Terminal -> covers IngredientQueryMatchers:lambda$containsQuery$1 (regExp)
+  - name: integrated_terminals_storage_pinyin_search
+    timeout_ms: 90000
+    scene:
+      world_type: superflat
+      gamemode: creative
+      origin: [16, -60, 0]
+      clear_box:
+        from: [-3, 0, -4]
+        to: [3, 3, 3]
+      blocks:
+        - pos: [1, 0, -1]
+          block: "minecraft:chest"
+        - pos: [0, 0, -1]
+          block: "integrateddynamics:cable"
+        - pos: [0, 0, 0]
+          block: "integrateddynamics:cable"
+      containers:
+        - pos: [1, 0, -1]
+          after_settle: false
+          items:
+            - item: "minecraft:diamond"
+              count: 16
+            - item: "minecraft:redstone"
+              count: 16
+            - item: "minecraft:netherite_upgrade_smithing_template"
+              count: 1
+      player:
+        pos: [0.5, 0.0, 2.2]
+        look_at: [0.5, 0.5, 0.5]
+        gamemode: creative
+        hotbar_slot: 0
+        give_items:
+          - slot: 0
+            item: "integratedtunnels:part_interface_item"
+            count: 1
+          - slot: 1
+            item: "integratedterminals:part_terminal_storage"
+            count: 1
+      settle_ticks: 25
+    steps:
+      # Attach Item Interface onto east face of back cable [0,0,-1] (facing chest at [1,0,-1])
+      - action: hotbar_select
+        slot: 0
+      - action: interact_block
+        pos: [0, 0, -1]
+        face: east
+      - action: wait_ticks
+        ticks: 10
+      # Attach Storage Terminal onto south face of front cable [0,0,0]
+      - action: hotbar_select
+        slot: 1
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: wait_ticks
+        ticks: 15
+      # Open Storage Terminal with empty hand
+      - action: hotbar_select
+        slot: 2
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "TerminalStorage"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 15
+      - action: dump_ui_tree
+        save_as: "integrated_terminals_storage_open.json"
+
+      # Click the Chest (Item) tab at top-left (rx=0.415, ry=0.275) to show network items
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.415, y_percent: 0.275 }
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("zuanshi" -> 钻石) in expanded top search box (rx=0.450, ry=0.075) -> covers IngredientQueryMatchers
+      - action: probe_window_start
+        window_id: it_storage_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.450, y_percent: 0.075 }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 12
+      - action: dump_ui_tree
+        save_as: "integrated_terminals_storage_search.json"
+      - action: assert_jech_triggered
+        label: "integrated_terminals_jech_hook"
+        window_id: it_storage_py
+        hooks: ["Match.matcher", "Match.contains", "Match.searcher"]
+        caller_prefix: "org.cyclops.integratedterminals."
+        min_calls: 1
+      - action: assert_results
+        label: "integrated_terminals_pinyin_results"
+        extractor: { type: rendered_items, region: [0.15, 0.09, 0.85, 0.78] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.450, y_percent: 0.075 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 12
+      - action: assert_results
+        label: "integrated_terminals_negative_control"
+        extractor: { type: rendered_items, region: [0.15, 0.09, 0.85, 0.78] }
+        expect_not_contains: ["钻石"]
+
+      - action: close_screen
