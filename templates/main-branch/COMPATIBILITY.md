@@ -1,7 +1,7 @@
 # JustEnoughCharacters 模组兼容性列表
 
 > 本表根据各分支适配配置、自动化兼容测试结果以及 Modrinth / CurseForge 版本信息自动生成，点击模组名称可直达对应主页。
-> 更新时间：`2026-12-14 12:47 UTC` | 共收录 **218** 个模组（含原版搜索）
+> 更新时间：`2026-12-14 13:26 UTC` | 共收录 **218** 个模组（含原版搜索）
 
 ## 状态说明
 
@@ -19,7 +19,7 @@
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **26.3** | `1.21.9+` | 41 | 43 | 6 | 0 |
 | **26.2** | `1.21.9+` | 44 | 42 | 3 | 0 |
-| **26.1.2** | `1.21.9+` | 62 | 62 | 6 | 0 |
+| **26.1.2** | `1.21.9+` | 63 | 62 | 5 | 0 |
 | **1.21.11** | `1.21.9+` | 41 | 42 | 7 | 0 |
 | **1.21.1** | `1.21.1` | 127 | 125 | 0 | 0 |
 | **1.20** | `1.20` | 123 | 0 | 0 | 13 |
@@ -125,7 +125,7 @@
 | [Guide-API VP](https://modrinth.com/mod/guide-api) | - | - | Y | - | Y | Y | - |
 | Harvest Festival | - | - | - | - | - | - | Y |
 | Hats (Classic) | - | - | - | - | - | Y | - |
-| [Immersive Enchanting](https://modrinth.com/mod/immersive-enchanting) | - | - | N | - | Y | ? | - |
+| [Immersive Enchanting](https://modrinth.com/mod/immersive-enchanting) | - | - | Y | - | Y | ? | - |
 | [Immersive Engineering](https://modrinth.com/mod/immersiveengineering) | - | - | - | - | Y | Y | Y |
 | [Immersive Petroleum](https://modrinth.com/mod/immersivepetroleum) | - | - | - | - | Y | Y | - |
 | [Immersive Railroading](https://www.curseforge.com/projects/277736) | - | - | - | - | Y | Y | Y |

@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: immersive-enchanting
       slug: immersive-enchanting
-      version: "1axWAPS7" # beta-immersiveenchanting-6.0.1-neoforge-26.1.2.jar
+      version: "sc9MMar9" # immersiveenchanting-6.0.1-neoforge-26.1.2.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

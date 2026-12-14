@@ -1181,9 +1181,6 @@
       "package_prefixes": [
         "me.alfie.immersiveenchanting."
       ],
-      "overrides": {
-        "26.1.2": "N"
-      },
       "suite_ids": [
         "immersive_enchanting"
       ]

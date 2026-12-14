@@ -1,35 +1,13 @@
 id: yacl
 mc_version: "26.1.2"
 loader: neoforge
-description: "Verifies YetAnotherConfigLib (YACL) 26.1.2 pinyin search via Immersive Overlays config screen with JECh 5.0.0."
+description: "Verifies YetAnotherConfigLib (YACL) 26.1.2 pinyin search via Bridging Mod config screen with JECh 4.6.9+."
 
 environment:
   language: zh_cn
   gui_scale: 2
   headless: true
   watchdog_sec: 240
-  files:
-    "options.txt": |
-      lang:zh_cn
-      guiScale:2
-      advancedItemTooltips:true
-      pauseOnLostFocus:false
-      tutorialStep:none
-      onboardAccessibility:false
-      skipMultiplayerWarning:true
-      renderDistance:4
-      simulationDistance:5
-      soundCategory_master:0.0
-      maxFps:60
-      resourcePacks:["vanilla","mod_resources","file/jech_zh_cn"]
-    "resourcepacks/jech_zh_cn/pack.mcmeta": |
-      {"pack":{"pack_format":75,"min_format":1,"max_format":999,"supported_formats":[1,999],"description":"JECh Compat ZH_CN"}}
-    "resourcepacks/jech_zh_cn/assets/immersiveoverlays/lang/zh_cn.json": |
-      {
-        "config.immersiveoverlays.allow_blocks": "允许方块触发",
-        "config.immersiveoverlays.allow_blocks_distance": "方块触发距离",
-        "config.immersiveoverlays.avoid_overlapping": "避免界面重叠"
-      }
   mods:
     - source: local
       name: jecharacters
@@ -37,13 +15,13 @@ environment:
     - source: modrinth
       name: yacl
       slug: yacl
-      version: "7TVdVtxF"
+      version: "PnmeODWq"
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
-      name: immersive-overlays
-      slug: immersive-overlays
-      version: "RHNCVivh"
+      name: bridging-mod
+      slug: bridging-mod
+      version: "Zzz43Bx7"
       version_strategy: latest_release
       resolve_dependencies: true
 
@@ -73,7 +51,7 @@ scenarios:
         ticks: 8
       - action: type_into
         locator: { type: editbox, strategy: first }
-        text: "Immersive Overlays"
+        text: "Bridging"
       - action: wait_ticks
         ticks: 6
       - action: click_widget
@@ -91,7 +69,7 @@ scenarios:
         window_id: "yacl_pinyin"
       - action: type_into
         locator: { type: editbox, strategy: first }
-        text: "yunxufangkuai"
+        text: "qiyongdaqiaofuzhu"
       - action: wait_ticks
         ticks: 10
       - action: assert_results
@@ -101,8 +79,8 @@ scenarios:
           region: [0.0, 0.04, 0.65, 0.90]
           exclude_editbox: true
         min_count: 1
-        expect_contains: ["允许方块触发"]
-        expect_not_contains: ["避免界面重叠", "Enabled"]
+        expect_contains: ["启用搭桥辅助"]
+        expect_not_contains: ["最小搭桥距离"]
       - action: assert_jech_triggered
         window_id: "yacl_pinyin"
         caller_prefix: "dev.isxander.yacl3."
@@ -120,7 +98,7 @@ scenarios:
           type: rendered_texts
           region: [0.0, 0.04, 0.65, 0.90]
           exclude_editbox: true
-        expect_not_contains: ["允许方块触发", "避免界面重叠", "Enabled"]
+        expect_not_contains: ["启用搭桥辅助", "最小搭桥距离"]
       - action: screenshot
         save_as: "yacl_neg_pass"
       - action: close_screen
