@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="jechcompat"
+version="0.1.0"
+displayName="JECh Compatibility Harness"
+description="Automated headless UI and hook-telemetry compatibility harness for Just Enough Characters (MC 26.3)."
+
+[[mixins]]
+config="jechcompat.mixins.json"
+
+[[dependencies.jechcompat]]
+modId="neoforge"
+type="required"
+versionRange="[26.3.0,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.jechcompat]]
+modId="minecraft"
+type="required"
+versionRange="[26.3]"
+ordering="NONE"
+side="CLIENT"

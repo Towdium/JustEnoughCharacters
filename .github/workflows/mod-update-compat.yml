@@ -3,8 +3,13 @@ name: Daily Mod Update Compat Check (Reusable)
 on:
   workflow_call:
     inputs:
+      mc_version:
+        description: "Target Minecraft version to check (e.g. 1.21.1, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3)"
+        required: false
+        type: string
+        default: "1.21.1"
       jech_ref:
-        description: "JECh source branch to build"
+        description: "JECh source branch to build (e.g. 1.21.1 or 1.21.9+)"
         required: false
         type: string
         default: "1.21.1"
@@ -36,6 +41,10 @@ jobs:
   detect-updates:
     runs-on: ubuntu-latest
     outputs:
+      mc_version: ${{ steps.scan.outputs.mc_version }}
+      java_version: ${{ steps.scan.outputs.java_version }}
+      neoforge_module: ${{ steps.scan.outputs.neoforge_module }}
+      fabric_module: ${{ steps.scan.outputs.fabric_module }}
       has_updates: ${{ steps.scan.outputs.has_updates }}
       neoforge_suites: ${{ steps.scan.outputs.neoforge_suites }}
       fabric_suites: ${{ steps.scan.outputs.fabric_suites }}
@@ -46,19 +55,40 @@ jobs:
           ref: ${{ inputs.harness_ref || 'compat-harness' }}
           path: harness
 
-      - name: Check Modrinth & CurseForge for mod updates
+      - name: Check Modrinth & CurseForge for mod updates (${{ inputs.mc_version || '1.21.1' }})
         id: scan
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          MC_VER: ${{ inputs.mc_version || '1.21.1' }}
           MAX_SUITES: ${{ inputs.max_suites_per_loader }}
         run: |
+          JAVA_VER="21"
+          if [[ "$MC_VER" == 26.* ]]; then
+            JAVA_VER="25"
+          fi
+          case "$MC_VER" in
+            1.21.1)  NEO_MOD="neoforge";              FAB_MOD="fabric" ;;
+            1.21.10) NEO_MOD="neoforge";              FAB_MOD="fabric-legacy" ;;
+            1.21.11) NEO_MOD="neoforge-1.21.11";      FAB_MOD="fabric-1.21.11" ;;
+            26.1.2)  NEO_MOD="neoforge-unobfuscated"; FAB_MOD="fabric-unobfuscated" ;;
+            26.2)    NEO_MOD="neoforge-26.2";         FAB_MOD="fabric-26.2" ;;
+            26.3)    NEO_MOD="neoforge-26.3";         FAB_MOD="fabric-26.3" ;;
+            *)       NEO_MOD="neoforge";              FAB_MOD="fabric" ;;
+          esac
+          echo "mc_version=$MC_VER" >> "$GITHUB_OUTPUT"
+          echo "java_version=$JAVA_VER" >> "$GITHUB_OUTPUT"
+          echo "neoforge_module=$NEO_MOD" >> "$GITHUB_OUTPUT"
+          echo "fabric_module=$FAB_MOD" >> "$GITHUB_OUTPUT"
+
           python3 harness/scripts/check-mod-updates.py \
             --suites-dir harness/suites \
+            --mc-version "$MC_VER" \
             --max-suites-per-loader "${MAX_SUITES:-25}" \
             --json-out updates.json > /dev/null
 
           python3 - << 'PY'
           import json, os
+          mc_ver = os.environ["MC_VER"]
           data = json.load(open("updates.json", encoding="utf-8"))
           neo = ",".join(data.get("neoforge_suites", []))
           fab = ",".join(data.get("fabric_suites", []))
@@ -70,7 +100,7 @@ jobs:
               out.write(f"fabric_suites={fab}\n")
 
           summary_lines = [
-              "### 每日模组更新巡检结果",
+              f"### 每日模组更新巡检结果 (`MC {mc_ver}`)",
               f"- 已检查套件：{data.get('checked_suites', 0)}（跳过 `incompatible`: {data.get('skipped_incompatible', 0)}，去重查询: {data.get('unique_mod_lookups', 0)} 个模组）",
           ]
           if has == "false":
@@ -94,7 +124,7 @@ jobs:
         if: ${{ steps.scan.outputs.has_updates == 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: daily-mod-updates-manifest
+          name: daily-mod-updates-manifest-${{ steps.scan.outputs.mc_version }}
           path: updates.json
           retention-days: 7
 
@@ -119,7 +149,7 @@ jobs:
       - name: Download updates manifest
         uses: actions/download-artifact@v4
         with:
-          name: daily-mod-updates-manifest
+          name: daily-mod-updates-manifest-${{ needs.detect-updates.outputs.mc_version }}
           path: .
 
       - name: Patch updated NeoForge suites in workspace
@@ -134,46 +164,54 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Setup Java 25 for MC 26.x
+        if: ${{ needs.detect-updates.outputs.java_version == '25' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Cache shared MC 1.21.1 NeoFormRuntime cache
+      - name: Cache shared MC ${{ needs.detect-updates.outputs.mc_version }} NeoFormRuntime cache
         uses: actions/cache@v4
         with:
           path: ~/.gradle/caches/neoformruntime
-          key: jech-mc-1.21.1-loader-caches-neoforge-v1
+          key: jech-mc-${{ needs.detect-updates.outputs.mc_version }}-loader-caches-neoforge-v1
           restore-keys: |
-            jech-mc-1.21.1-loader-caches-neoforge-
-            jech-mc-1.21.1-loader-caches-
+            jech-mc-${{ needs.detect-updates.outputs.mc_version }}-loader-caches-neoforge-
+            jech-mc-${{ needs.detect-updates.outputs.mc_version }}-loader-caches-
 
       - name: Cache ModDevGradle workspace toolchain
         uses: actions/cache@v4
         with:
           path: |
-            harness/runtime-1.21.1-neoforge/build/moddev
-            jech-src/neoforge/build/moddev
-          key: jech-compat-toolchain-1.21.1-neoforge-${{ hashFiles('harness/gradle.properties', 'harness/**/build.gradle*') }}
+            harness/runtime-${{ needs.detect-updates.outputs.mc_version }}-neoforge/build/moddev
+            jech-src/${{ needs.detect-updates.outputs.neoforge_module }}/build/moddev
+          key: jech-compat-toolchain-${{ needs.detect-updates.outputs.mc_version }}-neoforge-${{ hashFiles('harness/gradle.properties', 'harness/gradle/*.gradle', 'harness/runtime-*/build.gradle*') }}
           restore-keys: |
-            jech-compat-toolchain-1.21.1-neoforge-
+            jech-compat-toolchain-${{ needs.detect-updates.outputs.mc_version }}-neoforge-
 
-      - name: Build JECh NeoForge JAR
+      - name: Build JECh NeoForge JAR (${{ needs.detect-updates.outputs.neoforge_module }})
         working-directory: jech-src
         run: |
           chmod +x ./gradlew
-          ./gradlew :neoforge:build -x test
+          ./gradlew ":${{ needs.detect-updates.outputs.neoforge_module }}:build" -x test
 
       - name: Locate JECh JAR
         id: jar
         run: |
-          JAR=$(find jech-src/neoforge/build/libs -maxdepth 1 -name "jecharacters-*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+          MOD="${{ needs.detect-updates.outputs.neoforge_module }}"
+          JAR=$(find "jech-src/${MOD}/build/libs" -maxdepth 1 -name "jecharacters-*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
           echo "path=$(realpath "$JAR")" >> "$GITHUB_OUTPUT"
 
       - name: Cache downloaded mods
         uses: actions/cache@v4
         with:
           path: ~/.jech-compat/cache
-          key: jech-compat-mods-1.21.1-neoforge-${{ hashFiles('harness/suites/**') }}
+          key: jech-compat-mods-${{ needs.detect-updates.outputs.mc_version }}-neoforge-${{ hashFiles('harness/suites/**') }}
           restore-keys: |
-            jech-compat-mods-1.21.1-neoforge-
+            jech-compat-mods-${{ needs.detect-updates.outputs.mc_version }}-neoforge-
 
       - name: Install headless Xvfb and Mesa software OpenGL
         run: |
@@ -192,6 +230,7 @@ jobs:
           chmod +x ./gradlew
           xvfb-run -a -s "-screen 0 1280x720x24" \
             ./gradlew runCompatMatrix \
+            -PcompatMcVersion="${{ needs.detect-updates.outputs.mc_version }}" \
             -PcompatLoader=neoforge \
             -PcompatSuites="${{ needs.detect-updates.outputs.neoforge_suites }}" \
             -PcompatMode=parallel \
@@ -203,11 +242,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: daily-neoforge-report
+          name: daily-${{ needs.detect-updates.outputs.mc_version }}-neoforge-report
           path: |
-            harness/runs/matrix-report.json
-            harness/runs/**/compat-out/
-            harness/runs/**/logs/latest.log
+            harness/runs/${{ needs.detect-updates.outputs.mc_version }}/neoforge/matrix-report.json
+            harness/runs/${{ needs.detect-updates.outputs.mc_version }}/neoforge/**/compat-out/
+            harness/runs/${{ needs.detect-updates.outputs.mc_version }}/neoforge/**/logs/latest.log
           if-no-files-found: warn
           retention-days: 14
 
@@ -232,7 +271,7 @@ jobs:
       - name: Download updates manifest
         uses: actions/download-artifact@v4
         with:
-          name: daily-mod-updates-manifest
+          name: daily-mod-updates-manifest-${{ needs.detect-updates.outputs.mc_version }}
           path: .
 
       - name: Patch updated Fabric suites in workspace
@@ -247,50 +286,58 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      - name: Setup Java 25 for MC 26.x
+        if: ${{ needs.detect-updates.outputs.java_version == '25' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Cache shared MC 1.21.1 Fabric Loom & assets cache
+      - name: Cache shared MC ${{ needs.detect-updates.outputs.mc_version }} Fabric Loom & assets cache
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches/fabric-loom
             ~/.gradle/caches/neoformruntime/assets
-          key: jech-mc-1.21.1-loader-caches-fabric-v1
+          key: jech-mc-${{ needs.detect-updates.outputs.mc_version }}-loader-caches-fabric-v1
           restore-keys: |
-            jech-mc-1.21.1-loader-caches-fabric-
-            jech-mc-1.21.1-loader-caches-
+            jech-mc-${{ needs.detect-updates.outputs.mc_version }}-loader-caches-fabric-
+            jech-mc-${{ needs.detect-updates.outputs.mc_version }}-loader-caches-
 
       - name: Cache Fabric Loom workspace toolchain
         uses: actions/cache@v4
         with:
           path: |
             harness/.gradle/loom-cache
-            harness/runtime-1.21.1-fabric/.gradle/loom-cache
+            harness/runtime-${{ needs.detect-updates.outputs.mc_version }}-fabric/.gradle/loom-cache
             jech-src/.gradle/loom-cache
-            jech-src/fabric/.gradle/loom-cache
-          key: jech-compat-toolchain-1.21.1-fabric-${{ hashFiles('harness/gradle.properties', 'harness/**/build.gradle*') }}
+            jech-src/${{ needs.detect-updates.outputs.fabric_module }}/.gradle/loom-cache
+          key: jech-compat-toolchain-${{ needs.detect-updates.outputs.mc_version }}-fabric-${{ hashFiles('harness/gradle.properties', 'harness/gradle/*.gradle', 'harness/runtime-*/build.gradle*') }}
           restore-keys: |
-            jech-compat-toolchain-1.21.1-fabric-
+            jech-compat-toolchain-${{ needs.detect-updates.outputs.mc_version }}-fabric-
 
-      - name: Build JECh Fabric JAR
+      - name: Build JECh Fabric JAR (${{ needs.detect-updates.outputs.fabric_module }})
         working-directory: jech-src
         run: |
           chmod +x ./gradlew
-          ./gradlew :fabric:build -x test
+          ./gradlew ":${{ needs.detect-updates.outputs.fabric_module }}:build" -x test
 
       - name: Locate JECh JAR
         id: jar
         run: |
-          JAR=$(find jech-src/fabric/build/libs -maxdepth 1 -name "jecharacters-*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+          MOD="${{ needs.detect-updates.outputs.fabric_module }}"
+          JAR=$(find "jech-src/${MOD}/build/libs" -maxdepth 1 -name "jecharacters-*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
           echo "path=$(realpath "$JAR")" >> "$GITHUB_OUTPUT"
 
       - name: Cache downloaded mods
         uses: actions/cache@v4
         with:
           path: ~/.jech-compat/cache
-          key: jech-compat-mods-1.21.1-fabric-${{ hashFiles('harness/suites/**') }}
+          key: jech-compat-mods-${{ needs.detect-updates.outputs.mc_version }}-fabric-${{ hashFiles('harness/suites/**') }}
           restore-keys: |
-            jech-compat-mods-1.21.1-fabric-
+            jech-compat-mods-${{ needs.detect-updates.outputs.mc_version }}-fabric-
 
       - name: Install headless Xvfb and Mesa software OpenGL
         run: |
@@ -309,6 +356,7 @@ jobs:
           chmod +x ./gradlew
           xvfb-run -a -s "-screen 0 1280x720x24" \
             ./gradlew runCompatMatrix \
+            -PcompatMcVersion="${{ needs.detect-updates.outputs.mc_version }}" \
             -PcompatLoader=fabric \
             -PcompatSuites="${{ needs.detect-updates.outputs.fabric_suites }}" \
             -PcompatMode=parallel \
@@ -320,11 +368,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: daily-fabric-report
+          name: daily-${{ needs.detect-updates.outputs.mc_version }}-fabric-report
           path: |
-            harness/runs/fabric/matrix-report.json
-            harness/runs/fabric/**/compat-out/
-            harness/runs/fabric/**/logs/latest.log
+            harness/runs/${{ needs.detect-updates.outputs.mc_version }}/fabric/matrix-report.json
+            harness/runs/${{ needs.detect-updates.outputs.mc_version }}/fabric/**/compat-out/
+            harness/runs/${{ needs.detect-updates.outputs.mc_version }}/fabric/**/logs/latest.log
           if-no-files-found: warn
           retention-days: 14
 
@@ -356,24 +404,24 @@ jobs:
       - name: Download updates manifest
         uses: actions/download-artifact@v4
         with:
-          name: daily-mod-updates-manifest
+          name: daily-mod-updates-manifest-${{ needs.detect-updates.outputs.mc_version }}
           path: .
 
       - name: Download NeoForge report (if present)
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: daily-neoforge-report
+          name: daily-${{ needs.detect-updates.outputs.mc_version }}-neoforge-report
           path: reports/neoforge
 
       - name: Download Fabric report (if present)
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: daily-fabric-report
+          name: daily-${{ needs.detect-updates.outputs.mc_version }}-fabric-report
           path: reports/fabric
 
-      - name: Partition passed vs failed suites and open/merge PR or regression issues
+      - name: Partition passed vs failed suites and open/merge PR or write summary
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -381,6 +429,7 @@ jobs:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           AUTO_MERGE: ${{ inputs.auto_merge }}
           HARNESS_REF: ${{ inputs.harness_ref || 'compat-harness' }}
+          MC_VER: ${{ needs.detect-updates.outputs.mc_version }}
         run: |
           python3 - << 'PY'
           import json, os, subprocess, sys
@@ -389,12 +438,12 @@ jobs:
           repo = os.environ["GH_REPO"]
           run_url = os.environ["RUN_URL"]
           harness_ref = os.environ["HARNESS_REF"]
+          mc_ver = os.environ["MC_VER"]
           auto_merge = os.environ.get("AUTO_MERGE", "true").lower() == "true"
 
           updates = json.load(open("updates.json", encoding="utf-8"))
           suites_map = updates.get("suites", {})
 
-          # Load pass/fail status by (loader, suiteId)
           status_by_key: dict[tuple[str, str], bool] = {}
           loaders_with_report: set[str] = set()
           for loader in ("neoforge", "fabric"):
@@ -416,11 +465,8 @@ jobs:
               else:
                   failed_paths.append(rel)
 
-          print(f"Passed suites ({len(passed_paths)}): {passed_paths}")
-          print(f"Failed suites ({len(failed_paths)}): {failed_paths}")
-          if missing_report_paths:
-              print(f"ERROR: Missing matrix-report.json for {len(missing_report_paths)} suite(s): {missing_report_paths}", file=sys.stderr)
-              print("Skipping regression issue creation for suites without a test report (check test-neoforge / test-fabric logs).", file=sys.stderr)
+          print(f"[MC {mc_ver}] Passed suites ({len(passed_paths)}): {passed_paths}")
+          print(f"[MC {mc_ver}] Failed suites ({len(failed_paths)}): {failed_paths}")
 
           # 1. Create / update PR for PASSED suites and attempt auto-merge
           if passed_paths:
@@ -435,7 +481,7 @@ jobs:
                   check=True,
               )
 
-              bot_branch = "chore/compat-mod-updates"
+              bot_branch = f"chore/compat-mod-updates-{mc_ver}"
               git = lambda *args, check=True: subprocess.run(["git", "-C", "harness", *args], check=check, text=True, capture_output=True)
               git("config", "user.name", "github-actions[bot]")
               git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com")
@@ -443,11 +489,11 @@ jobs:
               git("add", "suites/")
               diff = git("diff", "--cached", "--quiet", check=False)
               if diff.returncode != 0:
-                  git("commit", "-m", f"chore(compat): bump {len(passed_paths)} verified mod suite(s)")
+                  git("commit", "-m", f"chore(compat): bump {len(passed_paths)} verified MC {mc_ver} mod suite(s)")
                   git("push", "--force", "origin", bot_branch)
 
                   rows = [
-                      "### 每日模组版本自动更新（已通过 Compat Check）",
+                      f"### 每日模组版本自动更新（MC `{mc_ver}`，已通过 Compat Check）",
                       "",
                       f"- 验证流水线：{run_url}",
                       f"- 通过套件数：`{len(passed_paths)}`",
@@ -483,15 +529,13 @@ jobs:
                           [
                               "gh", "pr", "create", "--repo", repo,
                               "--base", harness_ref, "--head", bot_branch,
-                              "--title", f"chore(compat): bump {len(passed_paths)} verified mod version(s)",
+                              "--title", f"chore(compat): bump {len(passed_paths)} verified MC {mc_ver} mod version(s)",
                               "--body-file", "pr_body.md",
                           ],
                           capture_output=True, text=True, check=False,
                       )
                       if created.returncode == 0:
                           pr_url = created.stdout.strip().splitlines()[-1]
-                      else:
-                          print("WARNING: gh pr create failed:", created.stderr, file=sys.stderr)
 
                   if pr_url and auto_merge:
                       m = subprocess.run(
@@ -499,17 +543,14 @@ jobs:
                           capture_output=True, text=True, check=False,
                       )
                       if m.returncode != 0:
-                          print("Direct squash merge failed, trying --auto:", m.stderr, file=sys.stderr)
-                          m2 = subprocess.run(
+                          subprocess.run(
                               ["gh", "pr", "merge", pr_url, "--repo", repo, "--auto", "--squash", "--delete-branch"],
                               capture_output=True, text=True, check=False,
                           )
-                          if m2.returncode != 0:
-                              print("Auto-merge not enabled/permitted (PR left open for manual merge):", m2.stderr, file=sys.stderr)
 
           # 2. For FAILED suites: run bytecode Profiler and write consolidated summary (NO auto-issue spam)
           summary_lines = [
-              "### 每日模组更新 Compat Check 汇总",
+              f"### 每日模组更新 Compat Check 汇总 (`MC {mc_ver}`)",
               f"- **通过套件**：`{len(passed_paths)}` 个",
               f"- **失败套件**：`{len(failed_paths)}` 个",
               f"- **缺失报告**：`{len(missing_report_paths)}` 个",
@@ -521,10 +562,10 @@ jobs:
                   info = suites_map[rel]
                   suite_id = info["suite_id"]
                   loader = info["loader"]
-                  mc_ver = info["mc_version"]
+                  s_mc = info["mc_version"]
 
                   summary_lines.append("")
-                  summary_lines.append(f"##### `{suite_id}` (`{loader}` / `{mc_ver}`)")
+                  summary_lines.append(f"##### `{suite_id}` (`{loader}` / `{s_mc}`)")
                   summary_lines.append(f"- 套件：`{rel}`")
                   for ch in info["changes"]:
                       summary_lines.append(
@@ -535,7 +576,7 @@ jobs:
                   cmd = [
                       sys.executable,
                       "harness/scripts/profile-mod-jar.py",
-                      "--mc-version", mc_ver,
+                      "--mc-version", s_mc,
                       "--loader", loader,
                       "--generate-yaml", "jech-src/generate.yaml",
                   ]

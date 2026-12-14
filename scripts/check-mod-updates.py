@@ -222,9 +222,17 @@ def query_latest_curseforge(
     return result
 
 
-def check_updates(suites_dir: Path, api_key: str, max_suites_per_loader: int) -> dict[str, Any]:
+def check_updates(
+    suites_dir: Path,
+    api_key: str,
+    max_suites_per_loader: int,
+    mc_version_filter: str = "",
+) -> dict[str, Any]:
     cache: dict[tuple[str, ...], dict[str, Any] | None] = {}
-    suite_paths = sorted(suites_dir.rglob("*.yaml"))
+    suite_paths = [
+        p for p in sorted(suites_dir.rglob("*.yaml"))
+        if "scenes" not in p.relative_to(suites_dir).parts
+    ]
 
     updated_suites: dict[str, dict[str, Any]] = {}
     neoforge_list: list[str] = []
@@ -234,6 +242,8 @@ def check_updates(suites_dir: Path, api_key: str, max_suites_per_loader: int) ->
 
     for sp in suite_paths:
         parsed = parse_suite_mods(sp, suites_dir)
+        if mc_version_filter and parsed["mc_version"] != mc_version_filter:
+            continue
         if parsed["status"] == "incompatible":
             skipped_incompatible += 1
             continue
@@ -306,6 +316,7 @@ def check_updates(suites_dir: Path, api_key: str, max_suites_per_loader: int) ->
                     }
 
     return {
+        "mc_version": mc_version_filter or "all",
         "checked_suites": checked_count,
         "skipped_incompatible": skipped_incompatible,
         "unique_mod_lookups": len(cache),
@@ -349,6 +360,7 @@ def apply_updates(repo_root: Path, updates: dict[str, Any], only_suites: set[str
 def main() -> int:
     parser = argparse.ArgumentParser(description="Detect and apply upstream mod updates for JECh compat-harness suites.")
     parser.add_argument("--suites-dir", default="suites", help="Path to suites directory")
+    parser.add_argument("--mc-version", default="", help="Optional MC version filter (e.g. 1.21.1, 1.21.10)")
     parser.add_argument("--repo-root", default=".", help="Path to compat-harness root when using --apply")
     parser.add_argument("--max-suites-per-loader", type=int, default=25, help="Cap updated suites per loader per run (0=unlimited)")
     parser.add_argument("--json-out", default="", help="Write check results to JSON")
@@ -364,7 +376,7 @@ def main() -> int:
         return 0
 
     api_key = os.environ.get("CF_API_KEY", "").strip()
-    result = check_updates(Path(args.suites_dir), api_key, args.max_suites_per_loader)
+    result = check_updates(Path(args.suites_dir), api_key, args.max_suites_per_loader, args.mc_version.strip())
     if args.json_out:
         Path(args.json_out).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False, indent=2))

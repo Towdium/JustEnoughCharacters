@@ -1,0 +1,83 @@
+id: explorers_compass
+mc_version: "26.3"
+loader: neoforge
+description: "Verifies Explorer's Compass 26.3 structure search GUI pinyin matching with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: explorers-compass
+      slug: explorers-compass
+      version: "MhLYpmvJ" # ExplorersCompass-26.3-3.3.2-neoforge.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "explorerscompass:explorerscompass"
+        count: 1
+  settle_ticks: 15
+
+scenarios:
+  - name: explorers_compass_structure_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: hotbar_select
+        slot: 0
+      - action: use_item
+      - action: await_screen
+        class_contains: "ExplorersCompassScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "explorers_compass_open.json"
+
+      # Pinyin search ("yaosai" -> 要塞) -> covers ExplorersCompassScreen:processSearchTerm & SearchDocument:contains
+      - action: probe_window_start
+        window_id: ec_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "yaosai"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "explorers_compass_search_yaosai.json"
+      - action: assert_jech_triggered
+        label: "explorers_compass_jech_hook"
+        window_id: ec_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.chaosthedude.explorerscompass.gui."
+        min_calls: 1
+      - action: assert_results
+        label: "explorers_compass_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.0, 0.15, 1.0, 0.85], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["要塞"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "explorers_compass_negative_control"
+        extractor: { type: rendered_texts, region: [0.0, 0.15, 1.0, 0.85], exclude_editbox: true }
+        expect_not_contains: ["要塞"]
+
+      - action: close_screen

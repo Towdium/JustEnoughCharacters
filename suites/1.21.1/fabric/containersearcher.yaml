@@ -1,0 +1,102 @@
+id: containersearcher
+mc_version: "1.21.1"
+loader: fabric
+description: "Verifies ContainerSearcher 1.21.1 Fabric pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: csearcher
+      slug: csearcher
+      version: "iSBoHJMy" # ContainerSearcher-0.3.1+mc1.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: cloth-config
+      slug: cloth-config
+      version: "cJ3qekXn" # cloth-config-15.0.166-fabric.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 0, 0]
+      block: "minecraft:chest"
+  containers:
+    - pos: [0, 0, 0]
+      items:
+        - { slot: 0, item: "minecraft:diamond", count: 16 }
+        - { slot: 1, item: "minecraft:gold_ingot", count: 16 }
+        - { slot: 2, item: "minecraft:emerald", count: 16 }
+  settle_ticks: 15
+
+scenarios:
+  - name: containersearcher_pinyin_search
+    timeout_ms: 60000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: close_screen
+      - action: wait_ticks
+        ticks: 8
+      - action: press_keybind
+        keybind: "key.csearcher.search_menu"
+      - action: await_screen
+        class_contains: "SearchScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: probe_window_start
+        window_id: "csearcher_py"
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_jech_triggered
+        label: "csearcher_jech_hook"
+        window_id: "csearcher_py"
+        hooks: ["Match.contains", "Match.equals", "Match.startsWith", "Match.searcher"]
+        caller_prefix: "fr.loxoz.csearcher."
+        min_calls: 1
+      - action: assert_results
+        label: "csearcher_pinyin_hit"
+        extractor:
+          type: rendered_items
+          region: [0.15, 0.16, 0.85, 0.86]
+        min_count: 1
+        expect_contains: ["钻石"]
+        expect_not_contains: ["金锭", "绿宝石"]
+      - action: screenshot
+        save_as: "csearcher_pinyin_pass"
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_results
+        label: "csearcher_neg_empty"
+        extractor:
+          type: rendered_items
+          region: [0.15, 0.16, 0.85, 0.86]
+        max_count: 0
+      - action: screenshot
+        save_as: "csearcher_neg_pass"
+      - action: close_screen

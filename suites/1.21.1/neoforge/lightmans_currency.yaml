@@ -1,0 +1,182 @@
+id: lightmans_currency
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies Lightman's Currency 1.21.1 Trading Terminal pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: lightmans-currency
+      slug: lightmans-currency
+      version: "XMHRtEIk" # lightmanscurrency-1.21-2.3.0.6.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: lightmans_currency_terminal_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: lightmans_currency_terminal
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "TerminalScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "lightmans_terminal_open.json"
+
+      # Pinyin search ("paimai" -> built-in trader "拍卖行") -> covers io.github.lightman314.lightmanscurrency search filters
+      - action: probe_window_start
+        window_id: lc_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "paimai"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "lightmans_terminal_search_paimai.json"
+      - action: assert_jech_triggered
+        label: "lightmans_currency_jech_hook"
+        window_id: lc_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "io.github.lightman314."
+        min_calls: 1
+      - action: assert_results
+        label: "lightmans_currency_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.10, 0.05, 0.55, 0.35], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["拍卖行"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "lightmans_currency_negative_control"
+        extractor: { type: rendered_texts, region: [0.10, 0.05, 0.55, 0.35], exclude_editbox: true }
+        expect_not_contains: ["拍卖行"]
+
+      - action: close_screen
+
+  # Scenario 2: Vending Machine Trader -> Trade Item Edit -> covers ItemEditWidget:modifySearch
+  - name: lightmans_currency_item_edit_pinyin_search
+    timeout_ms: 90000
+    scene:
+      world_type: superflat
+      gamemode: creative
+      origin: [16, -60, 0]
+      clear_box:
+        from: [-3, 0, -3]
+        to: [3, 4, 3]
+      blocks:
+        - pos: [0, -1, 0]
+          block: "minecraft:stone"
+      player:
+        pos: [0.5, 0.0, 2.2]
+        look_at: [0.5, 0.5, 0.5]
+        gamemode: creative
+        hotbar_slot: 0
+        give_items:
+          - slot: 0
+            item: "lightmanscurrency:vending_machine"
+            count: 1
+      settle_ticks: 20
+    steps:
+      # Place Vending Machine as player so player is its owner, then open it
+      - action: hotbar_select
+        slot: 0
+      - action: interact_block
+        pos: [0, -1, 0]
+        face: up
+      - action: wait_ticks
+        ticks: 10
+      - action: hotbar_select
+        slot: 1
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "TraderScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "lc_trader_open.json"
+      # Click Storage button (chest icon at top-right of TraderScreen: rx=0.631, ry=0.275) to enter TraderStorageScreen
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.631, y_percent: 0.275 }
+      - action: await_screen
+        class_contains: "TraderStorageScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "lc_trader_storage_open.json"
+      # Click trade item slot [ ] (rx=0.470, ry=0.308) to open ItemTradeEditClientTab
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.470, y_percent: 0.308 }
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "lc_item_edit_open.json"
+      # Switch trade direction dropdown ("出售" -> "收购" / Purchase) so ItemEditWidget appears
+      # Header is y=140..152 (0.304), option 0 ("出售") is y=152..164 (0.329), option 1 ("收购") is y=164..176 (0.354)
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.558, y_percent: 0.304 }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.558, y_percent: 0.354 }
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "lc_item_edit_purchase.json"
+
+      # Search in ItemEditWidget ("zuanshi" -> 钻石块, avoids matching 钻石硬币) -> covers ItemEditWidget:modifySearch
+      - action: probe_window_start
+        window_id: lc_item_edit_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "lc_item_edit_search.json"
+      - action: assert_jech_triggered
+        label: "lc_item_edit_jech_hook"
+        window_id: lc_item_edit_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "io.github.lightman314.lightmanscurrency.client.gui.widget.ItemEditWidget"
+        min_calls: 1
+      - action: assert_results
+        label: "lc_item_edit_pinyin_results"
+        extractor: { type: rendered_items, region: [0.38, 0.35, 0.62, 0.72] }
+        min_count: 1
+        expect_contains: ["钻石块"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "lc_item_edit_negative_control"
+        extractor: { type: rendered_items, region: [0.38, 0.35, 0.62, 0.72] }
+        expect_not_contains: ["钻石块"]
+
+      - action: close_screen

@@ -1,0 +1,104 @@
+id: waystones
+mc_version: "1.21.11"
+loader: neoforge
+description: "Verifies Waystones 1.21.11 WaystoneSelectionScreenBase pinyin search with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: waystones
+      slug: waystones
+      version: "z7behAlZ" # waystones-neoforge-1.21.11-21.11.9.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: waystones_selection_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: waystones_network
+      origin: [0, -60, 0]
+    steps:
+      # 1. Activate waystone #2, then Shift+Right-click to open WaystoneEditScreen and name it "测试传送碑"
+      - action: interact_block
+        pos: [2, 0, 0]
+        face: south
+      - action: wait_ticks
+        ticks: 8
+      - action: interact_block
+        pos: [2, 0, 0]
+        face: south
+        sneak: true
+      - action: await_screen
+        class_contains: "WaystoneEditScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "测试传送碑"
+      - action: wait_ticks
+        ticks: 4
+      - action: click_widget
+        locator: { type: widget_text, value: "保存" }
+      - action: wait_ticks
+        ticks: 10
+
+      # 2. Activate waystone #1 and open selection screen
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: wait_ticks
+        ticks: 8
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "WaystoneSelectionScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "waystones_open.json"
+
+      # 3. Pinyin search ("cscsb" -> 测试传送碑) -> covers WaystoneSelectionScreenBase:updateList
+      - action: probe_window_start
+        window_id: ws_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "cscsb"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "waystones_search.json"
+      - action: assert_jech_triggered
+        label: "waystones_jech_hook"
+        window_id: ws_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "net.blay09.mods.waystones.client.gui.screen.WaystoneSelectionScreenBase"
+        min_calls: 1
+      - action: assert_results
+        label: "waystones_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.35, 0.40, 0.65, 0.70], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["测试传送碑"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "waystones_negative_control"
+        extractor: { type: rendered_texts, region: [0.35, 0.40, 0.65, 0.70], exclude_editbox: true }
+        expect_not_contains: ["测试传送碑"]
+
+      - action: close_screen

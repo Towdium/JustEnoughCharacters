@@ -1,0 +1,79 @@
+id: merequester
+mc_version: "26.1.2"
+loader: neoforge
+description: "Verifies ME Requester 26.1.2 RequesterTerminalScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 280
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: applied-energistics-2
+      project_id: 223794
+      file_id: 9676922 # appliedenergistics2-19.2.20.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: merequester
+      slug: merequester
+      version: "aDF1ew8Y" # merequester-neoforge-26.1.2-1.5.1.jar
+      version_strategy: latest_beta
+      resolve_dependencies: true
+
+scenarios:
+  - name: merequester_terminal_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: merequester_network
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "RequesterTerminalScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "merequester_open.json"
+
+      # Search requester name ("qingqiu" -> 请求) -> covers RequesterTerminalScreen:refreshList
+      - action: probe_window_start
+        window_id: mer_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "qingqiu"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "merequester_search_qingqiu.json"
+      - action: assert_jech_triggered
+        label: "merequester_jech_hook"
+        window_id: mer_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.almostreliable.merequester.client.RequesterTerminalScreen"
+        min_calls: 1
+      - action: assert_results
+        label: "merequester_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.35, 0.30, 0.65, 0.55], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["ME 请求器"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "merequester_negative_control"
+        extractor: { type: rendered_texts, region: [0.35, 0.30, 0.65, 0.55], exclude_editbox: true }
+        expect_contains: ["没有找到"]
+
+      - action: close_screen

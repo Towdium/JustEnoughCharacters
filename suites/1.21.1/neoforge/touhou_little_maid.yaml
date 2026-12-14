@@ -1,0 +1,100 @@
+id: touhou_little_maid
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies Touhou Little Maid 1.21.1 model search GUI pinyin matching with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: touhou-little-maid
+      slug: touhou-little-maid
+      version: "OWz8ZVwo" # touhoulittlemaid-1.5.4-neoforge+mc1.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 0, 0]
+      block: "touhou_little_maid:model_switcher"
+  settle_ticks: 20
+
+scenarios:
+  - name: touhou_little_maid_model_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        hand: main
+      - action: await_screen
+        class_contains: "ModelSwitcher"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 8
+      # Click "添加" -> select "博丽灵梦" -> click "更改皮肤"
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.546, y_percent: 0.638 }
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.578, y_percent: 0.397 }
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.459, y_percent: 0.379 }
+      - action: await_screen
+        class_contains: "ModelSwitcherModelGui"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      # Click magnifying glass button (0.431, 0.730) to open search bar
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.431, y_percent: 0.730 }
+      - action: wait_ticks
+        ticks: 8
+      # Pinyin search ("molisha" -> 3 雾雨魔理沙 models) -> covers AbstractModelGui:filterKeyWord
+      - action: probe_window_start
+        window_id: tlm_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "molisha"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "touhou_little_maid_jech_hook"
+        window_id: tlm_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.github.tartaricacid.touhoulittlemaid."
+        min_calls: 1
+      - action: screenshot
+        save_as: "tlm_search_molisha"
+
+      # Negative control
+      - action: probe_window_start
+        window_id: tlm_neg
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "touhou_little_maid_negative_jech_hook"
+        window_id: tlm_neg
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.github.tartaricacid.touhoulittlemaid."
+        min_calls: 1
+      - action: screenshot
+        save_as: "tlm_search_negative"
+      - action: close_screen

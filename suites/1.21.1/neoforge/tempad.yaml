@@ -1,0 +1,209 @@
+id: tempad
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies Tempad 1.21.1 TeleportScreen location pinyin search with a saved Chinese-named location."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: tempad
+      slug: tempad
+      version: "T26aJH7E" # tempad-1.21.1-3.0.4-all.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "tempad:tempad"
+        count: 1
+  settle_ticks: 15
+
+scenarios:
+  - name: tempad_teleport_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: hotbar_select
+        slot: 0
+      - action: use_item
+      - action: await_screen
+        class_contains: "TeleportScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+
+      # 1. Switch to New Location app ("+" sidebar icon) and create a Chinese-named location
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.375, y_percent: 0.326 }
+      - action: await_screen
+        class_contains: "NewLocationScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: dump_ui_tree
+        save_as: "tempad_new_location.json"
+      # Name box is the 2nd TextBox (rx=0.39..0.50, ry=0.427..0.460); Done ("完成") button is at (0.472, 0.496)
+      - action: type_into
+        locator: { type: coord, x_percent: 0.445, y_percent: 0.444 }
+        text: "测试地点"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.472, y_percent: 0.496 }
+      - action: wait_ticks
+        ticks: 10
+
+      # 2. Clicking Done saves the location and closes NewLocationScreen; re-open Tempad to TeleportScreen
+      - action: use_item
+      - action: await_screen
+        class_contains: "TeleportScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "tempad_open.json"
+
+      # 3. Search saved location by pinyin ("csdd" -> "测试地点")
+      - action: probe_window_start
+        window_id: tempad_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "csdd"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "tempad_search.json"
+      - action: assert_jech_triggered
+        label: "tempad_jech_hook"
+        window_id: tempad_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "earth.terrarium.tempad."
+        min_calls: 1
+      - action: assert_results
+        label: "tempad_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.35, 0.25, 0.65, 0.75], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["测试地点"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "tempad_negative_control"
+        extractor: { type: rendered_texts, region: [0.35, 0.25, 0.65, 0.75], exclude_editbox: true }
+        expect_not_contains: ["测试地点"]
+
+      - action: close_screen
+
+  # Scenario 2: Tempad Workstation + docked Tempad -> WorkstationChildBlock opens PortalSetupScreen
+  - name: tempad_portal_setup_pinyin_search
+    timeout_ms: 90000
+    scene:
+      world_type: superflat
+      gamemode: creative
+      origin: [16, -60, 0]
+      clear_box:
+        from: [-3, 0, -3]
+        to: [3, 3, 3]
+      blocks:
+        - pos: [0, -1, 0]
+          block: "minecraft:stone"
+        - pos: [-1, -1, 0]
+          block: "minecraft:stone"
+        - pos: [1, -1, 0]
+          block: "minecraft:stone"
+      player:
+        pos: [0.5, 0.0, 2.2]
+        look_at: [0.5, 0.4, 0.5]
+        gamemode: creative
+        hotbar_slot: 0
+        give_items:
+          - slot: 0
+            item: "tempad:workstation"
+            count: 1
+          - slot: 1
+            item: "tempad:tempad"
+            count: 1
+      settle_ticks: 15
+    steps:
+      # Place Tempad Workstation at [0, 0, 0] (spawns workstation_child to its left at [-1, 0, 0])
+      - action: hotbar_select
+        slot: 0
+      - action: interact_block
+        pos: [0, -1, 0]
+        face: up
+      - action: wait_ticks
+        ticks: 10
+      # Dock Tempad into WorkstationBE
+      - action: hotbar_select
+        slot: 1
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: wait_ticks
+        ticks: 10
+      # Right-click workstation_child (empty hand) -> opens PortalSetupScreen
+      - action: hotbar_select
+        slot: 2
+      - action: interact_block
+        pos: [-1, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "PortalSetupScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "tempad_portal_setup_open.json"
+
+      # Search saved location ("csdd" -> "测试地点") -> covers PortalSetupScreen:initLocationPanel
+      # Search TextBox is at x=413..522, y=150..166 -> center (0.547, 0.329)
+      - action: probe_window_start
+        window_id: tempad_portal_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.547, y_percent: 0.329 }
+        text: "csdd"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "tempad_portal_setup_search.json"
+      - action: assert_jech_triggered
+        label: "tempad_portal_setup_jech_hook"
+        window_id: tempad_portal_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "earth.terrarium.tempad.client.screen.tempad.PortalSetupScreen"
+        min_calls: 1
+      - action: assert_results
+        label: "tempad_portal_setup_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.47, 0.34, 0.63, 0.55], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["测试地点"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.547, y_percent: 0.329 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "tempad_portal_setup_negative_control"
+        extractor: { type: rendered_texts, region: [0.47, 0.34, 0.63, 0.55], exclude_editbox: true }
+        expect_not_contains: ["测试地点"]
+
+      - action: close_screen

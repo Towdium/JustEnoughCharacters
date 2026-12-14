@@ -1,0 +1,99 @@
+id: easy_mob_spawn_control
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies Easy Mob Spawn Control 1.21.1 mob list pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: easy-mob-spawn-control
+      project_id: 1489509
+      file_id: 10110291
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  settle_ticks: 15
+
+scenarios:
+  - name: easy_mob_spawn_control_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.474 }
+      - action: await_screen
+        class_contains: "ModListScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "Easy Mob"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.080, y_percent: 0.095 }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.090, y_percent: 0.912 }
+      - action: await_screen
+        class_contains: "SpawnControlScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("beijixiong" -> "北极熊")
+      - action: probe_window_start
+        window_id: emsc_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "beijixiong"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "emsc_pinyin_results.json"
+      - action: assert_jech_triggered
+        label: "emsc_jech_hook"
+        window_id: emsc_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "io.github.catomon.easymobspawncontrol."
+        min_calls: 1
+      - action: assert_results
+        label: "emsc_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.00, 0.16, 0.24, 0.92], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["北极熊"]
+        expect_not_contains: ["僵尸"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "emsc_negative_control"
+        extractor: { type: rendered_texts, region: [0.00, 0.16, 0.24, 0.92], exclude_editbox: true }
+        max_count: 0
+
+      - action: close_screen

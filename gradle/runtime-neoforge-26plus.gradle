@@ -1,0 +1,132 @@
+import groovy.json.JsonOutput
+
+evaluationDependsOn(':runtime-api')
+
+def mcVer = ext.mcVer.toString()
+def defaultNeoVer = ext.defaultNeoVer.toString()
+
+base {
+    archivesName = "jech-compat-runtime-${mcVer}-neoforge"
+}
+
+def guiApiDir = project.hasProperty('guiApiDir') ? ext.guiApiDir.toString() : 'gui-26.2'
+def mcCompatDir = project.hasProperty('mcCompatDir') ? ext.mcCompatDir.toString() : '26.2'
+
+sourceSets {
+    main {
+        java.srcDirs(
+                rootProject.file('runtime-shared/1.21.9plus/common/java'),
+                rootProject.file('runtime-shared/1.21.9plus/neoforge/java'),
+                rootProject.file("runtime-shared/${guiApiDir}/java"),
+                rootProject.file("runtime-shared/${mcCompatDir}/java")
+        )
+        resources.srcDirs(
+                rootProject.file('runtime-shared/1.21.9plus/common/resources'),
+                rootProject.file('runtime-shared/1.21.9plus/neoforge/resources')
+        )
+    }
+}
+
+def compatSuiteProp = providers.gradleProperty('compatSuite').orElse("suites/${mcVer}/neoforge/vanilla_creative.yaml")
+def compatSuiteIdProp = providers.gradleProperty('compatSuiteId').orElse(
+        compatSuiteProp.map { p ->
+            def name = new File(p).name
+            int dot = name.lastIndexOf('.')
+            return dot > 0 ? name.substring(0, dot) : name
+        }
+)
+def compatHeadlessProp = providers.gradleProperty('compatHeadless').orElse('true')
+
+neoForge {
+    version = providers.gradleProperty('neoVersion').orElse(defaultNeoVer).get()
+
+    runs {
+        compatClient {
+            client()
+            def suiteId = compatSuiteIdProp.get()
+            def runDir = rootProject.file("runs/${mcVer}/neoforge/${suiteId}")
+            gameDirectory = runDir
+            systemProperty 'jech.compat.suite', new File(runDir, 'jech-compat-suite.json').absolutePath
+            systemProperty 'jech.compat.out', new File(runDir, 'compat-out').absolutePath
+            systemProperty 'jech.compat.headless', compatHeadlessProp.get()
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            if (compatHeadlessProp.get().toBoolean()) {
+                systemProperty 'java.awt.headless', 'true'
+            }
+            jvmArguments.addAll('-Xmx2G')
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        jechcompat {
+            sourceSet(sourceSets.main)
+            sourceSet(project(':runtime-api').sourceSets.main)
+        }
+    }
+}
+
+dependencies {
+    implementation project(':runtime-api')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.named('jar', Jar).configure {
+    from(project(':runtime-api').sourceSets.main.output)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.register('exportCompatLaunchSpec') {
+    group = 'verification'
+    description = "Exports the resolved NeoForge ${mcVer} (unobfuscated) client launch spec for SuiteMatrixRunner."
+    dependsOn 'classes', ':runtime-api:classes'
+    dependsOn {
+        tasks.names.findAll {
+            def n = it.toLowerCase()
+            n.contains('prepare') && n.contains('compatclient')
+        }
+    }
+    def outFile = layout.buildDirectory.file('compat-launch-spec.json')
+    inputs.property('neoVersion', neoForge.version)
+    outputs.file(outFile)
+    outputs.upToDateWhen { false }
+    doLast {
+        def runTask = tasks.named('runCompatClient', JavaExec).get()
+        def jvmArgsAll = []
+        jvmArgsAll.addAll(runTask.jvmArgs ?: [])
+        runTask.jvmArgumentProviders.each { provider ->
+            jvmArgsAll.addAll(provider.asArguments())
+        }
+        runTask.systemProperties.each { k, v ->
+            jvmArgsAll.add("-D${k}=${v}".toString())
+        }
+        def progArgsAll = []
+        progArgsAll.addAll(runTask.args ?: [])
+        runTask.argumentProviders.each { provider ->
+            progArgsAll.addAll(provider.asArguments())
+        }
+        def legacyCpFile = file('build/moddev/compatClientLegacyClasspath.txt')
+        def cpSet = new LinkedHashSet<String>()
+        if (legacyCpFile.exists()) {
+            legacyCpFile.readLines('UTF-8').collect { it.trim() }.findAll { !it.isEmpty() }.each { cpSet.add(it) }
+        }
+        sourceSets.main.runtimeClasspath.files.each { cpSet.add(it.absolutePath) }
+        def cp = cpSet.toList()
+        def javaExec = runTask.javaLauncher.isPresent()
+                ? runTask.javaLauncher.get().executablePath.asFile.absolutePath
+                : (runTask.executable ?: new File(System.getProperty('java.home'), 'bin/java').absolutePath)
+        def specMap = [
+                javaExecutable: javaExec,
+                mainClass     : '',
+                classpath     : cp,
+                jvmArgs       : jvmArgsAll.collect { it.toString() },
+                programArgs   : progArgsAll.collect { it.toString() }
+        ]
+        def target = outFile.get().asFile
+        target.parentFile.mkdirs()
+        target.text = JsonOutput.prettyPrint(JsonOutput.toJson(specMap))
+    }
+}

@@ -8,9 +8,44 @@ pluginManagement {
 }
 
 plugins {
-    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
 rootProject.name = 'jech-compat-harness'
 
-include('runtime-api', 'core', 'runtime-1.21.1-neoforge', 'runtime-1.21.1-fabric')
+include('runtime-api', 'core')
+
+def allRuntimes = [
+    'runtime-1.21.1-neoforge',
+    'runtime-1.21.1-fabric',
+    'runtime-1.21.10-neoforge',
+    'runtime-1.21.10-fabric',
+    'runtime-1.21.11-neoforge',
+    'runtime-1.21.11-fabric',
+    'runtime-26.1.2-neoforge',
+    'runtime-26.1.2-fabric',
+    'runtime-26.2-neoforge',
+    'runtime-26.2-fabric',
+    'runtime-26.3-neoforge',
+    'runtime-26.3-fabric'
+]
+
+def includeAll = providers.gradleProperty('includeAllRuntimes').orElse('false').get().toBoolean()
+def skipRuntime = providers.gradleProperty('skipRuntime').orElse('false').get().toBoolean()
+
+if (includeAll) {
+    allRuntimes.each { include(it) }
+} else if (!skipRuntime) {
+    def mcVer = providers.gradleProperty('compatMcVersion').orElse('1.21.1').get()
+    def loader = providers.gradleProperty('compatLoader').orElse('neoforge').get().toLowerCase()
+    def active = "runtime-${mcVer}-${loader}".toString()
+    if (allRuntimes.contains(active)) {
+        include(active)
+        // runtime-1.21.1-fabric shares source files from runtime-1.21.1-neoforge
+        if (active == 'runtime-1.21.1-fabric') {
+            include('runtime-1.21.1-neoforge')
+        }
+    } else {
+        throw new GradleException("Unsupported compat runtime: ${active}. Available: ${allRuntimes.join(', ')}")
+    }
+}

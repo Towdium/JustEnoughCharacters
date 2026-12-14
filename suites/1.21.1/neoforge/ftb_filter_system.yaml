@@ -1,0 +1,102 @@
+id: ftb_filter_system
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies FTB Filter System 1.21.1 ItemConfigScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 200
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: ftb-library
+      project_id: 404465
+      file_id: 10116940 # ftb-library-neoforge-2101.1.41.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: curseforge
+      name: ftb-filter-system
+      project_id: 943925
+      file_id: 9698388 # ftb-filter-system-neoforge-21.1.5.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "ftbfiltersystem:smart_filter"
+        count: 1
+  settle_ticks: 20
+
+scenarios:
+  - name: ftb_filter_system_item_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: use_item
+        hand: main
+      - action: await_screen
+        class_contains: "FilterScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: widget_text, value: "Add..." }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "Item" }
+      - action: await_screen
+        class_contains: "ItemConfigScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("zuanshijian" -> "钻石剑", filters out "金锭")
+      - action: probe_window_start
+        window_id: ftb_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshijian"
+      - action: wait_ticks
+        ticks: 12
+      - action: assert_jech_triggered
+        label: "ftb_filter_jech_hook"
+        window_id: ftb_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "dev.ftb.mods.ftbfiltersystem."
+        min_calls: 1
+      - action: assert_results
+        label: "ftb_filter_pinyin_results"
+        extractor: { type: rendered_items }
+        min_count: 1
+        expect_contains: ["钻石剑"]
+        expect_not_contains: ["金锭"]
+      - action: screenshot
+        name: "ftb_filter_pinyin"
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 12
+      - action: assert_results
+        label: "ftb_filter_negative_control"
+        extractor: { type: rendered_items }
+        expect_not_contains: ["钻石剑", "金锭"]
+      - action: screenshot
+        name: "ftb_filter_negative"
+
+      - action: close_screen

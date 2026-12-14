@@ -10,7 +10,6 @@ public final class CompatSuiteSpec {
     public String id;
     public String mcVersion = "1.21.1";
     public String loader = "neoforge";
-    public String jechBaseline = "5.0.0";
     /** Suite status: active (default) | incompatible | skipped */
     public String status = "active";
     /** Human-readable reason when status is incompatible or skipped. */

@@ -124,7 +124,6 @@ public final class CompatRunner {
                 report.suiteId = spec.id;
                 report.mcVersion = spec.mcVersion;
                 report.loader = spec.loader;
-                report.jechBaseline = spec.jechBaseline;
                 report.environment.put("language", spec.environment.language);
                 report.environment.put("headless", String.valueOf(headless));
                 input.install();

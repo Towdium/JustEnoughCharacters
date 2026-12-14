@@ -1,0 +1,88 @@
+id: enchanting_infuser
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies Enchanting Infuser 1.21.1 InfuserScreen search pinyin matching with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: enchanting-infuser
+      slug: enchanting-infuser
+      version: "AoOYPAOZ" # EnchantingInfuser-v21.1.4-1.21.1-NeoForge.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "minecraft:diamond_sword"
+        count: 1
+  blocks:
+    - pos: [0, 0, 0]
+      block: "enchantinginfuser:enchanting_infuser"
+    - pos: [-2, 0, 0]
+      block: "minecraft:bookshelf"
+    - pos: [2, 0, 0]
+      block: "minecraft:bookshelf"
+    - pos: [0, 0, -2]
+      block: "minecraft:bookshelf"
+  settle_ticks: 20
+
+scenarios:
+  - name: enchanting_infuser_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        hand: main
+      - action: await_screen
+        class_contains: "InfuserScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 8
+      # Shift-click diamond sword from hotbar into enchanting slot
+      - action: quick_move_item
+        item: "minecraft:diamond_sword"
+      - action: wait_ticks
+        ticks: 8
+      - action: probe_window_start
+        window_id: infuser_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "fengli"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "enchanting_infuser_jech_hook"
+        window_id: infuser_py
+        hooks: ["Match.contains"]
+        caller_prefix: "fuzs.enchantinginfuser."
+        min_calls: 1
+      - action: assert_results
+        label: "enchanting_infuser_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.40, 0.34, 0.60, 0.49], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["锋利"]
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "enchanting_infuser_negative_control"
+        extractor: { type: rendered_texts, region: [0.40, 0.34, 0.60, 0.49], exclude_editbox: true }
+        expect_not_contains: ["锋利"]
+      - action: close_screen

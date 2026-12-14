@@ -1,0 +1,111 @@
+id: ars_zero
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies Ars Zero 1.21.1 AbstractMultiPhaseCastDeviceScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 220
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: curios
+      project_id: 309927
+      file_id: 9806453 # curios-neoforge-9.6.1-1.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: false
+    - source: curseforge
+      name: geckolib
+      project_id: 388172
+      file_id: 9939003 # geckolib-neoforge-1.21.1-4.9.6.jar
+      version_strategy: latest_release
+      resolve_dependencies: false
+    - source: modrinth
+      name: terrablender
+      slug: terrablender
+      version: "6e8GCrLb"
+      version_strategy: latest_release
+      resolve_dependencies: false
+    - source: curseforge
+      name: ars-nouveau
+      project_id: 401955
+      file_id: 9924713 # ars_nouveau-1.21.1-5.14.0.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: curseforge
+      name: ars-zero
+      project_id: 1377482
+      file_id: 9981253 # ars_zero-1.21.1-2.1.0.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "ars_zero:creative_spell_staff"
+        count: 1
+  settle_ticks: 20
+
+scenarios:
+  - name: ars_zero_staff_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_keybind
+        keybind: "key.ars_nouveau.open_book"
+      - action: await_screen
+        class_contains: "ArsZeroStaffGUI"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("pohuai" -> "破坏之魔符", filters out "投射之魔符")
+      - action: probe_window_start
+        window_id: arsz_py
+      - action: type_into
+        locator: { type: widget_class, value: "SearchBar" }
+        text: "pohuai"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "ars_zero_search.json"
+      - action: assert_jech_triggered
+        label: "ars_zero_jech_hook"
+        window_id: arsz_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.github.ars_zero."
+        min_calls: 1
+      - action: assert_results
+        label: "ars_zero_pinyin_results"
+        extractor: { type: rendered_items, region: [0.30, 0.30, 0.72, 0.60] }
+        min_count: 1
+        expect_contains: ["破坏之魔符"]
+        expect_not_contains: ["投射之魔符"]
+      - action: screenshot
+        name: "ars_zero_pinyin"
+
+      # Negative control
+      - action: type_into
+        locator: { type: widget_class, value: "SearchBar" }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "ars_zero_negative_control"
+        extractor: { type: rendered_items, region: [0.30, 0.30, 0.72, 0.60] }
+        expect_not_contains: ["破坏之魔符", "投射之魔符"]
+      - action: screenshot
+        name: "ars_zero_negative"
+
+      - action: close_screen

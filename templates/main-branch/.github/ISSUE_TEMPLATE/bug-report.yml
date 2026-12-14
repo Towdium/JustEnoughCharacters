@@ -1,0 +1,34 @@
+name: Bug 反馈 (Bug Report)
+description: 反馈崩溃、报错或非单模组适配类的功能异常
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: mc_version
+    attributes:
+      label: Minecraft 版本 & Mod Loader
+      placeholder: "例如：1.21.1 NeoForge 21.1.x / Fabric 0.16.x"
+    validations:
+      required: true
+
+  - type: input
+    id: jech_version
+    attributes:
+      label: JECh 版本
+      placeholder: "例如：jecharacters-1.21.1-neoforge-5.0.0.jar"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述与复现步骤
+      description: 清晰描述触发条件、预期行为与实际结果
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 崩溃报告 (latest.log / crash-report)
+      description: 请粘贴日志链接（如 mclo.gs / Gist）或关键报错堆栈

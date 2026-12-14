@@ -1,0 +1,86 @@
+# Reusable in-game scene preset for AE2 26.1.x+ (where ae2:chest was removed):
+# Full powered AE2 ME network with ME Drive (1k cell) + ME Interface (post-settle item import),
+# Crafting Terminal, Pattern Encoding Terminal, and Pattern Access Terminal.
+world_type: superflat
+gamemode: creative
+origin: [0, -60, 0]
+
+clear_box:
+  from: [-4, 0, -4]
+  to: [4, 4, 3]
+
+blocks:
+  # ME Drive at z=-2 connected to ME network via fluix cable at [0,0,-1]
+  - pos: [0, 0, -2]
+    block: "ae2:drive[facing=north]"
+
+  # Back row (z=-1): Creative Energy Cell + Fluix Glass Cable + ME Interface on top + Pattern Provider w/ Furnace
+  - pos: [-1, 0, -1]
+    block: "ae2:creative_energy_cell"
+  - pos: [0, 0, -1]
+    block: "ae2:cable_bus"
+    nbt: '{cable:{id:"ae2:fluix_glass_cable"}}'
+  - pos: [0, 1, -1]
+    block: "ae2:interface"
+  - pos: [1, 0, -1]
+    block: "ae2:pattern_provider"
+    nbt: '{patterns:[{Slot:0,id:"ae2:processing_pattern",count:1,components:{"ae2:encoded_processing_pattern":{sparseInputs:[{"#":1L,"#t":"ae2:i",id:"minecraft:iron_ore"}],sparseOutputs:[{"#":1L,"#t":"ae2:i",id:"minecraft:iron_ingot"}]}}}]}'
+  - pos: [1, 1, -1]
+    block: "minecraft:furnace[facing=south]"
+
+  # Front row (z=0): 3 ME Cable Buses with Crafting / Pattern Encoding / Pattern Access terminals facing south
+  - pos: [-1, 0, 0]
+    block: "ae2:cable_bus"
+    nbt: '{cable:{id:"ae2:fluix_glass_cable"},south:{id:"ae2:crafting_terminal"}}'
+  - pos: [0, 0, 0]
+    block: "ae2:cable_bus"
+    nbt: '{cable:{id:"ae2:fluix_glass_cable"},south:{id:"ae2:pattern_encoding_terminal"}}'
+  - pos: [1, 0, 0]
+    block: "ae2:cable_bus"
+    nbt: '{cable:{id:"ae2:fluix_glass_cable"},south:{id:"ae2:pattern_access_terminal"}}'
+
+containers:
+  # 1) Pre-settle: insert 1k Storage Cell into ME Drive slot 0
+  - pos: [0, 0, -2]
+    side: north
+    after_settle: false
+    items:
+      - slot: 0
+        item: "ae2:item_storage_cell_1k"
+        count: 1
+  # 2) Post-settle: insert test items into ME Interface so they import into the ME Drive's 1k cell
+  - pos: [0, 1, -1]
+    side: up
+    after_settle: true
+    items:
+      - item: "minecraft:diamond"
+        count: 16
+      - item: "minecraft:redstone"
+        count: 16
+      - item: "minecraft:enchanting_table"
+        count: 1
+      - item: "minecraft:emerald"
+        count: 4
+        components: '[minecraft:lore=[''"量子测试描述"'']]'
+
+player:
+  pos: [0.5, 0.0, 2.5]
+  look_at: [0.5, 0.5, 0.0]
+  gamemode: creative
+  hotbar_slot: 0
+
+settle_ticks: 80
+
+ready_checks:
+  - type: block_entity_exists
+    pos: [0, 0, -2]
+  - type: block_entity_exists
+    pos: [0, 0, -1]
+  - type: block_entity_exists
+    pos: [0, 1, -1]
+  - type: block_entity_exists
+    pos: [-1, 0, 0]
+  - type: block_entity_exists
+    pos: [0, 0, 0]
+  - type: block_entity_exists
+    pos: [1, 0, 0]

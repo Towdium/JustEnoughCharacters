@@ -1,0 +1,117 @@
+id: toms_storage
+mc_version: "26.2"
+loader: neoforge
+description: "Verifies Tom's Simple Storage Mod 26.2 Storage Terminal pinyin & tooltip search with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: toms-storage
+      slug: toms-storage
+      version: "u5hQyqVG" # toms_storage-26.2-2.11.4.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: toms_storage_terminal_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: toms_storage_terminal
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "StorageTerminalScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "toms_storage_open.json"
+
+      # 1. Chinese baseline
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "钻石"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "toms_chinese_baseline"
+        extractor: { type: rendered_items, region: [0.25, 0.10, 0.75, 0.55] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 2. Pinyin full query ("zuanshi") -> covers AbstractStorageTerminalScreen:matchSearch
+      - action: probe_window_start
+        window_id: toms_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "toms_storage_search_zuanshi.json"
+      - action: assert_jech_triggered
+        label: "toms_jech_hook"
+        window_id: toms_py
+        hooks: ["Match.contains", "Match.matches", "Match.searcher"]
+        caller_prefix: "com.tom.storagemod.screen.AbstractStorageTerminalScreen"
+        min_calls: 1
+      - action: assert_results
+        label: "toms_pinyin_results"
+        extractor: { type: rendered_items, region: [0.25, 0.10, 0.75, 0.55] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 3. Pinyin initials ("zs")
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zs"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "toms_pinyin_initials"
+        extractor: { type: rendered_items, region: [0.25, 0.10, 0.75, 0.55] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 4. Tooltip search (plain query matches both name & tooltip via lambda$updateSearch$16 -> matchSearch; '$' is NBT/components)
+      - action: probe_window_start
+        window_id: toms_tooltip
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "xiajiehejin"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "toms_tooltip_jech_hook"
+        window_id: toms_tooltip
+        hooks: ["Match.contains", "Match.matches", "Match.matcher", "Match.searcher"]
+        caller_prefix: "com.tom.storagemod.screen.AbstractStorageTerminalScreen"
+        min_calls: 1
+      - action: assert_results
+        label: "toms_tooltip_results"
+        extractor: { type: rendered_items, region: [0.25, 0.10, 0.75, 0.55] }
+        min_count: 1
+        expect_contains: ["下界合金升级"]
+
+      # 5. Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "toms_negative_control"
+        extractor: { type: rendered_items, region: [0.25, 0.10, 0.75, 0.55] }
+        max_count: 0
+
+      - action: close_screen

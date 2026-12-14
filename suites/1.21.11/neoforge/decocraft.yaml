@@ -1,0 +1,96 @@
+id: decocraft
+mc_version: "1.21.11"
+loader: neoforge
+description: "Verifies Decocraft 1.21.11 Decobench pinyin search with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: decocraft
+      slug: decocraft
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  clear_box:
+    from: [-3, 0, -3]
+    to: [3, 3, 3]
+  blocks:
+    - pos: [0, 0, 0]
+      block: "decocraft:decobench"
+  player:
+    pos: [0.5, 0.0, 2.0]
+    look_at: [0.5, 0.5, 0.5]
+    gamemode: creative
+    hotbar_slot: 0
+  settle_ticks: 20
+
+scenarios:
+  - name: decocraft_decobench_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "Decobench"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "decocraft_open.json"
+      - action: screenshot
+        save_as: "decocraft_open"
+
+      # Click magnifying glass button (rx=0.606, ry=0.405) to open Decobench search bar
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.606, y_percent: 0.405 }
+      - action: wait_ticks
+        ticks: 8
+      - action: dump_ui_tree
+        save_as: "decocraft_searchbar_open.json"
+
+      # Search ("chair") -> covers com.razz.decocraft.common.containers.DecobenchScreenHandler:lambda$search$3
+      - action: probe_window_start
+        window_id: deco_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "chair"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "decocraft_search.json"
+      - action: assert_jech_triggered
+        label: "decocraft_jech_hook"
+        window_id: deco_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.razz.decocraft."
+        min_calls: 1
+      - action: assert_results
+        label: "decocraft_search_results"
+        extractor: { type: rendered_items, region: [0.43, 0.38, 0.60, 0.56] }
+        min_count: 1
+        expect_contains: ["Chair"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "decocraft_negative_control"
+        extractor: { type: rendered_items, region: [0.43, 0.38, 0.60, 0.56] }
+        max_count: 0
+
+      - action: close_screen

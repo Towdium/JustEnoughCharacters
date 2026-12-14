@@ -1,0 +1,115 @@
+id: rei
+mc_version: "1.21.11"
+loader: neoforge
+description: "Verifies REI (Roughly Enough Items) 1.21.11 DefaultInputMethod pinyin search with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: rei
+      slug: rei
+      version: "p0bsGl2I" # RoughlyEnoughItems-21.11.816-neoforge.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 25
+
+scenarios:
+  - name: rei_overlay_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: open_inventory
+      - action: await_screen
+        class_contains: "InventoryScreen"
+      - action: wait_ticks
+        ticks: 15
+      - action: dump_ui_tree
+        save_as: "rei_inventory.json"
+
+      # 1. Chinese baseline (REI OverlaySearchField sits at bottom-center rx~0.45, ry~0.965)
+      - action: type_into
+        locator: { type: coord, x_percent: 0.45, y_percent: 0.965 }
+        text: "钻石"
+      - action: wait_ms
+        ms: 500
+      - action: assert_results
+        label: "rei_chinese_baseline"
+        extractor: { type: rendered_items, region: [0.65, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 2. Pinyin full query ("zuanshi") -> covers DefaultInputMethod:contains
+      - action: probe_window_start
+        window_id: rei_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.45, y_percent: 0.965 }
+        text: "zuanshi"
+      - action: wait_ms
+        ms: 500
+      - action: assert_jech_triggered
+        label: "rei_jech_hook"
+        window_id: rei_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "me.shedaniel.rei.impl.client.search.method.DefaultInputMethod"
+        min_calls: 1
+      - action: assert_results
+        label: "rei_pinyin_results"
+        extractor: { type: rendered_items, region: [0.65, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 3. Pinyin initials ("zs")
+      - action: type_into
+        locator: { type: coord, x_percent: 0.45, y_percent: 0.965 }
+        text: "zs"
+      - action: wait_ms
+        ms: 500
+      - action: assert_results
+        label: "rei_pinyin_initials"
+        extractor: { type: rendered_items, region: [0.65, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 4. Tooltip prefix search ("#gongjishanghai" -> 攻击伤害)
+      - action: probe_window_start
+        window_id: rei_tooltip
+      - action: type_into
+        locator: { type: coord, x_percent: 0.45, y_percent: 0.965 }
+        text: "#duanzaomoban"
+      - action: wait_ms
+        ms: 900
+      - action: assert_jech_triggered
+        label: "rei_tooltip_jech_hook"
+        window_id: rei_tooltip
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "me.shedaniel.rei."
+        min_calls: 1
+      - action: assert_results
+        label: "rei_tooltip_pinyin_results"
+        extractor: { type: rendered_items, region: [0.65, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["盔甲纹饰"]
+
+      # 5. Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.45, y_percent: 0.965 }
+        text: "zzzznotfound999"
+      - action: wait_ms
+        ms: 500
+      - action: assert_results
+        label: "rei_negative_control"
+        extractor: { type: rendered_items, region: [0.65, 0.0, 1.0, 1.0] }
+        max_count: 0
+
+      - action: close_screen

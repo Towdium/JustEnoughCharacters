@@ -1,0 +1,12 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+ext {
+    mcVer = property('mc_26_1_2_minecraft_version')
+    defaultNeoVer = property('mc_26_1_2_neo_version')
+    mcCompatDir = '26.1.2'
+}
+
+apply from: rootProject.file('gradle/runtime-neoforge-26plus.gradle')

@@ -1,0 +1,119 @@
+id: vanilla_screens
+mc_version: "26.1.2"
+loader: neoforge
+description: "Verifies JECh 4.6.9+ pinyin search in MC 26.1.2 vanilla LanguageSelectScreen and PackSelectionScreen."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 10
+
+scenarios:
+  - name: vanilla_language_select_pinyin
+    timeout_ms: 60000
+    steps:
+      - action: press_key
+        key: "escape"
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: click_widget
+        locator: { type: widget_text, value: "选项" }
+      - action: await_screen
+        class_contains: "OptionsScreen"
+        timeout_ms: 10000
+      - action: click_widget
+        locator: { type: widget_text, value: "语言" }
+      - action: await_screen
+        class_contains: "LanguageSelectScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: probe_window_start
+        window_id: lang_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "jianti"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_jech_triggered
+        label: "vanilla_language_jech_hook"
+        window_id: lang_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "net.minecraft."
+        min_calls: 1
+      - action: assert_results
+        label: "vanilla_language_pinyin_hit"
+        extractor: { type: rendered_texts, region: [0.05, 0.07, 0.95, 0.85], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["简体中文"]
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_results
+        label: "vanilla_language_negative_control"
+        extractor: { type: rendered_texts, region: [0.05, 0.07, 0.95, 0.85], exclude_editbox: true }
+        expect_not_contains: ["简体中文"]
+      - action: close_screen
+
+  - name: vanilla_resource_pack_pinyin
+    timeout_ms: 60000
+    steps:
+      - action: press_key
+        key: "escape"
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: click_widget
+        locator: { type: widget_text, value: "选项" }
+      - action: await_screen
+        class_contains: "OptionsScreen"
+        timeout_ms: 10000
+      - action: click_widget
+        locator: { type: widget_text, value: "资源包" }
+      - action: await_screen
+        class_contains: "PackSelectionScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: probe_window_start
+        window_id: pack_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "gaoduibidu"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_jech_triggered
+        label: "vanilla_pack_jech_hook"
+        window_id: pack_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "net.minecraft."
+        min_calls: 1
+      - action: assert_results
+        label: "vanilla_pack_pinyin_hit"
+        extractor: { type: rendered_texts, region: [0.02, 0.12, 0.98, 0.85], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["高对比度"]
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_results
+        label: "vanilla_pack_negative_control"
+        extractor: { type: rendered_texts, region: [0.02, 0.12, 0.98, 0.85], exclude_editbox: true }
+        expect_not_contains: ["高对比度"]
+      - action: close_screen

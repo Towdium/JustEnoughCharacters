@@ -1,0 +1,13 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+ext {
+    mcVer = property('mc_1_21_10_minecraft_version')
+    parchmentMcVer = property('mc_1_21_10_parchment_minecraft_version')
+    parchmentMappingsVer = property('mc_1_21_10_parchment_mappings_version')
+    defaultNeoVer = property('mc_1_21_10_neo_version')
+}
+
+apply from: rootProject.file('gradle/runtime-neoforge-1.21.9plus.gradle')

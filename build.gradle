@@ -1,14 +1,12 @@
 plugins {
-    id 'net.neoforged.moddev' version '2.0.95' apply false
-    id 'fabric-loom' version '1.10-SNAPSHOT' apply false
+    id 'net.neoforged.moddev' version '2.0.148' apply false
+    id 'fabric-loom' version '1.14-SNAPSHOT' apply false
+    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT' apply false
 }
 
 allprojects {
     group = 'dev.vfyjxf.jechcompat'
     version = property('harness_version')
-}
-
-subprojects {
     repositories {
         mavenLocal()
         mavenCentral()
@@ -16,24 +14,31 @@ subprojects {
         maven { url = 'https://maven.fabricmc.net/' }
         maven { url = 'https://maven.parchmentmc.org' }
     }
+}
 
+subprojects {
+    def targetJava = project.name.startsWith('runtime-26.') ? 25 : 21
     plugins.withType(JavaPlugin).configureEach {
         java {
             toolchain {
-                languageVersion = JavaLanguageVersion.of(21)
+                languageVersion = JavaLanguageVersion.of(targetJava)
             }
         }
         tasks.withType(JavaCompile).configureEach {
             options.encoding = 'UTF-8'
-            options.release = 21
+            options.release = targetJava
         }
     }
 }
 
+def compatMcVersionProp = providers.gradleProperty('compatMcVersion').orElse('1.21.1')
+def compatMcVersion = compatMcVersionProp.get()
 def compatLoaderProp = providers.gradleProperty('compatLoader').orElse('neoforge')
-def isFabricLoader = 'fabric'.equalsIgnoreCase(compatLoaderProp.get())
+def compatLoader = compatLoaderProp.get().toLowerCase()
+def isFabricLoader = 'fabric'.equals(compatLoader)
+
 def compatSuiteProp = providers.gradleProperty('compatSuite').orElse(
-        isFabricLoader ? 'suites/fabric/vanilla_creative.yaml' : 'suites/mods/vanilla_creative.yaml'
+        "suites/${compatMcVersion}/${compatLoader}/vanilla_creative.yaml"
 )
 def compatSuitesProp = providers.gradleProperty('compatSuites')
         .orElse(providers.gradleProperty('suites'))
@@ -43,20 +48,43 @@ def compatModeProp = providers.gradleProperty('compatMode').orElse('serial')
 def compatConcurrencyProp = providers.gradleProperty('compatConcurrency').orElse('2')
 def compatHeadlessProp = providers.gradleProperty('compatHeadless').orElse('true')
 def compatOfflineProp = providers.gradleProperty('compatOffline').orElse('false')
-def neoVersionProp = providers.gradleProperty('neoVersion').orElse(property('neo_version').toString())
-def defaultJechJar = isFabricLoader
-        ? file(property('jech_fabric_jar_path')).absolutePath
-        : file(property('jech_jar_path')).absolutePath
+
+def mcKeyPrefix = "mc_${compatMcVersion.replace('.', '_')}_"
+def defaultNeoVersion = findProperty("${mcKeyPrefix}neo_version")?.toString()
+        ?: (compatMcVersion == '1.21.1' ? property('neo_version').toString() : '')
+def neoVersionProp = providers.gradleProperty('neoVersion').orElse(defaultNeoVersion)
+
+def defaultJechJarPropName = compatMcVersion == '1.21.1'
+        ? (isFabricLoader ? 'jech_fabric_jar_path' : 'jech_jar_path')
+        : "jech_${compatMcVersion.replace('.', '_')}_${compatLoader}_jar_path"
+def defaultJechJarRel = findProperty(defaultJechJarPropName)?.toString() ?: ''
+def defaultJechJar = defaultJechJarRel ? file(defaultJechJarRel).absolutePath : ''
 def jechJarProp = providers.gradleProperty('jechJar').orElse(defaultJechJar)
-def runtimeProjectPath = isFabricLoader ? ':runtime-1.21.1-fabric' : ':runtime-1.21.1-neoforge'
-def launchSpecFileProvider = project(runtimeProjectPath).layout.buildDirectory.file('compat-launch-spec.json')
-def runsDirFile = isFabricLoader ? file('runs/fabric') : file('runs')
+
+def runtimeProjectPath = ":runtime-${compatMcVersion}-${compatLoader}"
+def runtimeProject = findProject(runtimeProjectPath)
+def runsDirFile = file("runs/${compatMcVersion}/${compatLoader}")
+
+configurations {
+    compatCliClasspath {
+        canBeConsumed = false
+        canBeResolved = true
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+            attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+            attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+        }
+    }
+}
+
+dependencies {
+    compatCliClasspath project(':core')
+}
 
 tasks.register('validateCompatSpecs', JavaExec) {
     group = 'verification'
     description = 'Validates all YAML compatibility specs and scene presets under suites/.'
-    dependsOn ':core:classes'
-    classpath = project(':core').sourceSets.main.runtimeClasspath
+    classpath = configurations.compatCliClasspath
     mainClass = 'dev.vfyjxf.jechcompat.core.CompatCli'
     args 'validate-specs', '--suites-dir', file('suites').absolutePath
 }
@@ -64,8 +92,7 @@ tasks.register('validateCompatSpecs', JavaExec) {
 tasks.register('prepareCompatSuite', JavaExec) {
     group = 'verification'
     description = 'Resolves mods, writes headless/zh_cn config, and prepares the isolated run directory.'
-    dependsOn ':core:classes'
-    classpath = project(':core').sourceSets.main.runtimeClasspath
+    classpath = configurations.compatCliClasspath
     mainClass = 'dev.vfyjxf.jechcompat.core.CompatCli'
     doFirst {
         def suiteFile = file(compatSuiteProp.get())
@@ -92,8 +119,7 @@ tasks.register('prepareCompatSuite', JavaExec) {
 tasks.register('verifyCompatReport', JavaExec) {
     group = 'verification'
     description = 'Verifies report.json from a completed compat run and emits junit.xml (fail-closed).'
-    dependsOn ':core:classes'
-    classpath = project(':core').sourceSets.main.runtimeClasspath
+    classpath = configurations.compatCliClasspath
     mainClass = 'dev.vfyjxf.jechcompat.core.CompatCli'
     doFirst {
         def suiteFile = file(compatSuiteProp.get())
@@ -104,44 +130,52 @@ tasks.register('verifyCompatReport', JavaExec) {
     }
 }
 
-project(':runtime-1.21.1-neoforge').tasks.matching { it.name == 'runCompatClient' }.configureEach {
-    mustRunAfter ':prepareCompatSuite'
-}
+if (runtimeProject != null) {
+    def launchSpecFileProvider = runtimeProject.layout.buildDirectory.file('compat-launch-spec.json')
 
-tasks.register('runCompatSuite') {
-    group = 'verification'
-    description = 'Prepares environment, runs a single real-client compat check, and enforces fail-closed verification.'
-    dependsOn 'prepareCompatSuite', ':runtime-1.21.1-neoforge:runCompatClient'
-    finalizedBy 'verifyCompatReport'
-}
+    if (!isFabricLoader) {
+        runtimeProject.tasks.matching { it.name == 'runCompatClient' }.configureEach {
+            mustRunAfter ':prepareCompatSuite'
+        }
+    }
 
-tasks.register('runCompatMatrix', JavaExec) {
-    group = 'verification'
-    description = 'Runs multiple compat suites in serial (-PcompatMode=serial) or parallel (-PcompatMode=parallel -PcompatConcurrency=N) mode.'
-    dependsOn ':core:classes', "${runtimeProjectPath}:exportCompatLaunchSpec"
-    classpath = project(':core').sourceSets.main.runtimeClasspath
-    mainClass = 'dev.vfyjxf.jechcompat.core.CompatCli'
-    doFirst {
-        def launchSpec = launchSpecFileProvider.get().asFile
-        def cliArgs = [
-                'matrix',
-                '--suites', compatSuitesProp.get(),
-                '--suites-dir', file('suites').absolutePath,
-                '--runs-dir', runsDirFile.absolutePath,
-                '--launch-spec', launchSpec.absolutePath,
-                '--mode', compatModeProp.get(),
-                '--concurrency', compatConcurrencyProp.get(),
-                '--jech-jar', jechJarProp.get(),
-                '--neo-version', neoVersionProp.get(),
-                '--headless', compatHeadlessProp.get()
-        ]
-        def scFilter = compatScenarioProp.get().trim()
-        if (!scFilter.isEmpty()) {
-            cliArgs.addAll(['--scenarios', scFilter])
+    tasks.register('runCompatSuite') {
+        group = 'verification'
+        description = 'Prepares environment, runs a single real-client compat check, and enforces fail-closed verification.'
+        dependsOn 'prepareCompatSuite', "${runtimeProjectPath}:runCompatClient"
+        finalizedBy 'verifyCompatReport'
+    }
+
+    tasks.register('runCompatMatrix', JavaExec) {
+        group = 'verification'
+        description = 'Runs multiple compat suites in serial (-PcompatMode=serial) or parallel (-PcompatMode=parallel -PcompatConcurrency=N) mode.'
+        dependsOn "${runtimeProjectPath}:exportCompatLaunchSpec"
+        classpath = configurations.compatCliClasspath
+        mainClass = 'dev.vfyjxf.jechcompat.core.CompatCli'
+        doFirst {
+            def launchSpec = launchSpecFileProvider.get().asFile
+            def cliArgs = [
+                    'matrix',
+                    '--mc-version', compatMcVersion,
+                    '--loader', compatLoader,
+                    '--suites', compatSuitesProp.get(),
+                    '--suites-dir', file('suites').absolutePath,
+                    '--runs-dir', runsDirFile.absolutePath,
+                    '--launch-spec', launchSpec.absolutePath,
+                    '--mode', compatModeProp.get(),
+                    '--concurrency', compatConcurrencyProp.get(),
+                    '--jech-jar', jechJarProp.get(),
+                    '--neo-version', neoVersionProp.get(),
+                    '--headless', compatHeadlessProp.get()
+            ]
+            def scFilter = compatScenarioProp.get().trim()
+            if (!scFilter.isEmpty()) {
+                cliArgs.addAll(['--scenarios', scFilter])
+            }
+            if (compatOfflineProp.get().toBoolean()) {
+                cliArgs.add('--offline')
+            }
+            args cliArgs
         }
-        if (compatOfflineProp.get().toBoolean()) {
-            cliArgs.add('--offline')
-        }
-        args cliArgs
     }
 }

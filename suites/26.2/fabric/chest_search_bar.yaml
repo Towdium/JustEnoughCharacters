@@ -1,0 +1,61 @@
+id: chest_search_bar
+mc_version: "26.2"
+loader: fabric
+description: "Verifies Chest Search Bar 26.2 ContainerSearcher pinyin search with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: chest-search-bar
+      slug: chest-search-bar
+      version: "hIVvyvBm" # chestsearchbar-fabric-26.2-1.7.0.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: chest_search_bar_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: vanilla_chest
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: up
+      - action: await_screen
+        class_contains: "ContainerScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "chest_search_bar_open.json"
+
+      - action: probe_window_start
+        window_id: csb_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "chest_search_bar_search_zuanshi.json"
+      - action: assert_jech_triggered
+        label: "chest_search_bar_jech_hook"
+        window_id: csb_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "cgcm.chestsearchbar.search.ContainerSearcher"
+        min_calls: 1
+      - action: assert_results
+        label: "chest_search_bar_pinyin_results"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.55] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      - action: close_screen

@@ -1,0 +1,99 @@
+id: mezzconfiggui
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies MezzConfigGUI 1.21.1 ConfigScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: mezzconfiggui
+      project_id: 1700987
+      file_id: 9701162 # mezz_config_gui-1.21.1-neoforge-mc1.21.1-0.7.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  settle_ticks: 15
+
+scenarios:
+  - name: mezzconfiggui_config_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.474 }
+      - action: await_screen
+        class_contains: "ModListScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "MezzConfig"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.080, y_percent: 0.095 }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.090, y_percent: 0.912 }
+      - action: await_screen
+        class_contains: "ConfigScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("dengdaishijian" -> "更改后等待时间") -> covers net.mezzdev.config.gui.model.ConfigScreenModel:matches
+      - action: probe_window_start
+        window_id: mezz_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "dengdaishijian"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "mezzconfiggui_search.json"
+      - action: assert_jech_triggered
+        label: "mezzconfiggui_jech_hook"
+        window_id: mezz_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "net.mezzdev.config.gui."
+        min_calls: 1
+      - action: assert_results
+        label: "mezzconfiggui_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.44, 0.29, 0.72, 0.66], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["更改后等待时间"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "mezzconfiggui_negative_control"
+        extractor: { type: rendered_texts, region: [0.44, 0.29, 0.72, 0.66], exclude_editbox: true }
+        expect_not_contains: ["更改后等待时间"]
+
+      - action: close_screen

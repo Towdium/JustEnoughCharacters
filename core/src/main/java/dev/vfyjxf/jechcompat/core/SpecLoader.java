@@ -27,9 +27,10 @@ public final class SpecLoader {
     public static CompatSuiteSpec load(Path suiteYaml, Path suitesDir, Map<String, String> variables) throws IOException {
         Map<String, Object> raw = readYamlMap(suiteYaml);
         raw = normalizeKeys(raw);
+        String mcVersion = raw.get("mcVersion") instanceof String s ? s : "";
         Object sceneObj = raw.get("scene");
         if (sceneObj instanceof Map<?, ?> sceneMap && suitesDir != null) {
-            raw.put("scene", resolveScenePreset((Map<String, Object>) sceneMap, suitesDir));
+            raw.put("scene", resolveScenePreset((Map<String, Object>) sceneMap, suitesDir, mcVersion));
         }
         Object scenariosObj = raw.get("scenarios");
         if (scenariosObj instanceof List<?> scenariosList && suitesDir != null) {
@@ -38,7 +39,7 @@ public final class SpecLoader {
                     Object scSceneObj = scMap.get("scene");
                     if (scSceneObj instanceof Map<?, ?> scSceneMap) {
                         ((Map<String, Object>) scMap).put(
-                                "scene", resolveScenePreset((Map<String, Object>) scSceneMap, suitesDir));
+                                "scene", resolveScenePreset((Map<String, Object>) scSceneMap, suitesDir, mcVersion));
                     }
                 }
             }
@@ -98,10 +99,23 @@ public final class SpecLoader {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> resolveScenePreset(Map<String, Object> sceneMap, Path suitesDir) throws IOException {
+    private static Map<String, Object> resolveScenePreset(
+            Map<String, Object> sceneMap,
+            Path suitesDir,
+            String mcVersion
+    ) throws IOException {
         Object presetVal = sceneMap.get("preset");
         if (presetVal instanceof String presetName && !presetName.isBlank()) {
-            Path presetFile = suitesDir.resolve("scenes").resolve(presetName + ".yaml");
+            Path presetFile = null;
+            if (mcVersion != null && !mcVersion.isBlank()) {
+                Path versioned = suitesDir.resolve(mcVersion).resolve("scenes").resolve(presetName + ".yaml");
+                if (Files.isRegularFile(versioned)) {
+                    presetFile = versioned;
+                }
+            }
+            if (presetFile == null) {
+                presetFile = suitesDir.resolve("scenes").resolve(presetName + ".yaml");
+            }
             if (!Files.isRegularFile(presetFile)) {
                 throw new IllegalArgumentException("Scene preset not found: " + presetFile);
             }

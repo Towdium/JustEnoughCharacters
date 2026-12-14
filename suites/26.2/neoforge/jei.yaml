@@ -1,0 +1,73 @@
+id: jei
+mc_version: "26.2"
+loader: neoforge
+description: "Verifies JEI (26.2 neoforge) ingredient & tooltip search compatibility with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: jei
+      slug: jei
+      version: "lU7Sz0zI" # jei-26.2-neoforge-30.48.0.244.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 20
+
+scenarios:
+  - name: jei_overlay_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: open_inventory
+      - action: await_screen
+        class_contains: "InventoryScreen"
+      - action: wait_ticks
+        ticks: 10
+      - action: type_into
+        locator: { type: editbox, strategy: rightmost }
+        text: "钻石"
+      - action: wait_ms
+        ms: 400
+      - action: assert_results
+        label: "jei_chinese_baseline"
+        extractor: { type: rendered_items, region: [0.7, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石"]
+      - action: probe_window_start
+        window_id: jei_py
+      - action: type_into
+        locator: { type: editbox, strategy: rightmost }
+        text: "zuanshi"
+      - action: wait_ms
+        ms: 400
+      - action: assert_jech_triggered
+        label: "jei_jech_hook_triggered"
+        window_id: jei_py
+        hooks: ["JechSearchStorage.getSearchResults", "Match.contains"]
+        min_calls: 1
+      - action: assert_results
+        label: "jei_pinyin_results"
+        extractor: { type: rendered_items, region: [0.7, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石"]
+      - action: type_into
+        locator: { type: editbox, strategy: rightmost }
+        text: "zzzznotfound999"
+      - action: wait_ms
+        ms: 400
+      - action: assert_results
+        label: "jei_negative_control"
+        extractor: { type: rendered_items, region: [0.7, 0.0, 1.0, 1.0] }
+        max_count: 0
+      - action: close_screen

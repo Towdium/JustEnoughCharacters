@@ -1,0 +1,110 @@
+name: Update Mod Compatibility Matrix
+
+on:
+  schedule:
+    # Daily at 03:47 UTC (11:47 Beijing Time; off-minute avoids GitHub Actions :00/:30 cron drops)
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+    inputs:
+      query_apis:
+        description: "Query Modrinth & CurseForge APIs for MC version availability"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-compat-matrix
+  cancel-in-progress: false
+
+jobs:
+  update-matrix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main branch
+        uses: actions/checkout@v4
+        with:
+          path: main-branch
+
+      - name: Checkout compat-harness branch
+        uses: actions/checkout@v4
+        with:
+          ref: compat-harness
+          path: compat-harness
+
+      - name: Checkout 1.21.9+ branch (moderner)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: "1.21.9+"
+          path: branch-1.21.9plus
+          sparse-checkout: |
+            generate.yaml
+
+      - name: Checkout 1.21.1 branch
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: "1.21.1"
+          path: branch-1.21.1
+          sparse-checkout: |
+            generate.yaml
+
+      - name: Checkout 1.20 branch
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: "1.20"
+          path: branch-1.20
+          sparse-checkout: |
+            generate.yaml
+            1.20.1/version_generate.yaml
+
+      - name: Checkout 1.12.0 branch
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: "1.12.0"
+          path: branch-1.12.0
+          sparse-checkout: |
+            src/main/java/me/towdium/jecharacters/JechConfig.java
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate COMPATIBILITY.md & update README summary
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: |
+          ARGS=(
+            --harness-dir compat-harness
+            --branch-26 branch-1.21.9plus/generate.yaml
+            --branch-21 branch-1.21.1/generate.yaml
+            --branch-20 branch-1.20/generate.yaml branch-1.20/1.20.1/version_generate.yaml
+            --branch-12 branch-1.12.0/src/main/java/me/towdium/jecharacters/JechConfig.java
+            --output main-branch/COMPATIBILITY.md
+            --update-readme main-branch/README.md
+            --cache main-branch/.compat-matrix-cache.json
+          )
+          if [ "${{ github.event_name == 'schedule' || inputs.query_apis != false }}" = "true" ]; then
+            ARGS+=(--query-apis)
+          fi
+          python3 compat-harness/scripts/generate-compat-matrix.py "${ARGS[@]}"
+
+      - name: Commit & push updated matrix if changed
+        working-directory: main-branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .compat-matrix-cache.json
+          git add COMPATIBILITY.md README.md
+          if git diff --cached --quiet; then
+            echo "No changes in COMPATIBILITY.md or README.md."
+            exit 0
+          fi
+          git commit -m "chore: auto-update mod compatibility matrix"
+          git push

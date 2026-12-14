@@ -1,0 +1,126 @@
+id: sable_cleanup
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies Sable CleanUp 1.21.1 SableListScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: sable-cleanup
+      slug: sable-cleanup
+      version: "jSPWQAww" # Sable_Cleanup_0.4.0.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  blocks:
+    - pos: [0, 2, 0]
+      block: "minecraft:diamond_block"
+    - pos: [5, 2, 0]
+      block: "minecraft:gold_block"
+  commands:
+    - "sable assemble connected 0 -58 0"
+    - "sable assemble connected 5 -58 0"
+  settle_ticks: 25
+
+scenarios:
+  - name: sable_cleanup_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: run_command
+        command: "sablecleanup"
+      - action: await_screen
+        class_contains: "SableListScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 15
+
+      # Select first build and rename to "钻石飞船"
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.20, y_percent: 0.235 }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "Rename" }
+      - action: wait_ticks
+        ticks: 6
+      - action: type_into
+        locator: { type: editbox, strategy: last }
+        text: "钻石飞船"
+      - action: press_key
+        key: enter
+      - action: wait_ticks
+        ticks: 15
+
+      # Select second build and rename to "金锭飞船"
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.20, y_percent: 0.265 }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "Rename" }
+      - action: wait_ticks
+        ticks: 6
+      - action: type_into
+        locator: { type: editbox, strategy: last }
+        text: "金锭飞船"
+      - action: press_key
+        key: enter
+      - action: wait_ticks
+        ticks: 15
+
+      # Click Refresh so client-side `entries` syncs with the renamed labels
+      - action: click_widget
+        locator: { type: widget_text, value: "Refresh" }
+      - action: wait_ticks
+        ticks: 15
+      - action: dump_ui_tree
+        save_as: "sable_cleanup_renamed.json"
+
+      # Pinyin search ("zuanshifeichuan" -> "钻石飞船", filters out "金锭飞船")
+      - action: probe_window_start
+        window_id: sable_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshifeichuan"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "sable_cleanup_jech_hook"
+        window_id: sable_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.swigbox.sablecleanup."
+        min_calls: 1
+      - action: assert_results
+        label: "sable_cleanup_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.13, 0.21, 0.29, 0.59], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["钻石飞船"]
+        expect_not_contains: ["金锭飞船"]
+      - action: screenshot
+        name: "sable_cleanup_pinyin"
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "sable_cleanup_negative_control"
+        extractor: { type: rendered_texts, region: [0.13, 0.21, 0.29, 0.59], exclude_editbox: true }
+        expect_not_contains: ["钻石飞船", "金锭飞船"]
+      - action: screenshot
+        name: "sable_cleanup_negative"
+
+      - action: close_screen

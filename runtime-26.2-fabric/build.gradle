@@ -1,0 +1,12 @@
+plugins {
+    id 'java-library'
+    id 'net.fabricmc.fabric-loom'
+}
+
+ext {
+    mcVer = property('mc_26_2_minecraft_version')
+    fabricLoaderVer = property('mc_26_2_fabric_loader_version')
+    fabricApiVer = property('mc_26_2_fabric_version')
+}
+
+apply from: rootProject.file('gradle/runtime-fabric-26plus.gradle')

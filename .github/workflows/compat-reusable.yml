@@ -3,13 +3,18 @@ name: JECh Compat Harness (Reusable)
 on:
   workflow_call:
     inputs:
+      mc_version:
+        description: "Target Minecraft version (e.g. 1.21.1, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3)"
+        required: false
+        type: string
+        default: "1.21.1"
       loader:
         description: "Target mod loader: neoforge or fabric"
         required: false
         type: string
         default: "neoforge"
       suites:
-        description: "Comma-separated suite paths (e.g. suites/mods/jei.yaml) or 'smoke' or 'all'"
+        description: "Comma-separated suite paths (e.g. suites/1.21.1/neoforge/jei.yaml) or 'smoke' or 'all'"
         required: false
         type: string
         default: "smoke"
@@ -29,7 +34,7 @@ on:
         type: string
         default: ""
       jech_ref:
-        description: "JECh branch/tag/SHA to build from (e.g. 1.21.1)"
+        description: "JECh branch/tag/SHA to build from (e.g. 1.21.1 or 1.21.9+)"
         required: false
         type: string
         default: "1.21.1"
@@ -49,6 +54,18 @@ on:
 
   workflow_dispatch:
     inputs:
+      mc_version:
+        description: "Target Minecraft version"
+        required: true
+        type: choice
+        options:
+          - "1.21.1"
+          - "1.21.10"
+          - "1.21.11"
+          - "26.1.2"
+          - "26.2"
+          - "26.3"
+        default: "1.21.1"
       loader:
         description: "Target mod loader"
         required: true
@@ -68,7 +85,7 @@ on:
         type: string
         default: "2"
       jech_ref:
-        description: "JECh source branch/tag/SHA to build"
+        description: "JECh source branch/tag/SHA to build (e.g. 1.21.1 or 1.21.9+)"
         required: false
         type: string
         default: "1.21.1"
@@ -95,7 +112,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Validate all compatibility YAML specs
-        run: ./gradlew validateCompatSpecs
+        run: ./gradlew validateCompatSpecs -PskipRuntime=true
 
   run-compat:
     needs: validate
@@ -107,10 +124,46 @@ jobs:
           ref: ${{ inputs.harness_ref || github.ref_name }}
           path: harness
 
+      - name: Resolve version metadata (JDK & JECh module)
+        id: meta
+        run: |
+          MC="${{ inputs.mc_version || '1.21.1' }}"
+          LOADER="${{ inputs.loader || 'neoforge' }}"
+          JAVA_VER="21"
+          if [[ "$MC" == 26.* ]]; then
+            JAVA_VER="25"
+          fi
+          case "${MC}:${LOADER}" in
+            1.21.1:neoforge)  MOD="neoforge" ;;
+            1.21.1:fabric)    MOD="fabric" ;;
+            1.21.10:neoforge) MOD="neoforge" ;;
+            1.21.10:fabric)   MOD="fabric-legacy" ;;
+            1.21.11:neoforge) MOD="neoforge-1.21.11" ;;
+            1.21.11:fabric)   MOD="fabric-1.21.11" ;;
+            26.1.2:neoforge)  MOD="neoforge-unobfuscated" ;;
+            26.1.2:fabric)    MOD="fabric-unobfuscated" ;;
+            26.2:neoforge)    MOD="neoforge-26.2" ;;
+            26.2:fabric)      MOD="fabric-26.2" ;;
+            26.3:neoforge)    MOD="neoforge-26.3" ;;
+            26.3:fabric)      MOD="fabric-26.3" ;;
+            *)                MOD="$LOADER" ;;
+          esac
+          echo "mc_version=$MC" >> "$GITHUB_OUTPUT"
+          echo "loader=$LOADER" >> "$GITHUB_OUTPUT"
+          echo "java_version=$JAVA_VER" >> "$GITHUB_OUTPUT"
+          echo "jech_module=$MOD" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+
+      - name: Setup Java 25 for MC 26.x
+        if: ${{ steps.meta.outputs.java_version == '25' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -138,57 +191,58 @@ jobs:
           ref: ${{ inputs.jech_ref || '1.21.1' }}
           path: jech-src
 
-      - name: Cache shared MC 1.21.1 NeoFormRuntime & Fabric Loom caches
+      - name: Cache shared MC ${{ steps.meta.outputs.mc_version }} NeoFormRuntime & Fabric Loom caches
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches/neoformruntime
             ~/.gradle/caches/fabric-loom
-          key: jech-mc-1.21.1-loader-caches-${{ inputs.loader }}-v1
+          key: jech-mc-${{ steps.meta.outputs.mc_version }}-loader-caches-${{ steps.meta.outputs.loader }}-v1
           restore-keys: |
-            jech-mc-1.21.1-loader-caches-${{ inputs.loader }}-
-            jech-mc-1.21.1-loader-caches-
+            jech-mc-${{ steps.meta.outputs.mc_version }}-loader-caches-${{ steps.meta.outputs.loader }}-
+            jech-mc-${{ steps.meta.outputs.mc_version }}-loader-caches-
 
       - name: Cache Loom / ModDevGradle workspace toolchain
         uses: actions/cache@v4
         with:
           path: |
             harness/.gradle/loom-cache
-            harness/runtime-1.21.1-fabric/.gradle/loom-cache
-            harness/runtime-1.21.1-neoforge/build/moddev
+            harness/runtime-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}/.gradle/loom-cache
+            harness/runtime-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}/build/moddev
             jech-src/.gradle/loom-cache
-            jech-src/fabric/.gradle/loom-cache
-            jech-src/neoforge/build/moddev
-          key: jech-compat-toolchain-1.21.1-${{ inputs.loader }}-${{ hashFiles('harness/gradle.properties', 'harness/**/build.gradle*') }}
+            jech-src/${{ steps.meta.outputs.jech_module }}/.gradle/loom-cache
+            jech-src/${{ steps.meta.outputs.jech_module }}/build/moddev
+          key: jech-compat-toolchain-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}-${{ hashFiles('harness/gradle.properties', 'harness/gradle/*.gradle', 'harness/runtime-*/build.gradle*') }}
           restore-keys: |
-            jech-compat-toolchain-1.21.1-${{ inputs.loader }}-
+            jech-compat-toolchain-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}-
 
-      - name: Build JECh JAR from source (${{ inputs.loader }})
+      - name: Build JECh JAR from source (${{ steps.meta.outputs.mc_version }} / ${{ steps.meta.outputs.jech_module }})
         if: ${{ inputs.jech_artifact_name == '' && inputs.jech_jar_url == '' }}
         working-directory: jech-src
         run: |
           chmod +x ./gradlew
-          if [ "${{ inputs.loader }}" = "fabric" ]; then
-            ./gradlew :fabric:build -x test
-          else
-            ./gradlew :neoforge:build -x test
-          fi
+          ./gradlew ":${{ steps.meta.outputs.jech_module }}:build" -x test
 
       - name: Resolve assembled JECh JAR path
         id: resolve-jar
         run: |
-          LOADER="${{ inputs.loader }}"
+          MC="${{ steps.meta.outputs.mc_version }}"
+          LOADER="${{ steps.meta.outputs.loader }}"
+          MOD="${{ steps.meta.outputs.jech_module }}"
           JAR=""
           if [ -d jech-prebuilt ]; then
-            JAR=$(find jech-prebuilt -maxdepth 3 -name "*${LOADER}*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+            JAR=$(find jech-prebuilt -maxdepth 4 -name "*${MC}*${LOADER}*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
             if [ -z "$JAR" ]; then
-              JAR=$(find jech-prebuilt -maxdepth 3 -name "*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+              JAR=$(find jech-prebuilt -maxdepth 4 -name "*${LOADER}*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
             fi
-          elif [ -d "jech-src/${LOADER}/build/libs" ]; then
-            JAR=$(find "jech-src/${LOADER}/build/libs" -maxdepth 1 -name "jecharacters-*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+            if [ -z "$JAR" ]; then
+              JAR=$(find jech-prebuilt -maxdepth 4 -name "*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
+            fi
+          elif [ -d "jech-src/${MOD}/build/libs" ]; then
+            JAR=$(find "jech-src/${MOD}/build/libs" -maxdepth 1 -name "jecharacters-*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
           fi
           if [ -z "$JAR" ] || [ ! -f "$JAR" ]; then
-            echo "ERROR: Could not locate assembled JECh JAR for loader=$LOADER"
+            echo "ERROR: Could not locate assembled JECh JAR for mc=$MC loader=$LOADER module=$MOD"
             exit 1
           fi
           ABS_JAR=$(realpath "$JAR")
@@ -199,22 +253,29 @@ jobs:
         id: resolve-suites
         working-directory: harness
         run: |
-          LOADER="${{ inputs.loader }}"
+          MC="${{ steps.meta.outputs.mc_version }}"
+          LOADER="${{ steps.meta.outputs.loader }}"
           REQ="${{ inputs.suites }}"
+          BASE="suites/${MC}/${LOADER}"
           if [ "$REQ" = "smoke" ]; then
-            if [ "$LOADER" = "fabric" ]; then
-              LIST="suites/fabric/vanilla_creative.yaml,suites/fabric/modmenu.yaml,suites/fabric/emi.yaml"
-            else
-              LIST="suites/mods/vanilla_creative.yaml,suites/mods/jei.yaml,suites/mods/ae2.yaml"
-            fi
+            CANDIDATES=()
+            for s in vanilla_creative.yaml jei.yaml controlling.yaml modmenu.yaml emi.yaml ae2.yaml; do
+              if [ -f "${BASE}/${s}" ]; then
+                CANDIDATES+=("${BASE}/${s}")
+              fi
+              if [ "${#CANDIDATES[@]}" -ge 3 ]; then
+                break
+              fi
+            done
+            LIST=$(IFS=,; echo "${CANDIDATES[*]}")
           elif [ "$REQ" = "all" ]; then
-            if [ "$LOADER" = "fabric" ]; then
-              LIST=$(ls suites/fabric/*.yaml | paste -sd, -)
-            else
-              LIST="all"
-            fi
+            LIST="all"
           else
             LIST="$REQ"
+          fi
+          if [ -z "$LIST" ]; then
+            echo "ERROR: No suites found under ${BASE} for request=${REQ}"
+            exit 1
           fi
           echo "suites=$LIST" >> "$GITHUB_OUTPUT"
           echo "Resolved suites: $LIST"
@@ -223,16 +284,16 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.jech-compat/cache
-          key: jech-compat-mods-1.21.1-${{ inputs.loader }}-${{ hashFiles('harness/suites/**') }}
+          key: jech-compat-mods-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}-${{ hashFiles('harness/suites/**') }}
           restore-keys: |
-            jech-compat-mods-1.21.1-${{ inputs.loader }}-
+            jech-compat-mods-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}-
 
       - name: Install headless Xvfb and Mesa software OpenGL
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
 
-      - name: Run headless compatibility matrix (${{ inputs.loader }})
+      - name: Run headless compatibility matrix (${{ steps.meta.outputs.mc_version }} / ${{ steps.meta.outputs.loader }})
         working-directory: harness
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
@@ -242,7 +303,8 @@ jobs:
           chmod +x ./gradlew
           xvfb-run -a -s "-screen 0 1280x720x24" \
             ./gradlew runCompatMatrix \
-            -PcompatLoader="${{ inputs.loader }}" \
+            -PcompatMcVersion="${{ steps.meta.outputs.mc_version }}" \
+            -PcompatLoader="${{ steps.meta.outputs.loader }}" \
             -PcompatSuites="${{ steps.resolve-suites.outputs.suites }}" \
             -PcompatMode=parallel \
             -PcompatConcurrency="${{ inputs.concurrency || '2' }}" \
@@ -253,9 +315,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: compat-report-${{ inputs.loader }}-${{ github.run_id }}
+          name: compat-report-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}-${{ github.run_id }}
           path: |
-            harness/runs/**/matrix-report.json
-            harness/runs/**/compat-out/
-            harness/runs/**/logs/latest.log
+            harness/runs/${{ steps.meta.outputs.mc_version }}/${{ steps.meta.outputs.loader }}/**/matrix-report.json
+            harness/runs/${{ steps.meta.outputs.mc_version }}/${{ steps.meta.outputs.loader }}/**/compat-out/
+            harness/runs/${{ steps.meta.outputs.mc_version }}/${{ steps.meta.outputs.loader }}/**/logs/latest.log
           if-no-files-found: warn

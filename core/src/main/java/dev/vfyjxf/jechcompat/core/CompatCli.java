@@ -36,12 +36,18 @@ public final class CompatCli {
 
     private static void runValidateSpecs(Map<String, String> flags) throws Exception {
         Path suitesDir = Path.of(requireFlag(flags, "--suites-dir")).toAbsolutePath().normalize();
-        List<Path> yamls = listSuiteYamls(suitesDir);
-        Map<String, String> dummyVars = Map.of("JECH_JAR", "/tmp/jecharacters-5.0.0.jar");
+        String mcVersion = flags.getOrDefault("--mc-version", "");
+        String loader = flags.getOrDefault("--loader", "");
+        List<Path> yamls = (!mcVersion.isBlank() && !loader.isBlank())
+                ? listSuiteYamls(suitesDir, mcVersion, loader)
+                : listAllSuiteYamls(suitesDir);
+        Map<String, String> dummyVars = Map.of("JECH_JAR", "/tmp/jecharacters-5.0.1.jar");
         for (Path yaml : yamls) {
             CompatSuiteSpec spec = SpecLoader.load(yaml, suitesDir, dummyVars);
-            System.out.printf("[jech-compat] Validated spec: %s (%d scenarios, scene=%s)%n",
+            System.out.printf("[jech-compat] Validated spec: %s [%s/%s] (%d scenarios, scene=%s)%n",
                     spec.id,
+                    spec.mcVersion,
+                    spec.loader,
                     spec.scenarios.size(),
                     spec.scene.preset != null ? spec.scene.preset : "inline");
         }
@@ -97,6 +103,8 @@ public final class CompatCli {
         Path suitesDir = Path.of(requireFlag(flags, "--suites-dir")).toAbsolutePath().normalize();
         Path runsDir = Path.of(requireFlag(flags, "--runs-dir")).toAbsolutePath().normalize();
         Path launchSpec = Path.of(requireFlag(flags, "--launch-spec")).toAbsolutePath().normalize();
+        String mcVersion = flags.getOrDefault("--mc-version", "1.21.1");
+        String loader = flags.getOrDefault("--loader", "neoforge");
         String suitesArg = flags.getOrDefault("--suites", "all");
         String scenariosFilter = flags.getOrDefault("--scenarios", "");
         String modeArg = flags.getOrDefault("--mode", "serial");
@@ -106,9 +114,10 @@ public final class CompatCli {
         boolean headless = Boolean.parseBoolean(flags.getOrDefault("--headless", "true"));
         boolean offline = flags.containsKey("--offline");
 
-        List<Path> selected = resolveSelectedSuites(suitesDir, suitesArg);
+        List<Path> selected = resolveSelectedSuites(suitesDir, mcVersion, loader, suitesArg);
         if (selected.isEmpty()) {
-            throw new IllegalArgumentException("No suites matched selector: " + suitesArg);
+            throw new IllegalArgumentException("No suites matched selector: " + suitesArg
+                    + " (mc=" + mcVersion + ", loader=" + loader + ")");
         }
         SuiteMatrixRunner.ExecutionMode mode = SuiteMatrixRunner.ExecutionMode.parse(modeArg);
         boolean ok = SuiteMatrixRunner.runMatrix(
@@ -119,9 +128,14 @@ public final class CompatCli {
         }
     }
 
-    private static List<Path> resolveSelectedSuites(Path suitesDir, String suitesArg) throws Exception {
+    private static List<Path> resolveSelectedSuites(
+            Path suitesDir,
+            String mcVersion,
+            String loader,
+            String suitesArg
+    ) throws Exception {
         if ("all".equalsIgnoreCase(suitesArg) || "*".equals(suitesArg)) {
-            return listSuiteYamls(suitesDir);
+            return listSuiteYamls(suitesDir, mcVersion, loader);
         }
         List<Path> out = new ArrayList<>();
         for (String token : suitesArg.split(",")) {
@@ -132,24 +146,56 @@ public final class CompatCli {
                 out.add(direct.toAbsolutePath().normalize());
                 continue;
             }
-            Path byId = suitesDir.resolve("mods").resolve(name.endsWith(".yaml") ? name : name + ".yaml");
-            if (!Files.isRegularFile(byId)) {
-                throw new IllegalArgumentException("Suite not found: " + name + " (checked " + byId + ")");
+            Path underRoot = suitesDir.getParent().resolve(name);
+            if (Files.isRegularFile(underRoot)) {
+                out.add(underRoot.toAbsolutePath().normalize());
+                continue;
             }
-            out.add(byId);
+            String fileName = name.endsWith(".yaml") ? name : name + ".yaml";
+            Path byVersionLoader = suitesDir.resolve(mcVersion).resolve(loader).resolve(fileName);
+            if (Files.isRegularFile(byVersionLoader)) {
+                out.add(byVersionLoader.toAbsolutePath().normalize());
+                continue;
+            }
+            throw new IllegalArgumentException("Suite not found: " + name + " (checked " + byVersionLoader + ")");
         }
         return out;
     }
 
-    private static List<Path> listSuiteYamls(Path suitesDir) throws Exception {
-        Path modsDir = suitesDir.resolve("mods");
-        if (!Files.isDirectory(modsDir)) {
-            throw new IllegalStateException("Suites mods directory not found: " + modsDir);
+    private static List<Path> listSuiteYamls(Path suitesDir, String mcVersion, String loader) throws Exception {
+        Path targetDir = suitesDir.resolve(mcVersion).resolve(loader);
+        if (!Files.isDirectory(targetDir)) {
+            throw new IllegalStateException("Suites directory not found: " + targetDir);
         }
-        try (var stream = Files.list(modsDir)) {
+        try (var stream = Files.list(targetDir)) {
             return stream
-                    .filter(p -> p.getFileName().toString().endsWith(".yaml")
-                            || p.getFileName().toString().endsWith(".yml"))
+                    .filter(Files::isRegularFile)
+                    .filter(p -> {
+                        String n = p.getFileName().toString();
+                        return n.endsWith(".yaml") || n.endsWith(".yml");
+                    })
+                    .sorted()
+                    .toList();
+        }
+    }
+
+    private static List<Path> listAllSuiteYamls(Path suitesDir) throws Exception {
+        if (!Files.isDirectory(suitesDir)) {
+            throw new IllegalStateException("Suites root directory not found: " + suitesDir);
+        }
+        try (var stream = Files.walk(suitesDir)) {
+            return stream
+                    .filter(Files::isRegularFile)
+                    .filter(p -> {
+                        Path rel = suitesDir.relativize(p);
+                        for (Path part : rel) {
+                            if ("scenes".equals(part.toString())) {
+                                return false;
+                            }
+                        }
+                        String n = p.getFileName().toString();
+                        return n.endsWith(".yaml") || n.endsWith(".yml");
+                    })
                     .sorted()
                     .toList();
         }

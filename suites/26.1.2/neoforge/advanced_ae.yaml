@@ -1,0 +1,139 @@
+id: advanced_ae
+mc_version: "26.1.2"
+loader: neoforge
+description: "Verifies Advanced AE 26.1.2 QuantumCrafterTermScreen pinyin search with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 280
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: applied-energistics-2
+      project_id: 223794
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: advancedae
+      slug: advancedae
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: advanced_ae_quantum_crafter_term_pinyin_search
+    timeout_ms: 90000
+    scene:
+      world_type: superflat
+      gamemode: creative
+      origin: [0, -60, 0]
+      clear_box:
+        from: [-4, 0, -4]
+        to: [4, 4, 4]
+      blocks:
+        - pos: [-2, 0, -1]
+          block: "ae2:creative_energy_cell"
+        - pos: [-1, 0, -1]
+          block: "ae2:controller"
+        - pos: [0, 0, -1]
+          block: "advanced_ae:quantum_crafter"
+        - pos: [0, 0, 0]
+          block: "ae2:cable_bus"
+          nbt: '{cable:{id:"ae2:fluix_glass_cable"}}'
+      player:
+        pos: [0.5, 0.0, 2.2]
+        look_at: [0.5, 0.5, 0.5]
+        gamemode: creative
+        hotbar_slot: 0
+        give_items:
+          - slot: 0
+            item: "ae2:crafting_pattern"
+            count: 1
+            components: '[ae2:encoded_crafting_pattern={inputs:[{id:"minecraft:oak_log",count:1},{},{},{},{},{},{},{},{}],recipeId:"minecraft:oak_planks",result:{id:"minecraft:oak_planks",count:4},canSubstitute:0b,canSubstituteFluids:0b}]'
+          - slot: 1
+            item: "advanced_ae:quantum_crafter_terminal_part"
+            count: 1
+      settle_ticks: 35
+      ready_checks:
+        - type: block_entity_exists
+          pos: [-1, 0, -1]
+        - type: block_entity_exists
+          pos: [0, 0, 0]
+        - type: block_entity_exists
+          pos: [0, 0, -1]
+    steps:
+      # 1. Attach Quantum Crafter Terminal onto south face of cable at [0, 0, 0]
+      - action: hotbar_select
+        slot: 1
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: wait_ticks
+        ticks: 15
+      # 2. Open Quantum Crafter block directly and shift-click the encoded crafting pattern into it
+      - action: hotbar_select
+        slot: 2
+      - action: interact_block
+        pos: [0, 0, -1]
+        face: up
+      - action: await_screen
+        class_contains: "QuantumCrafterScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 8
+      - action: quick_move_item
+        item: "ae2:crafting_pattern"
+      - action: wait_ticks
+        ticks: 8
+      - action: close_screen
+      - action: wait_ticks
+        ticks: 10
+
+      # 3. Open Quantum Crafter Terminal and search the installed pattern by pinyin ("xiangmu" -> 橡木木板)
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "QuantumCrafterTermScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "advanced_ae_open.json"
+
+      - action: probe_window_start
+        window_id: aae_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "xiangmu"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "advanced_ae_search_liangzi.json"
+      - action: assert_jech_triggered
+        label: "advanced_ae_jech_hook"
+        window_id: aae_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "net.pedroksl.advanced_ae.client.gui.QuantumCrafterTermScreen"
+        min_calls: 1
+      - action: assert_results
+        label: "advanced_ae_pinyin_results"
+        extractor: { type: rendered_items, region: [0.30, 0.15, 0.70, 0.65] }
+        min_count: 1
+        expect_contains: ["橡木木板"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "advanced_ae_negative_control"
+        extractor: { type: rendered_items, region: [0.30, 0.15, 0.70, 0.65] }
+        expect_not_contains: ["橡木木板"]
+
+      - action: close_screen

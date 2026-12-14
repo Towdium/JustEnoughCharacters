@@ -1,0 +1,136 @@
+id: resourceful_config
+mc_version: "1.21.11"
+loader: neoforge
+description: "Verifies Resourceful Config 1.21.11 ConfigSearching pinyin search via Creeper Overhaul config screen with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  files:
+    "options.txt": |
+      lang:zh_cn
+      guiScale:2
+      advancedItemTooltips:true
+      pauseOnLostFocus:false
+      tutorialStep:none
+      onboardAccessibility:false
+      skipMultiplayerWarning:true
+      renderDistance:4
+      simulationDistance:5
+      soundCategory_master:0.0
+      maxFps:60
+      resourcePacks:["vanilla","mod_resources","file/jech_zh_cn"]
+    "resourcepacks/jech_zh_cn/pack.mcmeta": |
+      {"pack":{"pack_format":34,"description":"JECh Compat ZH_CN"}}
+    "resourcepacks/jech_zh_cn/assets/creeperoverhaul/lang/zh_cn.json": |
+      {
+        "Destroy Blocks": "允许破坏方块",
+        "Allow Spawning": "允许生物生成",
+        "Allow Jungle Creeper Spawning": "允许丛林苦力怕生成",
+        "Allow Desert Creeper Spawning": "允许沙漠苦力怕生成",
+        "Replace Default Creeper": "替换原版苦力怕"
+      }
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: creeper-overhaul
+      slug: creeper-overhaul
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: resourceful_config_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.474 }
+      - action: await_screen
+        class_contains: "ModListScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "Creeper Overhaul"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.080, y_percent: 0.095 }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.090, y_percent: 0.912 }
+      - action: await_screen
+        class_contains: "ConfigsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: hover_widget
+        locator: { type: coord, x_percent: 0.200, y_percent: 0.190 }
+      - action: wait_frames
+        frames: 3
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.200, y_percent: 0.190 }
+      - action: await_screen
+        class_contains: "ConfigScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.120, y_percent: 0.058 }
+      - action: wait_ticks
+        ticks: 4
+      - action: probe_window_start
+        window_id: "resourceful_config_pinyin"
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "pohuaifangkuai"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "resourceful_config_pinyin_hit"
+        extractor:
+          type: rendered_texts
+          region: [0.25, 0.12, 0.95, 0.90]
+          exclude_editbox: true
+        min_count: 1
+        expect_contains: ["允许破坏方块"]
+        expect_not_contains: ["允许生物生成", "替换原版苦力怕"]
+      - action: assert_jech_triggered
+        window_id: "resourceful_config_pinyin"
+        caller_prefix: "com.teamresourceful.resourcefulconfig."
+        min_calls: 1
+      - action: screenshot
+        save_as: "resourceful_config_pinyin_pass"
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "resourceful_config_neg_empty"
+        extractor:
+          type: rendered_texts
+          region: [0.25, 0.12, 0.95, 0.90]
+          exclude_editbox: true
+        expect_not_contains: ["允许破坏方块", "允许生物生成", "替换原版苦力怕"]
+      - action: screenshot
+        save_as: "resourceful_config_neg_pass"
+      - action: close_screen

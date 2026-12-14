@@ -1,0 +1,175 @@
+id: rftools_storage
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies RFTools Storage 1.21.1 GuiModularStorage pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: rftools-storage
+      project_id: 350006
+      file_id: 9753919 # rftoolsstorage-1.21-6.0.6.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: rftools_modular_storage_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: rftools_modular_storage
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "GuiModularStorage"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      # Insert Storage Module Tier 1, lock storage ("L" button), then deposit test items
+      - action: quick_move_item
+        item: "rftoolsstorage:storage_module0"
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.365, y_percent: 0.760 }
+      - action: wait_ticks
+        ticks: 8
+      - action: quick_move_item
+        item: "minecraft:diamond"
+      - action: quick_move_item
+        item: "minecraft:redstone"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "rftools_storage_open.json"
+
+      # McJtyLib filter box is right next to the module slot (~rx=0.414, ry=0.684)
+      - action: probe_window_start
+        window_id: rft_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.414, y_percent: 0.684 }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "rftools_storage_search_zuanshi.json"
+      - action: assert_jech_triggered
+        label: "rftools_storage_jech_hook"
+        window_id: rft_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "mcjty.rftoolsstorage."
+        min_calls: 1
+      - action: assert_results
+        label: "rftools_storage_pinyin_results"
+        extractor: { type: rendered_items, region: [0.35, 0.14, 0.60, 0.45] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.414, y_percent: 0.684 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "rftools_storage_negative_control"
+        extractor: { type: rendered_items, region: [0.35, 0.14, 0.60, 0.45] }
+        max_count: 0
+
+      - action: close_screen
+
+  # Scenario 2: Storage Scanner -> covers StorageScannerTileEntity:lambda$makeSearchPredicate$31
+  - name: rftools_storage_scanner_pinyin_search
+    timeout_ms: 90000
+    scene:
+      world_type: superflat
+      gamemode: creative
+      origin: [16, -60, 0]
+      clear_box:
+        from: [-3, 0, -3]
+        to: [3, 3, 3]
+      blocks:
+        - pos: [0, 0, 0]
+          block: "rftoolsstorage:storage_scanner"
+          nbt: '{energy:100000L,Info:{energy:100000L}}'
+        - pos: [1, 0, 0]
+          block: "minecraft:chest"
+      containers:
+        - pos: [1, 0, 0]
+          after_settle: false
+          items:
+            - item: "minecraft:diamond"
+              count: 16
+            - item: "minecraft:redstone"
+              count: 16
+            - item: "minecraft:emerald"
+              count: 16
+      player:
+        pos: [0.5, 0.0, 2.2]
+        look_at: [0.5, 0.5, 0.5]
+        gamemode: creative
+        hotbar_slot: 0
+      settle_ticks: 25
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "GuiStorageScanner"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "rftools_scanner_open.json"
+
+      # Increase scan radius via slider (rx=0.405, ry=0.600) so adjacent chest is discovered, then select the chest row (rx=0.420, ry=0.308)
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.405, y_percent: 0.600 }
+      - action: wait_ticks
+        ticks: 15
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.420, y_percent: 0.308 }
+      - action: wait_ticks
+        ticks: 10
+      - action: probe_window_start
+        window_id: rft_scan_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.398, y_percent: 0.668 }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 12
+      - action: dump_ui_tree
+        save_as: "rftools_scanner_search.json"
+      - action: assert_jech_triggered
+        label: "rftools_scanner_jech_hook"
+        window_id: rft_scan_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "mcjty.rftoolsstorage.modules.scanner.blocks.StorageScannerTileEntity"
+        min_calls: 1
+      - action: assert_results
+        label: "rftools_scanner_pinyin_results"
+        extractor: { type: rendered_items, region: [0.48, 0.25, 0.64, 0.56] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.398, y_percent: 0.668 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 12
+      - action: assert_results
+        label: "rftools_scanner_negative_control"
+        extractor: { type: rendered_items, region: [0.48, 0.25, 0.64, 0.56] }
+        expect_not_contains: ["钻石"]
+
+      - action: close_screen

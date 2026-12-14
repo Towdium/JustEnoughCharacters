@@ -400,7 +400,7 @@ def load_existing_sigs(generate_yaml: Path | None) -> set[str]:
 
 def render_profiler_markdown(report: dict[str, Any], issue_number: str = "") -> str:
     meta = report.get("mod", {})
-    lines = ["", "#### 自动字节码 Profiler 候选分析（仅供参考）"]
+    lines = ["", "#### 候选搜索方法分析（仅供参考）"]
     src_desc = meta.get("filename") or "unknown"
     source = meta.get("source")
     coord = ""

@@ -1,0 +1,78 @@
+id: sophisticated_storage
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies Sophisticated Storage / Sophisticated Core 1.21.1 StorageScreenBase pinyin & tooltip search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: sophisticated-storage
+      slug: sophisticated-storage
+      version: "lLMzujOC" # sophisticatedstorage-1.21.1-1.6.28.2278.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: sophisticated_storage_chest_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: sophisticated_storage_chest
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "StorageScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "sophisticated_storage_open.json"
+
+      # 1. Pinyin name search ("zuanshi" -> 钻石) -> covers StorageScreenBase:lambda$updateSearchFilter$4
+      # Note: Sophisticated Storage highlights matching slots and dims non-matching ones; screenshot verifies highlight visually.
+      - action: probe_window_start
+        window_id: ss_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "sophisticated_storage_search_zuanshi.json"
+      - action: assert_jech_triggered
+        label: "sophisticated_core_jech_hook"
+        window_id: ss_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase"
+        min_calls: 1
+      - action: assert_results
+        label: "sophisticated_storage_pinyin_results"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.55] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 2. Tooltip prefix search ("#gongjishanghai") -> covers StorageScreenBase:lambda$updateSearchFilter$5
+      - action: probe_window_start
+        window_id: ss_tooltip
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "#gongjishanghai"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "sophisticated_core_tooltip_jech_hook"
+        window_id: ss_tooltip
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase"
+        min_calls: 1
+
+      - action: close_screen

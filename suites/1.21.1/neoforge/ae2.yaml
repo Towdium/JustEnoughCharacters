@@ -1,0 +1,359 @@
+id: ae2
+mc_version: "1.21.1"
+loader: neoforge
+description: "Full-target AE2 + GuideME suite running in a single isolated client: NameSearchPredicate, TooltipsSearchPredicate, PatternAccessTermScreen (refreshList + itemStackMatchesSearchTerm), and GuideME Lucene."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 360
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: applied-energistics-2
+      project_id: 223794
+      file_id: 9676922 # appliedenergistics2-19.2.20.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+audit:
+  expect_transforms:
+    - transformer: ShadowLuceneTransformer
+      target_class_prefix: "guideme.internal.search"
+      min_count: 1
+
+scenarios:
+  # Scenario 1: ME Chest Terminal -> covers NameSearchPredicate:test
+  - name: ae2_me_chest_terminal_search
+    timeout_ms: 90000
+    scene:
+      preset: ae2_minimal_network
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: up
+      - action: await_screen
+        class_contains: "MEStorageScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "ae2_terminal_open.json"
+
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "钻石"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "ae2_chinese_baseline"
+        extractor: { type: rendered_items, region: [0.25, 0.15, 0.75, 0.58] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      - action: probe_window_start
+        window_id: ae2_chest_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "ae2_chest_jech_hook"
+        window_id: ae2_chest_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "appeng.client.gui.me.search.NameSearchPredicate"
+        min_calls: 1
+      - action: assert_results
+        label: "ae2_chest_pinyin_results"
+        extractor: { type: rendered_items, region: [0.25, 0.15, 0.75, 0.58] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "ae2_chest_negative_control"
+        extractor: { type: rendered_items, region: [0.25, 0.15, 0.75, 0.58] }
+        max_count: 0
+
+      - action: close_screen
+
+  # Scenario 2: ME Crafting Terminal -> covers NameSearchPredicate:test AND TooltipsSearchPredicate:test (# prefix)
+  - name: ae2_crafting_terminal_search
+    timeout_ms: 90000
+    scene:
+      preset: ae2_full_terminals
+      origin: [16, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [-1, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "CraftingTermScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "ae2_crafting_terminal_open.json"
+
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "钻石"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "crafting_term_chinese_baseline"
+        extractor: { type: rendered_items, region: [0.25, 0.12, 0.75, 0.55] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      - action: probe_window_start
+        window_id: ae2_craft_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "crafting_term_name_jech_hook"
+        window_id: ae2_craft_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "appeng.client.gui.me.search.NameSearchPredicate"
+        min_calls: 1
+      - action: assert_results
+        label: "crafting_term_pinyin_results"
+        extractor: { type: rendered_items, region: [0.25, 0.12, 0.75, 0.55] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # Tooltip search ($ prefix in AE2) -> covers TooltipsSearchPredicate:test
+      - action: probe_window_start
+        window_id: ae2_tooltip_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "$liangzi"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "crafting_term_tooltip_jech_hook"
+        window_id: ae2_tooltip_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "appeng.client.gui.me.search.TooltipsSearchPredicate"
+        min_calls: 1
+      - action: assert_results
+        label: "crafting_term_tooltip_pinyin_results"
+        extractor: { type: rendered_items, region: [0.25, 0.12, 0.75, 0.55] }
+        min_count: 1
+        expect_contains: ["绿宝石"]
+
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "crafting_term_negative_control"
+        extractor: { type: rendered_items, region: [0.25, 0.12, 0.75, 0.55] }
+        max_count: 0
+
+      - action: close_screen
+
+  # Scenario 3: ME Pattern Encoding Terminal -> covers NameSearchPredicate:test
+  - name: ae2_pattern_encoding_terminal_search
+    timeout_ms: 90000
+    scene:
+      preset: ae2_full_terminals
+      origin: [32, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "PatternEncodingTermScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "ae2_pattern_encoding_terminal_open.json"
+
+      - action: probe_window_start
+        window_id: ae2_encode_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "hongshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "pattern_encoding_jech_hook"
+        window_id: ae2_encode_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "appeng.client.gui.me.search.NameSearchPredicate"
+        min_calls: 1
+      - action: assert_results
+        label: "pattern_encoding_pinyin_results"
+        extractor: { type: rendered_items, region: [0.25, 0.12, 0.75, 0.52] }
+        min_count: 1
+        expect_contains: ["红石粉"]
+
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "pattern_encoding_negative_control"
+        extractor: { type: rendered_items, region: [0.25, 0.12, 0.75, 0.52] }
+        max_count: 0
+
+      - action: close_screen
+
+  # Scenario 4: ME Pattern Access Terminal -> covers PatternAccessTermScreen:refreshList AND itemStackMatchesSearchTerm
+  - name: ae2_pattern_access_terminal_search
+    timeout_ms: 90000
+    scene:
+      preset: ae2_full_terminals
+      origin: [48, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [1, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "PatternAccessTermScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "ae2_pattern_access_terminal_open.json"
+
+      # 4a: Search provider group name (ME样板供应器) -> covers PatternAccessTermScreen:refreshList
+      - action: probe_window_start
+        window_id: ae2_pat_access_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "ronglu"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "ae2_pattern_access_search_ronglu.json"
+      - action: assert_jech_triggered
+        label: "pattern_access_refresh_jech_hook"
+        window_id: ae2_pat_access_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "appeng.client.gui.me.patternaccess.PatternAccessTermScreen"
+        min_calls: 1
+      - action: assert_results
+        label: "pattern_access_provider_name_results"
+        extractor: { type: rendered_texts, region: [0.35, 0.33, 0.70, 0.48], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["熔炉"]
+
+      # 4b: Search encoded pattern output (铁锭) -> covers PatternAccessTermScreen:itemStackMatchesSearchTerm
+      - action: probe_window_start
+        window_id: ae2_pat_item_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "tieding"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "ae2_pattern_access_search_tieding.json"
+      - action: assert_jech_triggered
+        label: "pattern_access_item_jech_hook"
+        window_id: ae2_pat_item_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "appeng.client.gui.me.patternaccess.PatternAccessTermScreen"
+        min_calls: 1
+      - action: assert_results
+        label: "pattern_access_pattern_item_results"
+        extractor: { type: rendered_texts, region: [0.35, 0.33, 0.70, 0.48], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["熔炉"]
+
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "pattern_access_negative_control"
+        extractor: { type: rendered_texts, region: [0.35, 0.33, 0.70, 0.48], exclude_editbox: true }
+        expect_not_contains: ["熔炉"]
+
+      - action: close_screen
+
+  # Scenario 5: GuideME handbook Lucene pinyin search with bundled _zh_cn pages (isolated at [64, -60, 0])
+  - name: ae2_guideme_pinyin_search
+    timeout_ms: 90000
+    scene:
+      world_type: superflat
+      gamemode: creative
+      origin: [64, -60, 0]
+      player:
+        pos: [0.5, 0.0, 2.0]
+        hotbar_slot: 0
+        give_items:
+          - slot: 0
+            item: "ae2:guide"
+            count: 1
+      settle_ticks: 15
+    steps:
+      - action: hotbar_select
+        slot: 0
+      - action: use_item
+      - action: await_screen
+        class_contains: "guideme"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 15
+      - action: dump_ui_tree
+        save_as: "ae2_guideme_open.json"
+
+      - action: click_widget
+        locator: { type: widget_text, value: "Search" }
+      - action: await_screen
+        class_contains: "GuideSearchScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "ae2_guideme_search_open.json"
+
+      - action: probe_window_start
+        window_id: guideme_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "qudong"
+      - action: wait_ms
+        ms: 600
+      - action: dump_ui_tree
+        save_as: "ae2_guideme_search_results.json"
+      - action: assert_jech_triggered
+        label: "guideme_lucene_hook_triggered"
+        window_id: guideme_py
+        hooks: ["ShadowLuceneHooks.enhanceQuery"]
+        min_calls: 1
+      - action: assert_results
+        label: "guideme_pinyin_results"
+        extractor: { type: rendered_items, region: [0.0, 0.05, 0.95, 0.85] }
+        min_count: 1
+        expect_contains: ["ME驱动器"]
+
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ms
+        ms: 600
+      - action: assert_results
+        label: "guideme_negative_control"
+        extractor: { type: rendered_items, region: [0.0, 0.05, 0.95, 0.85] }
+        max_count: 0
+
+      - action: close_screen

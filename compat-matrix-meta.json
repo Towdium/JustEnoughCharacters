@@ -1,0 +1,1220 @@
+{
+  "_comment": "Canonical mod registry, package-prefix aliases, platform links, and explicit status overrides for scripts/generate-compat-matrix.py. Any new mod added to generate.yaml or suites/ is picked up automatically even without an entry here.",
+  "columns": [
+    {
+      "id": "26.3",
+      "label": "26.3",
+      "branch": "1.21.9+",
+      "mc_versions": [
+        "26.3"
+      ]
+    },
+    {
+      "id": "26.2",
+      "label": "26.2",
+      "branch": "1.21.9+",
+      "mc_versions": [
+        "26.2"
+      ]
+    },
+    {
+      "id": "26.1.2",
+      "label": "26.1.2",
+      "branch": "1.21.9+",
+      "mc_versions": [
+        "26.1.2",
+        "26.1.1",
+        "26.1"
+      ]
+    },
+    {
+      "id": "1.21.11",
+      "label": "1.21.11",
+      "branch": "1.21.9+",
+      "mc_versions": [
+        "1.21.11"
+      ]
+    },
+    {
+      "id": "1.21.1",
+      "label": "1.21.1",
+      "branch": "1.21.1",
+      "mc_versions": [
+        "1.21.1",
+        "1.21"
+      ]
+    },
+    {
+      "id": "1.20",
+      "label": "1.20",
+      "branch": "1.20",
+      "mc_versions": [
+        "1.20.1",
+        "1.20.4",
+        "1.20"
+      ]
+    },
+    {
+      "id": "1.12.2",
+      "label": "1.12.2",
+      "branch": "1.12.0",
+      "mc_versions": [
+        "1.12.2",
+        "1.12"
+      ]
+    }
+  ],
+  "mods": {
+    "vanilla": {
+      "name": "Minecraft (原版搜索)",
+      "builtin": true,
+      "suite_ids": [
+        "vanilla_creative",
+        "vanilla_screens"
+      ],
+      "package_prefixes": [
+        "net.minecraft.",
+        "bmp",
+        "cgu",
+        "cgw"
+      ],
+      "overrides": {
+        "26.3": "Y",
+        "26.2": "Y",
+        "26.1.2": "Y",
+        "1.21.11": "Y",
+        "1.21.1": "Y",
+        "1.20": "Y",
+        "1.12.2": "Y"
+      }
+    },
+    "jei": {
+      "name": "Just Enough Items (JEI)",
+      "builtin": true,
+      "suite_ids": [
+        "jei"
+      ],
+      "modrinth": "jei",
+      "curseforge": 238222,
+      "package_prefixes": [
+        "mezz.jei."
+      ],
+      "overrides": {
+        "1.20": "Y",
+        "1.12.2": "Y"
+      }
+    },
+    "emi": {
+      "name": "EMI",
+      "suite_ids": [
+        "emi"
+      ],
+      "modrinth": "emi",
+      "curseforge": 580555,
+      "package_prefixes": [
+        "dev.emi.emi."
+      ]
+    },
+    "rei": {
+      "name": "Roughly Enough Items (REI)",
+      "suite_ids": [
+        "rei"
+      ],
+      "modrinth": "rei",
+      "curseforge": 310111,
+      "package_prefixes": [
+        "me.shedaniel.rei."
+      ],
+      "overrides": {
+        "1.21.1": "Y"
+      }
+    },
+    "controlling": {
+      "name": "Controlling / Searchables",
+      "suite_ids": [
+        "controlling"
+      ],
+      "modrinth": "controlling",
+      "curseforge": 250398,
+      "package_prefixes": [
+        "com.blamejared.controlling.",
+        "com.blamejared.searchables.",
+        "us.getfluxed.controlsearch."
+      ]
+    },
+    "modmenu": {
+      "name": "Mod Menu (Fabric)",
+      "suite_ids": [
+        "modmenu"
+      ],
+      "modrinth": "modmenu",
+      "curseforge": 308702,
+      "package_prefixes": [
+        "com.terraformersmc.modmenu."
+      ]
+    },
+    "better_modlist": {
+      "name": "Better ModList",
+      "suite_ids": [
+        "better_modlist"
+      ],
+      "package_prefixes": [
+        "com.terraformersmc.mod_menu."
+      ]
+    },
+    "ae2": {
+      "name": "Applied Energistics 2",
+      "suite_ids": [
+        "ae2"
+      ],
+      "modrinth": "ae2",
+      "curseforge": 223794,
+      "package_prefixes": [
+        "appeng."
+      ],
+      "overrides": {
+        "1.12.2": "Y"
+      }
+    },
+    "advanced_ae": {
+      "name": "Advanced AE",
+      "suite_ids": [
+        "advanced_ae",
+        "advancedae"
+      ],
+      "modrinth": "advancedae",
+      "curseforge": 1084104,
+      "package_prefixes": [
+        "net.pedroksl.advanced_ae."
+      ]
+    },
+    "extendedae": {
+      "name": "ExtendedAE",
+      "suite_ids": [
+        "extendedae"
+      ],
+      "modrinth": "extendedae",
+      "curseforge": 892005,
+      "package_prefixes": [
+        "com.glodblock.github.extendedae.",
+        "com.github.glodblock."
+      ]
+    },
+    "merequester": {
+      "name": "ME Requester",
+      "suite_ids": [
+        "merequester"
+      ],
+      "modrinth": "merequester",
+      "curseforge": 688367,
+      "package_prefixes": [
+        "com.almostreliable.merequester."
+      ]
+    },
+    "ae2lt": {
+      "name": "AE2 Lightning Tech",
+      "suite_ids": [
+        "ae2lt"
+      ],
+      "package_prefixes": [
+        "com.moakiee.ae2lt."
+      ]
+    },
+    "ae2organizer": {
+      "name": "Storage Organizer",
+      "suite_ids": [
+        "ae2organizer",
+        "storage_organizer"
+      ],
+      "package_prefixes": [
+        "nl.ljack2k.ae2organizer."
+      ]
+    },
+    "refinedstorage": {
+      "name": "Refined Storage",
+      "suite_ids": [
+        "refinedstorage",
+        "refined_storage"
+      ],
+      "modrinth": "refined-storage",
+      "curseforge": 243076,
+      "package_prefixes": [
+        "com.refinedmods.refinedstorage.",
+        "com.raoulvdberge.refinedstorage."
+      ]
+    },
+    "stepcrafter": {
+      "name": "Step Crafter",
+      "suite_ids": [
+        "stepcrafter"
+      ],
+      "package_prefixes": [
+        "com.ultramega.stepcrafter."
+      ]
+    },
+    "anvilcraft": {
+      "name": "AnvilCraft",
+      "suite_ids": [
+        "anvilcraft"
+      ],
+      "curseforge": 986251,
+      "package_prefixes": [
+        "dev.dubhe.anvilcraft."
+      ]
+    },
+    "apotheosis": {
+      "name": "Apotheosis (Gem Case)",
+      "suite_ids": [
+        "apotheosis"
+      ],
+      "curseforge": 313970,
+      "package_prefixes": [
+        "dev.shadowsoffire.apotheosis."
+      ],
+      "overrides": {
+        "1.20": "NA",
+        "1.12.2": "NA"
+      }
+    },
+    "apothic_enchanting": {
+      "name": "Apothic Enchanting",
+      "suite_ids": [
+        "apothic_enchanting"
+      ],
+      "curseforge": 1063926,
+      "package_prefixes": [
+        "dev.shadowsoffire.apothic_enchanting."
+      ]
+    },
+    "ars_nouveau": {
+      "name": "Ars Nouveau",
+      "suite_ids": [
+        "ars_nouveau"
+      ],
+      "modrinth": "ars-nouveau",
+      "curseforge": 401955,
+      "package_prefixes": [
+        "com.hollingsworth.arsnouveau."
+      ]
+    },
+    "ars_zero": {
+      "name": "Ars Zero",
+      "suite_ids": [
+        "ars_zero"
+      ],
+      "package_prefixes": [
+        "com.github.ars_zero."
+      ]
+    },
+    "ars_magica_legacy": {
+      "name": "Ars Magica: Legacy (Inscription Table)",
+      "suite_ids": [
+        "ars_magica_legacy"
+      ],
+      "package_prefixes": [
+        "at.minecraftschurli.mods.",
+        "com.github.minecraftschurlimods.",
+        "am2."
+      ]
+    },
+    "botania": {
+      "name": "Botania",
+      "suite_ids": [
+        "botania"
+      ],
+      "curseforge": 225643,
+      "package_prefixes": [
+        "vazkii.botania."
+      ]
+    },
+    "patchouli": {
+      "name": "Patchouli",
+      "suite_ids": [
+        "patchouli"
+      ],
+      "modrinth": "patchouli",
+      "curseforge": 306770,
+      "package_prefixes": [
+        "vazkii.patchouli."
+      ]
+    },
+    "cloth_config": {
+      "name": "Cloth Config",
+      "suite_ids": [
+        "cloth_config"
+      ],
+      "modrinth": "cloth-config",
+      "curseforge": 348521,
+      "package_prefixes": [
+        "me.shedaniel.clothconfig2."
+      ]
+    },
+    "yacl": {
+      "name": "YetAnotherConfigLib (YACL)",
+      "suite_ids": [
+        "yacl"
+      ],
+      "modrinth": "yacl",
+      "curseforge": 667299,
+      "package_prefixes": [
+        "dev.isxander.yacl3."
+      ],
+      "overrides": {
+        "1.21.11": "?"
+      }
+    },
+    "fzzy_config": {
+      "name": "Fzzy Config",
+      "suite_ids": [
+        "fzzy_config"
+      ],
+      "modrinth": "fzzy-config",
+      "curseforge": 1005914,
+      "package_prefixes": [
+        "me.fzzyhmstrs.fzzy_config.",
+        "blue.endless.jankson."
+      ]
+    },
+    "create": {
+      "name": "Create",
+      "suite_ids": [
+        "create"
+      ],
+      "modrinth": "create",
+      "curseforge": 328085,
+      "package_prefixes": [
+        "com.simibubi.create."
+      ]
+    },
+    "create_fly": {
+      "name": "Create Fly",
+      "suite_ids": [
+        "create_fly"
+      ],
+      "package_prefixes": [
+        "com.zurrtum.create."
+      ],
+      "modrinth": "create-fly"
+    },
+    "ftblibrary": {
+      "name": "FTB Library / FTB Quests",
+      "suite_ids": [
+        "ftblibrary",
+        "ftbquests",
+        "ftb_library",
+        "ftb_quests"
+      ],
+      "curseforge": 404465,
+      "package_prefixes": [
+        "dev.ftb.mods.ftblibrary.",
+        "com.feed_the_beast.ftblib."
+      ]
+    },
+    "ftbfiltersystem": {
+      "name": "FTB Filter System",
+      "suite_ids": [
+        "ftbfiltersystem"
+      ],
+      "curseforge": 943925,
+      "package_prefixes": [
+        "dev.ftb.mods.ftbfiltersystem."
+      ]
+    },
+    "journeymap": {
+      "name": "JourneyMap",
+      "suite_ids": [
+        "journeymap"
+      ],
+      "modrinth": "journeymap",
+      "curseforge": 32274,
+      "package_prefixes": [
+        "journeymap."
+      ]
+    },
+    "jade": {
+      "name": "Jade",
+      "suite_ids": [
+        "jade"
+      ],
+      "modrinth": "jade",
+      "curseforge": 324717,
+      "package_prefixes": [
+        "snownee.jade."
+      ]
+    },
+    "wthit": {
+      "name": "WTHIT",
+      "suite_ids": [
+        "wthit"
+      ],
+      "modrinth": "wthit",
+      "curseforge": 440979,
+      "package_prefixes": [
+        "mcp.mobius.waila."
+      ]
+    },
+    "waystones": {
+      "name": "Waystones",
+      "suite_ids": [
+        "waystones"
+      ],
+      "modrinth": "waystones",
+      "curseforge": 245755,
+      "package_prefixes": [
+        "net.blay09.mods.waystones."
+      ]
+    },
+    "fwaystones": {
+      "name": "Wraith Waystones",
+      "suite_ids": [
+        "fwaystones"
+      ],
+      "modrinth": "fwaystones",
+      "curseforge": 460377,
+      "package_prefixes": [
+        "wraith.fwaystones."
+      ]
+    },
+    "farmingforblockheads": {
+      "name": "Farming for Blockheads",
+      "suite_ids": [
+        "farmingforblockheads"
+      ],
+      "modrinth": "farming-for-blockheads",
+      "curseforge": 261924,
+      "package_prefixes": [
+        "net.blay09.mods.farmingforblockheads."
+      ]
+    },
+    "cookingforblockheads": {
+      "name": "Cooking for Blockheads",
+      "suite_ids": [
+        "cookingforblockheads"
+      ],
+      "modrinth": "cooking-for-blockheads",
+      "curseforge": 231484,
+      "package_prefixes": [
+        "net.blay09.mods.cookingforblockheads."
+      ]
+    },
+    "sophisticatedcore": {
+      "name": "Sophisticated Core / Backpacks / Storage",
+      "suite_ids": [
+        "sophisticatedcore",
+        "sophisticated_core",
+        "sophisticatedbackpacks"
+      ],
+      "modrinth": "sophisticated-core",
+      "curseforge": 618298,
+      "package_prefixes": [
+        "net.p3pp3rf1y.sophisticatedcore."
+      ]
+    },
+    "functionalstorage": {
+      "name": "Functional Storage",
+      "suite_ids": [
+        "functionalstorage"
+      ],
+      "modrinth": "functional-storage",
+      "curseforge": 556861,
+      "package_prefixes": [
+        "com.buuz135.functionalstorage."
+      ]
+    },
+    "toms_storage": {
+      "name": "Tom's Simple Storage Mod",
+      "suite_ids": [
+        "toms_storage"
+      ],
+      "modrinth": "toms-storage",
+      "curseforge": 378609,
+      "package_prefixes": [
+        "com.tom.storagemod."
+      ]
+    },
+    "storagenetwork": {
+      "name": "Simple Storage Network",
+      "suite_ids": [
+        "storagenetwork",
+        "simple_storage_network"
+      ],
+      "curseforge": 268495,
+      "package_prefixes": [
+        "com.lothrazar.storagenetwork.",
+        "mrriegel.storagenetwork."
+      ]
+    },
+    "mekanism": {
+      "name": "Mekanism (QIO)",
+      "suite_ids": [
+        "mekanism"
+      ],
+      "modrinth": "mekanism",
+      "curseforge": 268560,
+      "package_prefixes": [
+        "mekanism."
+      ]
+    },
+    "modonomicon": {
+      "name": "Modonomicon",
+      "suite_ids": [
+        "modonomicon"
+      ],
+      "modrinth": "modonomicon",
+      "curseforge": 538392,
+      "package_prefixes": [
+        "com.klikli_dev.modonomicon."
+      ]
+    },
+    "occultism": {
+      "name": "Occultism",
+      "suite_ids": [
+        "occultism"
+      ],
+      "modrinth": "occultism",
+      "curseforge": 361026,
+      "package_prefixes": [
+        "com.klikli_dev.occultism.",
+        "com.github.klikli_dev.occultism."
+      ]
+    },
+    "naturescompass": {
+      "name": "Nature's Compass",
+      "suite_ids": [
+        "naturescompass",
+        "natures_compass"
+      ],
+      "modrinth": "natures-compass",
+      "curseforge": 252848,
+      "package_prefixes": [
+        "com.chaosthedude.naturescompass."
+      ]
+    },
+    "explorerscompass": {
+      "name": "Explorer's Compass",
+      "suite_ids": [
+        "explorerscompass",
+        "explorers_compass"
+      ],
+      "modrinth": "explorers-compass",
+      "curseforge": 491794,
+      "package_prefixes": [
+        "com.chaosthedude.explorerscompass."
+      ]
+    },
+    "immersiveengineering": {
+      "name": "Immersive Engineering",
+      "suite_ids": [
+        "immersiveengineering",
+        "immersive_engineering"
+      ],
+      "modrinth": "immersiveengineering",
+      "curseforge": 231951,
+      "package_prefixes": [
+        "blusunrize.lib.manual.",
+        "blusunrize.immersiveengineering."
+      ]
+    },
+    "integrateddynamics": {
+      "name": "Integrated Dynamics",
+      "suite_ids": [
+        "integrateddynamics",
+        "integrated_dynamics"
+      ],
+      "modrinth": "integrated-dynamics",
+      "curseforge": 236307,
+      "package_prefixes": [
+        "org.cyclops.integrateddynamics."
+      ]
+    },
+    "integratedterminals": {
+      "name": "Integrated Terminals",
+      "suite_ids": [
+        "integratedterminals",
+        "integrated_terminals"
+      ],
+      "modrinth": "integrated-terminals",
+      "curseforge": 295910,
+      "package_prefixes": [
+        "org.cyclops.integratedterminals."
+      ],
+      "overrides": {
+        "1.21.11": "N"
+      }
+    },
+    "pneumaticcraft": {
+      "name": "PneumaticCraft: Repressurized",
+      "suite_ids": [
+        "pneumaticcraft"
+      ],
+      "modrinth": "pneumaticcraft-repressurized",
+      "curseforge": 281849,
+      "package_prefixes": [
+        "me.desht.pneumaticcraft."
+      ]
+    },
+    "projecte": {
+      "name": "ProjectE",
+      "suite_ids": [
+        "projecte"
+      ],
+      "modrinth": "projecte",
+      "curseforge": 226410,
+      "package_prefixes": [
+        "moze_intel.projecte."
+      ]
+    },
+    "rftoolsstorage": {
+      "name": "RFTools Storage / Base",
+      "suite_ids": [
+        "rftoolsstorage",
+        "rftools"
+      ],
+      "curseforge": 326041,
+      "package_prefixes": [
+        "mcjty.rftools.",
+        "mcjty.rftoolsstorage."
+      ]
+    },
+    "chesttracker": {
+      "name": "Chest Tracker",
+      "suite_ids": [
+        "chesttracker",
+        "chest_tracker"
+      ],
+      "modrinth": "chest-tracker",
+      "package_prefixes": [
+        "red.jackf.chesttracker."
+      ]
+    },
+    "chestsearchbar": {
+      "name": "Chest Search Bar",
+      "suite_ids": [
+        "chestsearchbar",
+        "chest_search_bar"
+      ],
+      "modrinth": "chest-search-bar",
+      "package_prefixes": [
+        "cgcm.chestsearchbar."
+      ]
+    },
+    "chisel": {
+      "name": "Chisel 3",
+      "suite_ids": [
+        "chisel",
+        "chisel3"
+      ],
+      "package_prefixes": [
+        "io.github.chiselteam.chisel."
+      ]
+    },
+    "chipped": {
+      "name": "Chipped",
+      "suite_ids": [
+        "chipped"
+      ],
+      "modrinth": "chipped",
+      "curseforge": 456956,
+      "package_prefixes": [
+        "earth.terrarium.chipped."
+      ]
+    },
+    "rechiseled": {
+      "name": "Rechiseled",
+      "suite_ids": [
+        "rechiseled"
+      ],
+      "modrinth": "rechiseled",
+      "curseforge": 558998,
+      "package_prefixes": [
+        "com.supermartijn642.rechiseled."
+      ]
+    },
+    "betterquesting": {
+      "name": "Better Questing",
+      "suite_ids": [
+        "betterquesting"
+      ],
+      "package_prefixes": [
+        "betterquesting."
+      ],
+      "url": "https://www.curseforge.com/minecraft/mc-mods/better-questing"
+    },
+    "malilib": {
+      "name": "MaLiLib",
+      "suite_ids": [
+        "malilib"
+      ],
+      "modrinth": "malilib",
+      "curseforge": 303119,
+      "package_prefixes": [
+        "fi.dy.masa.malilib."
+      ]
+    },
+    "owo": {
+      "name": "oωo (owo-lib)",
+      "suite_ids": [
+        "owo"
+      ],
+      "modrinth": "owo-lib",
+      "curseforge": 532610,
+      "package_prefixes": [
+        "io.wispforest.owo."
+      ]
+    },
+    "amecs": {
+      "name": "Amecs",
+      "suite_ids": [
+        "amecs"
+      ],
+      "modrinth": "amecs-reborn",
+      "package_prefixes": [
+        "de.siphalor.amecs."
+      ]
+    },
+    "lambdynlights": {
+      "name": "LambDynamicLights",
+      "suite_ids": [
+        "lambdynlights"
+      ],
+      "modrinth": "lambdynamiclights",
+      "package_prefixes": [
+        "dev.lambdaurora.lambdynlights."
+      ]
+    },
+    "packed_packs": {
+      "name": "Packed Packs",
+      "suite_ids": [
+        "packed_packs"
+      ],
+      "modrinth": "packed-packs",
+      "package_prefixes": [
+        "io.github.fishstiz.packed_packs."
+      ]
+    },
+    "backpacked": {
+      "name": "Backpacked",
+      "suite_ids": [
+        "backpacked"
+      ],
+      "modrinth": "backpacked",
+      "curseforge": 352835,
+      "package_prefixes": [
+        "com.mrcrayfish.backpacked."
+      ],
+      "overrides": {
+        "1.12.2": "NA"
+      }
+    },
+    "refurbished_furniture": {
+      "name": "MrCrayfish's Furniture Mod: Refurbished",
+      "suite_ids": [
+        "refurbished_furniture"
+      ],
+      "modrinth": "refurbished-furniture",
+      "curseforge": 897116,
+      "package_prefixes": [
+        "com.mrcrayfish.furniture.refurbished."
+      ]
+    },
+    "controllable": {
+      "name": "Controllable",
+      "suite_ids": [
+        "controllable"
+      ],
+      "modrinth": "controllable",
+      "curseforge": 317269,
+      "package_prefixes": [
+        "com.mrcrayfish.controllable."
+      ]
+    },
+    "advanced_xray": {
+      "name": "Advanced XRay",
+      "suite_ids": [
+        "advanced_xray",
+        "xray"
+      ],
+      "modrinth": "advanced-xray",
+      "curseforge": 256256,
+      "package_prefixes": [
+        "pro.mikey.xray.",
+        "com.xray."
+      ],
+      "overrides": {
+        "1.21.1": "Y",
+        "1.20": "Y",
+        "1.12.2": "Y"
+      }
+    },
+    "iris_search": {
+      "name": "Iris & Oculus Search",
+      "suite_ids": [
+        "iris_search"
+      ],
+      "modrinth": "iris-search",
+      "package_prefixes": [
+        "com.spaceagle17.irissearch."
+      ]
+    },
+    "resourcefulconfig": {
+      "name": "Resourceful Config",
+      "suite_ids": [
+        "resourcefulconfig",
+        "resourceful_config"
+      ],
+      "modrinth": "resourceful-config",
+      "curseforge": 714059,
+      "package_prefixes": [
+        "com.teamresourceful.resourcefulconfig."
+      ]
+    },
+    "mna": {
+      "name": "Mana and Artifice",
+      "suite_ids": [
+        "mna"
+      ],
+      "curseforge": 406360,
+      "package_prefixes": [
+        "com.mna.",
+        "com.ma."
+      ]
+    },
+    "minecolonies": {
+      "name": "MineColonies",
+      "suite_ids": [
+        "minecolonies"
+      ],
+      "curseforge": 245506,
+      "package_prefixes": [
+        "com.minecolonies."
+      ]
+    },
+    "beyonddimensions": {
+      "name": "Beyond Dimensions",
+      "suite_ids": [
+        "beyonddimensions",
+        "beyond_dimensions"
+      ],
+      "package_prefixes": [
+        "com.wintercogs.beyonddimensions."
+      ],
+      "overrides": {
+        "1.21.1": "NA",
+        "1.20": "NA",
+        "1.12.2": "NA"
+      },
+      "url": "https://www.curseforge.com/minecraft/mc-mods/beyond-dimensions"
+    },
+    "enchantinginfuser": {
+      "name": "Enchanting Infuser",
+      "suite_ids": [
+        "enchantinginfuser",
+        "enchanting_infuser"
+      ],
+      "modrinth": "enchanting-infuser",
+      "curseforge": 551520,
+      "package_prefixes": [
+        "fuzs.enchantinginfuser.",
+        "com.fuzs.enchantinginfuser."
+      ],
+      "overrides": {
+        "1.21.11": "N"
+      }
+    },
+    "emotecraft": {
+      "name": "Emotecraft",
+      "suite_ids": [
+        "emotecraft"
+      ],
+      "modrinth": "emotecraft",
+      "curseforge": 397809,
+      "package_prefixes": [
+        "io.github.kosmx.emotes."
+      ]
+    },
+    "pmmo": {
+      "name": "Project MMO",
+      "suite_ids": [
+        "pmmo"
+      ],
+      "curseforge": 353935,
+      "package_prefixes": [
+        "harmonised.pmmo."
+      ]
+    },
+    "tempad": {
+      "name": "Tempad",
+      "suite_ids": [
+        "tempad"
+      ],
+      "modrinth": "tempad",
+      "curseforge": 442494,
+      "package_prefixes": [
+        "earth.terrarium.tempad."
+      ]
+    },
+    "logisticspipes": {
+      "name": "Logistics Pipes",
+      "suite_ids": [
+        "logisticspipes"
+      ],
+      "package_prefixes": [
+        "logisticspipes."
+      ]
+    },
+    "prettypipes": {
+      "name": "Pretty Pipes",
+      "suite_ids": [
+        "prettypipes"
+      ],
+      "curseforge": 376737,
+      "package_prefixes": [
+        "de.ellpeck.prettypipes."
+      ]
+    },
+    "keywizard": {
+      "name": "Keyboard Wizard / CE",
+      "suite_ids": [
+        "keywizard",
+        "keyboard_wizard"
+      ],
+      "package_prefixes": [
+        "committee.nova.mkw.",
+        "com.github.mrnerdy42.keywizard.",
+        "mrnerdy42.keywizard."
+      ]
+    },
+    "psi": {
+      "name": "Psi",
+      "modrinth": "psi",
+      "curseforge": 241665,
+      "package_prefixes": [
+        "vazkii.psi."
+      ],
+      "overrides": {
+        "1.12.2": "Y"
+      }
+    },
+    "touhoulittlemaid": {
+      "name": "Touhou Little Maid",
+      "suite_ids": [
+        "touhoulittlemaid",
+        "touhou_little_maid"
+      ],
+      "modrinth": "touhou-little-maid",
+      "curseforge": 355044,
+      "package_prefixes": [
+        "com.github.tartaricacid.touhoulittlemaid."
+      ]
+    },
+    "enderio": {
+      "name": "Ender IO",
+      "package_prefixes": [
+        "crazypants.enderio.",
+        "com.enderio."
+      ],
+      "modrinth": "enderio"
+    },
+    "jecalculation": {
+      "name": "Just Enough Calculation",
+      "package_prefixes": [
+        "me.towdium.jecalculation.",
+        "pers.towdium.just_enough_calculation."
+      ],
+      "url": "https://www.curseforge.com/minecraft/mc-mods/just-enough-calculation"
+    },
+    "magichem": {
+      "name": "MagiChem",
+      "package_prefixes": [
+        "com.aranaira.magichem."
+      ]
+    },
+    "forge_config_screens": {
+      "name": "Forge Config Screens",
+      "package_prefixes": [
+        "fuzs.forgeconfigscreens.",
+        "fuzs.configmenusforge.",
+        "com.illusivesoulworks.configured."
+      ],
+      "modrinth": "forge-config-screens"
+    },
+    "mine_and_slash": {
+      "name": "Mine and Slash",
+      "package_prefixes": [
+        "com.robertx22.age_of_exile.",
+        "com.robertx22.mine_and_slash."
+      ]
+    },
+    "ae2wtlib": {
+      "name": "Applied Energistics 2 Wireless Terminals",
+      "modrinth": "applied-energistics-2-wireless-terminals",
+      "package_prefixes": [
+        "de.mari_023.fabric.ae2wtlib.",
+        "tfar.ae2wt."
+      ]
+    },
+    "create_more_package_couriers": {
+      "name": "Create More: Package Couriers / Factory Logistics",
+      "suite_ids": [
+        "create_more_package_couriers"
+      ],
+      "modrinth": "create-more-package-couriers",
+      "package_prefixes": [
+        "com.kreidev.cmpackagecouriers.",
+        "ru.zznty.create_factory_abstractions."
+      ]
+    },
+    "lightmans_currency": {
+      "name": "Lightman's Currency",
+      "suite_ids": [
+        "lightmans_currency"
+      ],
+      "modrinth": "lightmans-currency",
+      "package_prefixes": [
+        "io.github.lightman314.lightmanscurrency."
+      ]
+    },
+    "morecobblemontweaks": {
+      "name": "MoreCobblemonTweaks",
+      "modrinth": "more-cobblemon-tweaks",
+      "package_prefixes": [
+        "me.justahuman.more_cobblemon_tweaks."
+      ]
+    },
+    "visual_keymap": {
+      "name": "Visual Keymap",
+      "modrinth": "visual-keymap",
+      "package_prefixes": [
+        "com.visualkeymap.",
+        "net.visualkeymap."
+      ]
+    },
+    "keymap": {
+      "name": "Keymap",
+      "modrinth": "keymap",
+      "package_prefixes": [
+        "io.github.einr.keymap.",
+        "com.einr.keymap."
+      ]
+    },
+    "item_alchemy": {
+      "name": "Item Alchemy",
+      "modrinth": "item-alchemy",
+      "package_prefixes": [
+        "net.pitan76.itemalchemy."
+      ]
+    },
+    "equivox": {
+      "name": "Equivox",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/equivox",
+      "package_prefixes": [
+        "com.yaskulsky.equivox.",
+        "dev.yaskulsky.equivox."
+      ]
+    },
+    "actually_additions": {
+      "name": "Actually Additions",
+      "modrinth": "actually-additions",
+      "package_prefixes": [
+        "de.ellpeck.actuallyadditions."
+      ]
+    },
+    "super_factory_manager": {
+      "name": "Super Factory Manager",
+      "modrinth": "super-factory-manager",
+      "package_prefixes": [
+        "ca.teamdman.sfm."
+      ]
+    },
+    "astral_sorcery": {
+      "name": "Astral Sorcery",
+      "url": "https://www.curseforge.com/minecraft/mc-mods/astral-sorcery",
+      "package_prefixes": [
+        "hellfirepvp.astralsorcery."
+      ]
+    },
+    "decocraft": {
+      "name": "Decocraft",
+      "modrinth": "decocraft",
+      "package_prefixes": [
+        "com.razz.decocraft."
+      ],
+      "overrides": {
+        "1.21.11": "N",
+        "26.1.2": "N",
+        "26.2": "?",
+        "26.3": "N"
+      },
+      "suite_ids": [
+        "decocraft"
+      ]
+    },
+    "cobblefurnies": {
+      "name": "CobbleFurnies",
+      "modrinth": "cobblefurnies",
+      "package_prefixes": [
+        "com.lunazstudios.cobblefurnies."
+      ],
+      "overrides": {
+        "26.3": "N"
+      },
+      "suite_ids": [
+        "cobblefurnies"
+      ]
+    },
+    "immersive_enchanting": {
+      "name": "Immersive Enchanting",
+      "modrinth": "immersive-enchanting",
+      "package_prefixes": [
+        "me.alfie.immersiveenchanting."
+      ],
+      "overrides": {
+        "26.1.2": "N"
+      },
+      "suite_ids": [
+        "immersive_enchanting"
+      ]
+    },
+    "noobs_container_searcher": {
+      "name": "Noob's Container Searcher",
+      "modrinth": "noobs-container-searcher",
+      "package_prefixes": [
+        "com.noobfly.containersearcher."
+      ],
+      "overrides": {
+        "1.21.11": "N"
+      },
+      "suite_ids": [
+        "container_searcher"
+      ]
+    },
+    "too_many_shortcuts": {
+      "name": "Too Many Shortcuts",
+      "modrinth": "too-many-shortcuts",
+      "package_prefixes": [
+        "com.baisylia.toomanyshortcuts.",
+        "io.github.toomanyshortcuts."
+      ],
+      "overrides": {
+        "1.21.11": "N"
+      },
+      "suite_ids": [
+        "too_many_shortcuts"
+      ]
+    },
+    "lucid_advancements": {
+      "name": "Lucid Advancements",
+      "modrinth": "lucid-advancements",
+      "package_prefixes": [
+        "com.lucid.advancements.",
+        "dev.lucid."
+      ],
+      "overrides": {
+        "1.21.11": "?"
+      },
+      "suite_ids": [
+        "lucid_advancements"
+      ]
+    }
+  }
+}

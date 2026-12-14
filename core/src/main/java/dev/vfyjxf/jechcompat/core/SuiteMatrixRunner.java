@@ -38,6 +38,7 @@ public final class SuiteMatrixRunner {
             "Incompatible mods found!",
             "ModResolutionException",
             "net.fabricmc.loader.impl.FormattedException",
+            "Mixin apply for mod",
             "Uncaught exception in thread \"main\""
     );
 
@@ -328,7 +329,6 @@ public final class SuiteMatrixRunner {
         report.suiteId = spec.id;
         report.mcVersion = spec.mcVersion;
         report.loader = spec.loader;
-        report.jechBaseline = spec.jechBaseline;
         report.headless = headless;
         report.status = CompatReport.CompatStatus.ERROR.name();
         report.startedAtMs = startMs;
@@ -358,6 +358,9 @@ public final class SuiteMatrixRunner {
         cmd.add("-Djech.compat.out=" + outDir);
         cmd.add("-Djech.compat.headless=" + headless);
         cmd.add("-Djava.awt.headless=" + headless);
+        if (headless) {
+            cmd.add("-Dapple.awt.UIElement=true");
+        }
 
         if (spec.classpath != null && !spec.classpath.isEmpty()) {
             cmd.add("-cp");

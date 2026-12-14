@@ -1,0 +1,140 @@
+id: owo
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies owo-lib 1.21.1 ConfigScreen pinyin search via Accessories with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  files:
+    "options.txt": |
+      lang:zh_cn
+      guiScale:2
+      advancedItemTooltips:true
+      pauseOnLostFocus:false
+      tutorialStep:none
+      onboardAccessibility:false
+      skipMultiplayerWarning:true
+      renderDistance:4
+      simulationDistance:5
+      soundCategory_master:0.0
+      maxFps:60
+      resourcePacks:["vanilla","mod_resources","file/jech_zh_cn"]
+    "resourcepacks/jech_zh_cn/pack.mcmeta": |
+      {"pack":{"pack_format":34,"description":"JECh Compat ZH_CN"}}
+    "resourcepacks/jech_zh_cn/assets/accessories/lang/zh_cn.json": |
+      {
+        "text.config.accessories.option.useExperimentalCaching": "使用实验性缓存",
+        "text.config.accessories.option.clientOptions.forceNullRenderReplacement": "强制空渲染替换",
+        "text.config.accessories.category.clientOptions": "客户端选项"
+      }
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: owo-lib
+      slug: owo-lib
+      version: "wbdHEItB"
+      version_strategy: latest_any
+      resolve_dependencies: true
+    - source: modrinth
+      name: accessories
+      slug: accessories
+      version: "dy9BbDEy"
+      version_strategy: latest_any
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: owo_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.474 }
+      - action: await_screen
+        class_contains: "ModListScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "Accessories"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.080, y_percent: 0.095 }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.090, y_percent: 0.912 }
+      - action: await_screen
+        class_contains: "ExtendedConfigScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.200, y_percent: 0.968 }
+      - action: wait_ticks
+        ticks: 4
+      - action: probe_window_start
+        window_id: "owo_pinyin"
+      - action: type_into
+        locator: { type: coord, x_percent: 0.200, y_percent: 0.968 }
+        text: "shiyanxinghuancun"
+      - action: wait_ticks
+        ticks: 4
+      - action: press_key
+        key: enter
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "owo_pinyin_hit"
+        extractor:
+          type: rendered_texts
+          region: [0.45, 0.93, 0.65, 1.00]
+          exclude_editbox: true
+        min_count: 1
+        expect_contains: ["1 of 1"]
+        expect_not_contains: ["No matches"]
+      - action: assert_jech_triggered
+        window_id: "owo_pinyin"
+        caller_prefix: "io.wispforest.owo."
+        min_calls: 1
+      - action: screenshot
+        save_as: "owo_pinyin_pass"
+      - action: type_into
+        locator: { type: coord, x_percent: 0.200, y_percent: 0.968 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 4
+      - action: press_key
+        key: enter
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "owo_neg_empty"
+        extractor:
+          type: rendered_texts
+          region: [0.45, 0.93, 0.65, 1.00]
+          exclude_editbox: true
+        min_count: 1
+        expect_contains: ["No matches"]
+        expect_not_contains: ["1 of 1"]
+      - action: screenshot
+        save_as: "owo_neg_pass"
+      - action: close_screen

@@ -11,7 +11,7 @@ base {
     archivesName = "jech-compat-runtime-${minecraft_version}-neoforge"
 }
 
-def compatSuiteProp = providers.gradleProperty('compatSuite').orElse('suites/mods/vanilla_creative.yaml')
+def compatSuiteProp = providers.gradleProperty('compatSuite').orElse('suites/1.21.1/neoforge/vanilla_creative.yaml')
 def compatSuiteIdProp = providers.gradleProperty('compatSuiteId').orElse(
         compatSuiteProp.map { p ->
             def name = new File(p).name
@@ -33,7 +33,7 @@ neoForge {
         compatClient {
             client()
             def suiteId = compatSuiteIdProp.get()
-            def runDir = rootProject.file("runs/${suiteId}")
+            def runDir = rootProject.file("runs/1.21.1/neoforge/${suiteId}")
             gameDirectory = runDir
             systemProperty 'jech.compat.suite', new File(runDir, 'jech-compat-suite.json').absolutePath
             systemProperty 'jech.compat.out', new File(runDir, 'compat-out').absolutePath

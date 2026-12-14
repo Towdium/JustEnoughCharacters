@@ -1,0 +1,50 @@
+name: JECh Mod Compatibility Matrix
+
+on:
+  workflow_dispatch:
+    inputs:
+      mc_version:
+        description: "Target Minecraft version"
+        required: true
+        type: choice
+        options:
+          - "1.21.1"
+          - "1.21.10"
+          - "1.21.11"
+          - "26.1.2"
+          - "26.2"
+          - "26.3"
+        default: "1.21.1"
+      loader:
+        description: "Target mod loader"
+        required: true
+        type: choice
+        options:
+          - neoforge
+          - fabric
+        default: "neoforge"
+      suites:
+        description: "Comma-separated suite paths, 'smoke', or 'all'"
+        required: false
+        default: "smoke"
+      jech_ref:
+        description: "JECh source branch to build (e.g. 1.21.1 or 1.21.9+)"
+        required: false
+        default: "1.21.1"
+      jech_jar_url:
+        description: "Optional direct URL to a prebuilt JECh JAR"
+        required: false
+        default: ""
+
+jobs:
+  run:
+    uses: ./.github/workflows/compat-reusable.yml
+    with:
+      mc_version: ${{ inputs.mc_version }}
+      loader: ${{ inputs.loader }}
+      suites: ${{ inputs.suites }}
+      jech_ref: ${{ inputs.jech_ref }}
+      jech_jar_url: ${{ inputs.jech_jar_url }}
+      harness_ref: ${{ github.ref_name }}
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}

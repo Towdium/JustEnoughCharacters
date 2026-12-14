@@ -1,0 +1,109 @@
+id: cobblemon
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies Cobblemon 1.21.1 Config Search and Pokédex Search pinyin matching with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 300
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: cobblemon
+      slug: cobblemon
+      version: "xsVHrAsY" # Cobblemon-neoforge-1.8.4+1.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "cobblemon:pokedex_red"
+        count: 1
+  settle_ticks: 20
+
+scenarios:
+  - name: cobblemon_config_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # PauseScreen -> Mods -> search Cobblemon -> Config
+      - action: press_key
+        key: escape
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.474 }
+      - action: await_screen
+        class_contains: "ModListScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "Cobblemon"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.080, y_percent: 0.095 }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.090, y_percent: 0.912 }
+      - action: await_screen
+        class_contains: "Cobblemon"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cobblemon_config_open.json"
+      - action: screenshot
+        save_as: "cobblemon_config_open"
+
+      # Top search box ("搜索配置") is at (0.500, 0.056); editbox:first had matched the first numeric field below!
+      # Pinyin search ("jingyan" -> "经验倍率") -> covers com.cobblemon.mod.common.client.gui.config.variable.CobblemonConfigVariable:filter
+      - action: probe_window_start
+        window_id: cobble_cfg_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.056 }
+        text: "jingyan"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cobblemon_config_search.json"
+      - action: assert_jech_triggered
+        label: "cobblemon_config_jech_hook"
+        window_id: cobble_cfg_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.cobblemon."
+        min_calls: 1
+      - action: assert_results
+        label: "cobblemon_config_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.25, 0.10, 0.70, 0.90], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["经验倍率"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.056 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "cobblemon_config_negative_control"
+        extractor: { type: rendered_texts, region: [0.25, 0.10, 0.70, 0.90], exclude_editbox: true }
+        expect_not_contains: ["经验倍率"]
+
+      - action: close_screen

@@ -1,0 +1,127 @@
+id: malilib
+mc_version: "1.21.11"
+loader: fabric
+description: "Verifies MaLiLib 1.21.11 Fabric WidgetListBase pinyin search via MiniHUD with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: malilib
+      slug: malilib
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: minihud
+      slug: minihud
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: modmenu
+      slug: modmenu
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 10
+
+scenarios:
+  - name: malilib_pinyin_search
+    timeout_ms: 60000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "模组" }
+      - action: await_screen
+        class_contains: "ModsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: type_into
+        locator:
+          type: editbox
+          strategy: first
+        text: "MiniHUD"
+      - action: wait_ticks
+        ticks: 6
+      - action: hover_widget
+        locator:
+          type: coord
+          x_percent: 0.025
+          y_percent: 0.180
+      - action: wait_ticks
+        ticks: 3
+      - action: click_widget
+        locator:
+          type: coord
+          x_percent: 0.025
+          y_percent: 0.180
+      - action: await_screen
+        class_contains: "GuiConfigs"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator:
+          type: coord
+          x_percent: 0.020
+          y_percent: 0.130
+      - action: wait_ticks
+        ticks: 4
+      - action: probe_window_start
+        window_id: "malilib_pinyin"
+      - action: type_into
+        locator:
+          type: coord
+          x_percent: 0.120
+          y_percent: 0.130
+        text: "neicunzhanyong"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_results
+        label: "malilib_pinyin_hit"
+        extractor:
+          type: rendered_texts
+          region: [0.0, 0.15, 0.30, 0.90]
+          exclude_editbox: true
+        min_count: 1
+        expect_contains: ["内存占用"]
+        expect_not_contains: ["全局渲染开关", "坐标显示", "方块坐标"]
+      - action: assert_jech_triggered
+        window_id: "malilib_pinyin"
+        caller_prefix: "fi.dy.masa.malilib."
+        min_calls: 1
+      - action: screenshot
+        save_as: "malilib_pinyin_pass"
+      - action: type_into
+        locator:
+          type: coord
+          x_percent: 0.120
+          y_percent: 0.130
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_results
+        label: "malilib_neg_empty"
+        extractor:
+          type: rendered_texts
+          region: [0.0, 0.15, 0.30, 0.90]
+          exclude_editbox: true
+        expect_not_contains: ["内存占用", "全局渲染开关", "坐标显示", "方块坐标"]
+      - action: screenshot
+        save_as: "malilib_neg_pass"
+      - action: close_screen

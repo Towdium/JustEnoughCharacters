@@ -1,49 +1,64 @@
 # JECh Compatibility Harness (`compat-harness` branch)
 
-独立维护的 Just Enough Characters (JECh 5.0.0+) 自动化无头（Headless）兼容性测试框架与回归套件，当前覆盖 Minecraft **1.21.1**：
+独立维护的 Just Enough Characters (JECh) 多版本自动化无头（Headless）兼容性测试框架与回归套件。
 
-- **NeoForge 1.21.1** (`suites/mods/*.yaml`): **109 / 109 PASS**（含全部业务模组与 4 大配置库；`anvilcraft.yaml` 标记为 `status: incompatible`）
-- **Fabric 1.21.1** (`suites/fabric/*.yaml`): **15 / 15 PASS**（覆盖 Fabric 专有模组、Intermediary 钩子与独立移植模组）
+## 仓库分支维护状态
 
-## 跨分支工具传递与组装架构
+| 分支 | 目标 MC 版本 | 状态 | 说明 |
+|---|---|---|---|
+| `1.21.1` / `multi-version` | MC 1.21.1 (NeoForge / Fabric) | **活跃主线** | JECh 5.0+ 主力维护分支 |
+| `1.21.9+` | MC 1.21.10 / 1.21.11 / 26.1.2 / 26.2 / 26.3 | **活跃主线** | 新版本多目标分支（含 26.x 去混淆 / Java 25） |
+| `1.12.2` | MC 1.12.2 | **活跃维护** | 经典版本活跃维护分支 |
+| `1.21.4` | MC 1.21.4 | 维护分支 | 按需维护 |
+| `1.20` | MC 1.20.x | 维护分支 | 1.20 系列分支 |
+| `1.19` / `fabric-1.19` | MC 1.19.x | 维护分支 | 1.19 Forge / Fabric 分支 |
+| `1.16` | MC 1.16.x | **废弃分支** | 已停止维护 |
 
-`compat-harness` 作为主仓库 `Towdium/JustEnoughCharacters` 内的**独立孤儿分支（orphan branch）**维护，与各 MC 版本源码分支解耦，共享同一仓库的 GitHub Actions、Secrets（`CF_API_KEY`）与 Issue 触发能力。
+## 多版本 Runtime 与 Suite 目录结构
 
-`.github/workflows/compat-reusable.yml` 支持 **3 种 JECh JAR 传递/组装方式**：
+按 `suites/<mc_version>/<loader>/` 隔离各 MC 版本套件（`suites/scenes/` 存放公共场景预设），并通过 `settings.gradle` 懒加载按需激活单个目标版本 runtime：
 
-1. **Artifact 传递模式（推荐，PR / CI 默认）**
-   - 代码分支（如 `1.21.1`）的 `build-jech` job 编译 `:neoforge:build` / `:fabric:build` 并上传 `jech-built-jars-*` Artifact；
-   - 通过 `uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness` 调用本分支工作流，传入 `jech_artifact_name`，自动检出 `compat-harness` + 下载 Artifact + 注入 `-PjechJar=...` 运行测试。
-2. **双 Checkout 现场编译模式（手动 `workflow_dispatch`）**
-   - 不传 `jech_artifact_name` 与 `jech_jar_url` 时，runner 自动双检出 `compat-harness`（到 `harness/`）与目标 `jech_ref`（到 `jech-src/`），现场构建目标 Loader 的 JAR 并装配进 harness。
-3. **直链 URL 模式（验证已发布 Release / 外部构建）**
-   - 传入 `jech_jar_url`，跳过源码编译直接下载 JAR 注入测试。
+- **MC 1.21.1** (`runtime-1.21.1-{neoforge,fabric}`, Java 21):
+  - `suites/1.21.1/neoforge/`: 109 PASS + 1 `incompatible` (`anvilcraft.yaml`)
+  - `suites/1.21.1/fabric/`: 15 PASS
+- **MC 1.21.10** (`runtime-1.21.10-{neoforge,fabric}`, Java 21, `ResourceLocation` / `level.GameRules`)
+- **MC 1.21.11** (`runtime-1.21.11-{neoforge,fabric}`, Java 21, `Identifier` / `gamerules.GameRules`)
+- **MC 26.1.2 / 26.2 / 26.3** (`runtime-26.*-{neoforge,fabric}`, Java 25, 去混淆 / Loom 1.17 / `GuiGraphicsExtractor` / `Gui#screen()`)
 
-## 接入主分支（Workflow + Issue 自动扫描）
+各版本源码共享架构：
+- `runtime-shared/1.21.9plus/{common,neoforge,fabric}`：1.21.9+ 跨版本共享核心引擎与探针（全部 JECh 探针使用 `@Pseudo @Mixin(targets = ...)`，编译期零 JECh JAR 依赖）。
+- `runtime-shared/gui-1.21.9` vs `runtime-shared/gui-26.2`：隔离 `GuiGraphics` 与 26.2+ `GuiGraphicsExtractor` 渲染捕获层。
+- `runtime-shared/{1.21.10,1.21.11,26.2}`：`McVersionCompat` 版本适配桥接层。
 
-GitHub 要求 Issue Form 模板与 `issues` / `pull_request` 触发入口位于默认分支 / 目标代码分支。`templates/main-branch/.github/` 已准备好可直接拷贝的薄封装文件：
+## 跨分支组装与工作流
 
-- `.github/ISSUE_TEMPLATE/mod-compat.yml` + `config.yml`：结构化收集模组名、Modrinth/CurseForge 链接、MC 版本、Loader 与复现步骤；
-- `.github/workflows/compat-check.yml`：PR 改动 `generate.yaml` 或源码时自动编译 JECh 并调用 `@compat-harness` 跑 smoke/指定套件；
-- `.github/workflows/issue-compat-triage.yml`：新开兼容 Issue 时自动调用 `issue-compat-scan.yml@compat-harness` 运行 `scripts/scan-compat-issue.py`，扫描 `generate.yaml` 与 `suites/`，自动打标签并回复诊断摘要。
+- `.github/workflows/compat-reusable.yml`：支持 `mc_version`（`1.21.1` / `1.21.10` / `1.21.11` / `26.1.2` / `26.2` / `26.3`）与 `loader`，自动切换 JDK 21 / JDK 25 并映射 `1.21.9+` 各子模块（`:neoforge-1.21.11`、`:fabric-1.21.11`、`:neoforge-26.2`、`:fabric-26.2` 等）。
+- `.github/workflows/mod-update-compat.yml`：按 `mc_version` 隔离每日模组更新巡检、PR 分支（`chore/compat-mod-updates-<mc_version>`）与回归汇总（仅输出到 Workflow Summary，不自动建 Issue）。
+- `templates/main-branch/.github/workflows/daily-mod-update-check.yml`：每日调度入口，默认覆盖 `1.21.1`、`1.21.11`、`26.2`、`26.3`。
 
-## 本地运行示例
+## 本地运行示例（fish / bash）
 
-```bash
-# 校验全部 YAML 规范
-./gradlew validateCompatSpecs
+```fish
+# 校验全部多版本 YAML 规范（跳过 runtime 加载，2 秒完成）
+./gradlew :core:test validateCompatSpecs -PskipRuntime=true
 
-# 运行单个 NeoForge 套件
+# 编译指定 MC 版本的 runtime
+./gradlew :runtime-1.21.11-neoforge:compileJava -PcompatMcVersion=1.21.11 -PcompatLoader=neoforge
+./gradlew :runtime-26.2-fabric:compileJava -PcompatMcVersion=26.2 -PcompatLoader=fabric
+
+# 运行指定版本的单个套件
 ./gradlew runCompatSuite \
+  -PcompatMcVersion=1.21.11 \
   -PcompatLoader=neoforge \
-  -PcompatSuite=suites/mods/jei.yaml \
-  -PjechJar=/path/to/jecharacters-1.21.1-neoforge-5.0.0.jar
+  -PcompatSuite=suites/1.21.11/neoforge/jei.yaml \
+  -PjechJar=/path/to/jecharacters-1.21.11-neoforge-4.6.9.jar
 
-# 并行运行全部 Fabric 套件
+# 并行运行指定版本的全部套件
 ./gradlew runCompatMatrix \
+  -PcompatMcVersion=26.2 \
   -PcompatLoader=fabric \
-  -PcompatSuites="$(ls suites/fabric/*.yaml | paste -sd, -)" \
+  -PcompatSuites=all \
   -PcompatMode=parallel \
-  -PcompatConcurrency=4 \
-  -PjechJar=/path/to/jecharacters-1.21.1-fabric-5.0.0.jar
+  -PcompatConcurrency=2 \
+  -PjechJar=/path/to/jecharacters-26.2-fabric-4.6.9.jar
 ```

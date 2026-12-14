@@ -1,0 +1,111 @@
+id: jade
+mc_version: "26.3"
+loader: neoforge
+description: "Verifies Jade 26.3 config screen OptionsList pinyin search with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: jade
+      slug: jade
+      version: "dVB8U7Td" # Jade-mc26.3-NeoForge-26.3.5.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  settle_ticks: 15
+
+scenarios:
+  - name: jade_config_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # Open PauseScreen -> Mods -> search Jade -> Config
+      - action: press_key
+        key: escape
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "模组" }
+      - action: await_screen
+        class_contains: "ModListScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "Jade"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.340, y_percent: 0.100 }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "配置" }
+      - action: await_screen
+        class_contains: "HomeConfigScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      # Click "模组设置" to enter ModConfigScreen with OptionsList search bar
+      - action: click_widget
+        locator: { type: widget_text, value: "模组设置" }
+      - action: await_screen
+        class_contains: "ConfigScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "jade_config_open.json"
+
+      # Pinyin search ("xianshi" -> "显示") -> covers snownee.jade.gui.config.OptionsList:updateSearch
+      # WailaConfigScreen search box ("搜索...") is a custom widget at top-left (0.060, 0.020)
+      - action: probe_window_start
+        window_id: jade_cfg_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.060, y_percent: 0.020 }
+        text: "xianshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "jade_config_search.json"
+      - action: assert_jech_triggered
+        label: "jade_config_jech_hook"
+        window_id: jade_cfg_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "snownee.jade.gui.config.OptionsList"
+        min_calls: 1
+      - action: assert_results
+        label: "jade_config_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.05, 0.15, 0.95, 0.85], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["显示"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.060, y_percent: 0.020 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "jade_config_negative_control"
+        extractor: { type: rendered_texts, region: [0.05, 0.15, 0.95, 0.85], exclude_editbox: true }
+        expect_not_contains: ["显示"]
+
+      - action: close_screen

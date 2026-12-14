@@ -10,7 +10,6 @@ public final class CompatReport {
     public String suiteId;
     public String mcVersion;
     public String loader;
-    public String jechBaseline;
     public boolean headless;
     public String status = CompatStatus.PASS.name();
     public long startedAtMs;

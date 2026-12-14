@@ -100,14 +100,19 @@ def index_suites(suites_dir: Path) -> list[dict[str, Any]]:
         return records
 
     for path in sorted(suites_dir.rglob("*.yaml")):
-        rel = path.relative_to(suites_dir).as_posix()
+        rel_path = path.relative_to(suites_dir)
+        if "scenes" in rel_path.parts:
+            continue
+        rel = rel_path.as_posix()
         content = path.read_text(encoding="utf-8", errors="replace")
         suite_id = path.stem
         m_id = re.search(r"^id:\s*(\S+)", content, re.MULTILINE)
         if m_id:
             suite_id = m_id.group(1).strip("'\"")
+        m_mc = re.search(r"^mc_version:\s*(\S+)", content, re.MULTILINE)
+        mc_version = m_mc.group(1).strip("'\"") if m_mc else "1.21.1"
         m_loader = re.search(r"^loader:\s*(\S+)", content, re.MULTILINE)
-        loader = m_loader.group(1).strip("'\"") if m_loader else ("fabric" if rel.startswith("fabric/") else "neoforge")
+        loader = m_loader.group(1).strip("'\"") if m_loader else ("fabric" if "/fabric/" in f"/{rel}" else "neoforge")
         m_status = re.search(r"^status:\s*(\S+)", content, re.MULTILINE)
         status = m_status.group(1).strip("'\"") if m_status else "active"
 
@@ -118,6 +123,7 @@ def index_suites(suites_dir: Path) -> list[dict[str, Any]]:
             {
                 "id": suite_id,
                 "path": f"suites/{rel}",
+                "mc_version": mc_version,
                 "loader": loader,
                 "status": status,
                 "slugs": [s.lower() for s in slugs],
@@ -210,7 +216,7 @@ def render_comment(result: dict[str, Any]) -> str:
         for s in result["matched_suites"]:
             lines.append(f"- `{s['path']}` (`loader={s['loader']}`, `status={s['status']}`, 命中: `{','.join(s['match_reasons'])}`)")
         lines.append("")
-        lines.append("可直接通过 `workflow_dispatch` 触发 `compat-reusable.yml` 对上述套件执行自动化回归复测。")
+        lines.append("可通过 `workflow_dispatch` 触发 `compat-reusable.yml` 对上述用例重新测试。")
     else:
         lines.append("#### 已有兼容性测试套件")
         lines.append("- 未在 `compat-harness` 的 `suites/` 中找到匹配套件（已标记 `needs-suite`）。")

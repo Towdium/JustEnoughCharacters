@@ -1,0 +1,128 @@
+id: ae2lt
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies AE2 Lightning Tech 1.21.1 FrequencyScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 220
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: ae2
+      project_id: 223794
+      file_id: 9676922
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: curseforge
+      name: ae2-lightning-tech
+      project_id: 1527395
+      file_id: 10133370 # ae2lt-2.1.5.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 1, 0]
+      block: "ae2lt:wireless_overloaded_controller"
+    - pos: [1, 1, 0]
+      block: "ae2:creative_energy_cell"
+  settle_ticks: 20
+
+scenarios:
+  - name: ae2lt_frequency_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 1, 0]
+        face: south
+        hand: main
+      - action: await_screen
+        class_contains: "FrequencyScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: click_widget
+        locator: { type: widget_text, value: "频率" }
+      - action: wait_ticks
+        ticks: 10
+
+      # Create first frequency: "钻石频道"
+      - action: click_widget
+        locator: { type: widget_text, value: "创建新频率" }
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "钻石频道"
+      - action: wait_ticks
+        ticks: 5
+      - action: click_widget
+        locator: { type: widget_text, value: "创建" }
+      - action: wait_ticks
+        ticks: 12
+
+      # Create second frequency: "金锭频道"
+      - action: click_widget
+        locator: { type: widget_text, value: "创建新频率" }
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "金锭频道"
+      - action: wait_ticks
+        ticks: 5
+      - action: click_widget
+        locator: { type: widget_text, value: "创建" }
+      - action: wait_ticks
+        ticks: 12
+
+      # Pinyin search ("zuanshipindao" -> "钻石频道", filters out "金锭频道")
+      - action: probe_window_start
+        window_id: ae2lt_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshipindao"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "ae2lt_jech_hook"
+        window_id: ae2lt_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.moakiee.ae2lt."
+        min_calls: 1
+      - action: assert_results
+        label: "ae2lt_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.36, 0.37, 0.63, 0.66], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["钻石频道"]
+        expect_not_contains: ["金锭频道"]
+      - action: screenshot
+        name: "ae2lt_pinyin"
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "ae2lt_negative_control"
+        extractor: { type: rendered_texts, region: [0.36, 0.37, 0.63, 0.66], exclude_editbox: true }
+        expect_not_contains: ["钻石频道", "金锭频道"]
+      - action: screenshot
+        name: "ae2lt_negative"
+
+      - action: close_screen

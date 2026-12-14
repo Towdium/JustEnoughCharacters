@@ -1,0 +1,88 @@
+id: alchemistry
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies Alchemistry 1.21.1 RecipeSelectorScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: alchemistry
+      project_id: 293425
+      file_id: 8234610 # alchemistry-1.21.1-2.4.5.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 0, 0]
+      block: "alchemistry:combiner"
+  settle_ticks: 20
+
+scenarios:
+  - name: alchemistry_recipe_selector_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        hand: main
+      - action: await_screen
+        class_contains: "Combiner"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 8
+      # Click RecipeSelectorButton (0.376, 0.419) to open RecipeSelectorScreen
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.376, y_percent: 0.419 }
+      - action: await_screen
+        class_contains: "RecipeSelector"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("yisuan" -> "乙酸") -> covers RecipeSelectorScreen:lambda$searchRecipeList$4
+      - action: probe_window_start
+        window_id: alch_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.514, y_percent: 0.333 }
+        text: "yisuan"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "alchemistry_search_yisuan.json"
+      - action: assert_jech_triggered
+        label: "alchemistry_jech_hook"
+        window_id: alch_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.smashingmods.alchemistry."
+        min_calls: 1
+      - action: assert_results
+        label: "alchemistry_pinyin_results"
+        extractor: { type: rendered_items, region: [0.45, 0.35, 0.58, 0.60] }
+        min_count: 1
+        expect_contains: ["乙酸"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.514, y_percent: 0.333 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "alchemistry_negative_control"
+        extractor: { type: rendered_items, region: [0.45, 0.35, 0.58, 0.60] }
+        max_count: 0
+
+      - action: close_screen
