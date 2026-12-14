@@ -2,10 +2,23 @@ name: Daily Mod Update Compat Check
 
 on:
   schedule:
-    # Daily at 02:00 UTC (10:00 Beijing Time)
-    - cron: "0 2 * * *"
+    # Daily at 02:17 UTC (10:17 Beijing Time; off-minute avoids GitHub Actions :00 cron drops)
+    - cron: "17 2 * * *"
   workflow_dispatch:
     inputs:
+      mc_version:
+        description: "Target MC version to check ('all' or a specific version)"
+        required: false
+        type: choice
+        options:
+          - "all"
+          - "1.21.1"
+          - "1.21.10"
+          - "1.21.11"
+          - "26.1.2"
+          - "26.2"
+          - "26.3"
+        default: "all"
       max_suites_per_loader:
         description: "Max updated suites per loader per run (0 = unlimited)"
         required: false
@@ -23,12 +36,74 @@ permissions:
   issues: write
 
 jobs:
-  daily-check:
+  daily-check-1-21-1:
+    if: ${{ github.event_name == 'schedule' || inputs.mc_version == '' || inputs.mc_version == 'all' || inputs.mc_version == '1.21.1' }}
     uses: Towdium/JustEnoughCharacters/.github/workflows/mod-update-compat.yml@compat-harness
     with:
+      mc_version: "1.21.1"
       jech_ref: "1.21.1"
       harness_ref: "compat-harness"
       max_suites_per_loader: ${{ inputs.max_suites_per_loader || '25' }}
-      auto_merge: ${{ inputs.auto_merge != false }}
+      auto_merge: ${{ github.event_name == 'schedule' || inputs.auto_merge != false }}
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  daily-check-1-21-11:
+    if: ${{ github.event_name == 'schedule' || inputs.mc_version == '' || inputs.mc_version == 'all' || inputs.mc_version == '1.21.11' }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/mod-update-compat.yml@compat-harness
+    with:
+      mc_version: "1.21.11"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+      max_suites_per_loader: ${{ inputs.max_suites_per_loader || '25' }}
+      auto_merge: ${{ github.event_name == 'schedule' || inputs.auto_merge != false }}
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  daily-check-26-1-2:
+    if: ${{ github.event_name == 'schedule' || inputs.mc_version == '' || inputs.mc_version == 'all' || inputs.mc_version == '26.1.2' }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/mod-update-compat.yml@compat-harness
+    with:
+      mc_version: "26.1.2"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+      max_suites_per_loader: ${{ inputs.max_suites_per_loader || '25' }}
+      auto_merge: ${{ github.event_name == 'schedule' || inputs.auto_merge != false }}
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  daily-check-26-2:
+    if: ${{ github.event_name == 'schedule' || inputs.mc_version == '' || inputs.mc_version == 'all' || inputs.mc_version == '26.2' }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/mod-update-compat.yml@compat-harness
+    with:
+      mc_version: "26.2"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+      max_suites_per_loader: ${{ inputs.max_suites_per_loader || '25' }}
+      auto_merge: ${{ github.event_name == 'schedule' || inputs.auto_merge != false }}
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  daily-check-26-3:
+    if: ${{ github.event_name == 'schedule' || inputs.mc_version == '' || inputs.mc_version == 'all' || inputs.mc_version == '26.3' }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/mod-update-compat.yml@compat-harness
+    with:
+      mc_version: "26.3"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+      max_suites_per_loader: ${{ inputs.max_suites_per_loader || '25' }}
+      auto_merge: ${{ github.event_name == 'schedule' || inputs.auto_merge != false }}
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  daily-check-1-21-10:
+    if: ${{ inputs.mc_version == '1.21.10' }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/mod-update-compat.yml@compat-harness
+    with:
+      mc_version: "1.21.10"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+      max_suites_per_loader: ${{ inputs.max_suites_per_loader || '25' }}
+      auto_merge: ${{ github.event_name == 'schedule' || inputs.auto_merge != false }}
     secrets:
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
