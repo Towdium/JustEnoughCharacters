@@ -64,6 +64,7 @@ jobs:
     if: ${{ inputs.loader == '' || inputs.loader == 'neoforge' || inputs.loader == 'both' }}
     uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
     with:
+      mc_version: "1.21.1"
       loader: "neoforge"
       suites: ${{ inputs.suites || 'smoke' }}
       concurrency: "2"
@@ -77,6 +78,7 @@ jobs:
     if: ${{ inputs.loader == '' || inputs.loader == 'fabric' || inputs.loader == 'both' }}
     uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
     with:
+      mc_version: "1.21.1"
       loader: "fabric"
       suites: ${{ inputs.suites || 'smoke' }}
       concurrency: "2"
