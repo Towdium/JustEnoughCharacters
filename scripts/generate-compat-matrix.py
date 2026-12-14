@@ -300,10 +300,10 @@ def main():
     parser.add_argument("--branch-21", default=None, help="Path to 1.21.1 generate.yaml")
     parser.add_argument("--branch-20", nargs="*", default=None, help="Paths to 1.20 generate.yaml files")
     parser.add_argument("--branch-12", default=None, help="Path to 1.12.0 JechConfig.java")
-    parser.add_argument("--output", default="templates/main-branch/COMPATIBILITY.md", help="Output Markdown path")
+    parser.add_argument("--output", default=None, help="Output Markdown path (defaults to <harness-dir>/templates/main-branch/COMPATIBILITY.md)")
     parser.add_argument("--json-output", default=None, help="Optional JSON snapshot output path")
     parser.add_argument("--update-readme", default=None, help="Optional README.md to update summary block")
-    parser.add_argument("--cache", default=".compat-watch/mod-availability-cache.json", help="API cache JSON path")
+    parser.add_argument("--cache", default=None, help="API cache JSON path (defaults to <harness-dir>/.compat-watch/mod-availability-cache.json)")
     parser.add_argument("--query-apis", action="store_true", help="Query Modrinth/CurseForge APIs for MC version availability")
     parser.add_argument("--cache-ttl-hours", type=int, default=24, help="API cache TTL in hours")
     args = parser.parse_args()
@@ -484,7 +484,7 @@ def main():
             m_entry["curseforge"] = s["curseforge"]
 
     # 3. Load / refresh platform MC version availability cache
-    cache_path = args.cache if os.path.isabs(args.cache) else os.path.join(harness_dir, args.cache)
+    cache_path = os.path.abspath(args.cache) if args.cache else os.path.join(harness_dir, ".compat-watch/mod-availability-cache.json")
     cache = {}
     if os.path.exists(cache_path):
         try:
@@ -671,14 +671,14 @@ def main():
     lines.append("")
     md_content = "\n".join(lines)
 
-    out_path = args.output if os.path.isabs(args.output) else os.path.join(harness_dir, args.output)
+    out_path = os.path.abspath(args.output) if args.output else os.path.join(harness_dir, "templates/main-branch/COMPATIBILITY.md")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(md_content)
     print(f"[compat-matrix] Wrote {out_path} ({len(matrix_rows)} mods)")
 
     if args.json_output:
-        jout = args.json_output if os.path.isabs(args.json_output) else os.path.join(harness_dir, args.json_output)
+        jout = os.path.abspath(args.json_output)
         os.makedirs(os.path.dirname(jout), exist_ok=True)
         with open(jout, "w", encoding="utf-8") as f:
             json.dump(
@@ -695,7 +695,7 @@ def main():
         print(f"[compat-matrix] Wrote {jout}")
 
     if args.update_readme:
-        rpath = args.update_readme if os.path.isabs(args.update_readme) else os.path.join(harness_dir, args.update_readme)
+        rpath = os.path.abspath(args.update_readme)
         if os.path.exists(rpath):
             with open(rpath, encoding="utf-8") as f:
                 readme = f.read()

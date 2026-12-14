@@ -134,19 +134,13 @@ jobs:
             JAVA_VER="25"
           fi
           case "${MC}:${LOADER}" in
-            1.21.1:neoforge)  MOD="neoforge" ;;
-            1.21.1:fabric)    MOD="fabric" ;;
-            1.21.10:neoforge) MOD="neoforge" ;;
-            1.21.10:fabric)   MOD="fabric-legacy" ;;
-            1.21.11:neoforge) MOD="neoforge-1.21.11" ;;
-            1.21.11:fabric)   MOD="fabric-1.21.11" ;;
-            26.1.2:neoforge)  MOD="neoforge-unobfuscated" ;;
-            26.1.2:fabric)    MOD="fabric-unobfuscated" ;;
-            26.2:neoforge)    MOD="neoforge-26.2" ;;
-            26.2:fabric)      MOD="fabric-26.2" ;;
-            26.3:neoforge)    MOD="neoforge-26.3" ;;
-            26.3:fabric)      MOD="fabric-26.3" ;;
-            *)                MOD="$LOADER" ;;
+            1.21.1:neoforge)                MOD="neoforge" ;;
+            1.21.1:fabric)                  MOD="fabric" ;;
+            1.21.10:neoforge|1.21.11:neoforge) MOD="neoforge" ;;
+            1.21.10:fabric|1.21.11:fabric)  MOD="fabric-legacy" ;;
+            26.*:neoforge)                  MOD="neoforge-unobfuscated" ;;
+            26.*:fabric)                    MOD="fabric-unobfuscated" ;;
+            *)                              MOD="$LOADER" ;;
           esac
           echo "mc_version=$MC" >> "$GITHUB_OUTPUT"
           echo "loader=$LOADER" >> "$GITHUB_OUTPUT"
