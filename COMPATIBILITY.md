@@ -1,7 +1,7 @@
 # JustEnoughCharacters 模组兼容性列表
 
 > 本表根据各分支适配配置、自动化兼容测试结果以及 Modrinth / CurseForge 版本信息自动生成，点击模组名称可直达对应主页。
-> 更新时间：`2026-12-14 09:12 UTC` | 共收录 **216** 个模组（含原版搜索）
+> 更新时间：`2026-12-14 11:15 UTC` | 共收录 **218** 个模组（含原版搜索）
 
 ## 状态说明
 
@@ -17,11 +17,11 @@
 
 | MC 版本 | 分支 | 支持 (`Y`) | 已自动测试 | 暂不支持 (`N`) | 待确认 (`?`) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **26.3** | `1.21.9+` | 39 | 33 | 2 | 5 |
-| **26.2** | `1.21.9+` | 40 | 30 | 0 | 6 |
-| **26.1.2** | `1.21.9+` | 57 | 44 | 2 | 10 |
-| **1.21.11** | `1.21.9+` | 37 | 33 | 5 | 5 |
-| **1.21.1** | `1.21.1` | 124 | 118 | 0 | 7 |
+| **26.3** | `1.21.9+` | 41 | 43 | 6 | 0 |
+| **26.2** | `1.21.9+` | 43 | 41 | 3 | 1 |
+| **26.1.2** | `1.21.9+` | 60 | 60 | 6 | 4 |
+| **1.21.11** | `1.21.9+` | 40 | 42 | 6 | 2 |
+| **1.21.1** | `1.21.1` | 127 | 125 | 0 | 2 |
 | **1.20** | `1.20` | 123 | 0 | 0 | 13 |
 | **1.12.2** | `1.12.0` | 84 | 0 | 0 | 2 |
 
@@ -31,7 +31,7 @@
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | [Just Enough Items (JEI)](https://modrinth.com/mod/jei) | Y | Y | Y | Y | Y | Y | Y |
 | Minecraft (原版搜索) | Y | Y | Y | Y | Y | Y | Y |
-| [Actually Additions](https://modrinth.com/mod/actually-additions) | - | - | - | - | ? | Y | Y |
+| [Actually Additions](https://modrinth.com/mod/actually-additions) | - | - | - | - | Y | Y | Y |
 | [Advanced AE](https://modrinth.com/mod/advancedae) | - | - | Y | - | Y | Y | - |
 | Advanced Inventory Management | - | - | - | - | - | - | Y |
 | [Advanced XRay](https://modrinth.com/mod/advanced-xray) | - | - | - | - | Y | Y | Y |
@@ -50,7 +50,7 @@
 | [Apotheosis (Gem Case)](https://modrinth.com/mod/apotheosis) | - | - | Y | - | Y | NA | NA |
 | [Apothic Enchanting](https://modrinth.com/mod/apothic-enchanting) | - | - | Y | - | Y | - | - |
 | [Applied Energistics 2](https://modrinth.com/mod/ae2) | Y | Y | Y | - | Y | Y | Y |
-| [Applied Energistics 2 Wireless Terminals](https://modrinth.com/mod/applied-energistics-2-wireless-terminals) | ? | ? | ? | - | ? | Y | - |
+| [Applied Energistics 2 Wireless Terminals](https://modrinth.com/mod/applied-energistics-2-wireless-terminals) | N | N | N | - | Y | Y | - |
 | [Applied Pneumatics](https://modrinth.com/mod/applied-pneumatics) | - | - | - | - | Y | Y | - |
 | Arcane Archives | - | - | - | - | - | - | Y |
 | Armourer's Workshop | - | - | - | - | - | - | Y |
@@ -62,7 +62,8 @@
 | [Better ModList](https://modrinth.com/mod/better-modlist) | Y | Y | Y | Y | Y | Y | - |
 | [Better P2P](https://www.curseforge.com/projects/538092) | - | - | - | - | Y | - | - |
 | [Better Questing](https://www.curseforge.com/minecraft/mc-mods/better-questing) | - | - | - | - | - | Y | Y |
-| [Better Statistics Screen](https://modrinth.com/mod/better-stats) | ? | ? | ? | ? | Y | ? | - |
+| [Better Statistics Screen](https://modrinth.com/mod/better-stats) | Y | Y | Y | Y | Y | ? | - |
+| [Better Statistics Screen / TCDCommons](https://modrinth.com/mod/better-stats) | N | N | N | N | - | - | - |
 | [Beyond Dimensions](https://www.curseforge.com/minecraft/mc-mods/beyond-dimensions) | - | - | - | - | NA | NA | NA |
 | Binnie Core | - | - | - | - | - | - | Y |
 | Blue Skies | - | - | - | - | - | Y | - |
@@ -102,7 +103,7 @@
 | [Emotecraft](https://modrinth.com/mod/emotecraft) | Y | Y | Y | Y | Y | Y | - |
 | [Enchanting Infuser](https://modrinth.com/mod/enchanting-infuser) | Y | Y | Y | N | Y | Y | - |
 | Enchantment Library at Home | - | - | - | - | - | Y | - |
-| [Ender IO](https://modrinth.com/mod/enderio) | - | - | ? | - | ? | ? | Y |
+| [Ender IO](https://modrinth.com/mod/enderio) | - | - | ? | - | NA | ? | Y |
 | [Equivox](https://www.curseforge.com/minecraft/mc-mods/equivox) | - | - | - | - | - | - | - |
 | Exotic Birds | - | - | - | - | - | Y | Y |
 | [Explorer's Compass](https://modrinth.com/mod/explorers-compass) | Y | Y | Y | Y | Y | Y | - |
@@ -134,20 +135,21 @@
 | [Integrated Dynamics](https://modrinth.com/mod/integrated-dynamics) | Y | Y | Y | Y | Y | Y | - |
 | [Integrated Terminals](https://modrinth.com/mod/integrated-terminals) | Y | Y | Y | N | Y | Y | - |
 | [Iris & Oculus Search](https://modrinth.com/mod/iris-search) | - | - | - | - | Y | - | - |
-| [Iskandert's Utilities](https://modrinth.com/mod/iska-utils) | - | - | Y | - | Y | - | - |
-| [Item Alchemy](https://modrinth.com/mod/item-alchemy) | Y | Y | Y | Y | Y | Y | - |
+| [Iskandert's Utilities](https://modrinth.com/mod/iska-utils) | - | - | ? | - | Y | - | - |
+| [Item Alchemy](https://modrinth.com/mod/item-alchemy) | N | Y | N | Y | Y | Y | - |
 | Item Filters | - | - | - | - | - | Y | Y |
 | [Jade](https://modrinth.com/mod/jade) | Y | Y | Y | Y | Y | Y | - |
 | [JourneyMap](https://modrinth.com/mod/journeymap) | Y | Y | Y | Y | Y | Y | Y |
 | [Just Enough Calculation](https://www.curseforge.com/minecraft/mc-mods/just-enough-calculation) | - | - | - | - | - | Y | Y |
 | Just Enough Highlights | - | - | - | - | - | - | Y |
-| [Keyboard Wizard / CE](https://modrinth.com/mod/keyboard-wizard-ce) | Y | Y | Y | Y | Y | Y | Y |
+| [Keyboard Wizard / CE](https://modrinth.com/mod/keyboard-wizard-ce) | Y | Y | Y | N | Y | Y | Y |
 | [Keymap](https://modrinth.com/mod/keymap) | - | - | - | - | - | - | - |
 | [LambDynamicLights](https://modrinth.com/mod/lambdynamiclights) | Y | Y | Y | Y | Y | Y | - |
 | Lazy AE2 | - | - | - | - | - | - | Y |
-| [Lightman's Currency](https://modrinth.com/mod/lightmans-currency) | - | - | ? | - | Y | Y | - |
+| [Lightman's Currency](https://modrinth.com/mod/lightmans-currency) | - | - | N | - | Y | Y | - |
 | [Lightman's Currency Tech](https://modrinth.com/mod/lc-tech) | - | - | - | - | Y | Y | - |
 | [Logistics Network](https://modrinth.com/mod/logisticsnetwork) | - | - | Y | - | Y | ? | - |
+| Logistics Networks | - | - | - | - | - | - | - |
 | Logistics Pipes | - | - | - | - | - | Y | Y |
 | [Lucid Advancements](https://modrinth.com/mod/lucid-advancements) | - | - | - | ? | Y | - | - |
 | Magic Storage Network | - | - | - | - | - | - | Y |
@@ -173,7 +175,7 @@
 | [Nature's Compass](https://modrinth.com/mod/natures-compass) | Y | Y | Y | Y | Y | Y | Y |
 | NEI item list | - | - | - | - | - | - | Y |
 | nonamecrackers2's mods config | - | - | - | - | - | Y | - |
-| [Noob's Container Searcher](https://modrinth.com/mod/noobs-container-searcher) | ? | ? | ? | N | Y | - | - |
+| [Noob's Container Searcher](https://modrinth.com/mod/noobs-container-searcher) | Y | Y | Y | Y | Y | - | - |
 | [Occultism](https://modrinth.com/mod/occultism) | Y | Y | Y | - | Y | Y | - |
 | [One Enough Lib](https://modrinth.com/mod/oelib) | - | - | Y | - | Y | Y | - |
 | [oωo (owo-lib)](https://modrinth.com/mod/owo-lib) | - | Y | Y | Y | Y | Y | - |
@@ -190,7 +192,7 @@
 | [Project MMO](https://www.curseforge.com/projects/353935) | - | - | - | - | Y | Y | - |
 | Project Red Integration | - | - | - | - | - | - | Y |
 | [ProjectE](https://modrinth.com/mod/projecte) | - | - | - | - | Y | - | - |
-| [Psi](https://modrinth.com/mod/psi) | - | - | - | - | ? | ? | Y |
+| [Psi](https://modrinth.com/mod/psi) | - | - | - | - | Y | ? | Y |
 | [Punchy!](https://www.curseforge.com/projects/1374153) | - | - | - | - | Y | - | - |
 | [Quark](https://www.curseforge.com/projects/243121) | - | - | - | - | Y | Y | Y |
 | [Questlog](https://modrinth.com/mod/questlog) | - | - | - | - | Y | Y | - |
@@ -203,7 +205,7 @@
 | [Replication](https://www.curseforge.com/projects/638351) | - | - | - | - | Y | Y | - |
 | Resourceful Bees | - | - | - | - | - | Y | - |
 | [Resourceful Config](https://modrinth.com/mod/resourceful-config) | Y | Y | Y | Y | Y | ? | - |
-| [RFTools Dimensions](https://modrinth.com/mod/rftools-dimensions) | ? | ? | ? | - | Y | Y | Y |
+| [RFTools Dimensions](https://modrinth.com/mod/rftools-dimensions) | Y | Y | Y | - | Y | Y | Y |
 | [RFTools Storage / Base](https://www.curseforge.com/projects/326041) | - | - | - | - | Y | Y | Y |
 | [Roughly Enough Items (REI)](https://modrinth.com/mod/rei) | Y | Y | Y | Y | Y | Y | - |
 | [Sable CleanUp](https://modrinth.com/mod/sable-cleanup) | - | - | - | - | Y | - | - |
@@ -211,13 +213,13 @@
 | [Simple Storage Network](https://modrinth.com/mod/simple-storage-network) | - | - | Y | - | Y | Y | Y |
 | Simple Structure Scanner | - | - | - | - | - | - | Y |
 | Sky Logistics | - | - | - | - | - | Y | - |
-| [Smart Crafting Table](https://modrinth.com/mod/smart-crafting-table) | ? | ? | ? | ? | Y | - | - |
+| [Smart Crafting Table](https://modrinth.com/mod/smart-crafting-table) | N | N | Y | Y | Y | - | - |
 | [Sophisticated Core / Backpacks / Storage](https://modrinth.com/mod/sophisticated-core) | Y | Y | Y | Y | Y | Y | - |
 | Spellcaster's Archives | - | - | - | - | - | - | Y |
 | Standard Expansion | - | - | - | - | - | - | Y |
 | [Step Crafter](https://modrinth.com/mod/step-crafter) | - | - | Y | - | Y | - | - |
 | [Storage Organizer](https://modrinth.com/mod/ae2-organizer) | - | - | Y | - | Y | ? | - |
-| [Super Factory Manager](https://modrinth.com/mod/super-factory-manager) | - | - | ? | - | ? | Y | - |
+| [Super Factory Manager](https://modrinth.com/mod/super-factory-manager) | - | - | ? | - | NA | Y | - |
 | Super Mob Tracker | - | - | - | - | - | - | Y |
 | Techguns-CE | - | - | - | - | - | - | Y |
 | [Tempad](https://modrinth.com/mod/tempad) | - | - | - | - | Y | Y | - |
@@ -237,7 +239,7 @@
 | [Voltaic](https://www.curseforge.com/projects/316867) | - | - | - | - | Y | Y | - |
 | VoxelMap | - | - | - | - | - | - | Y |
 | [Waystones](https://modrinth.com/mod/waystones) | Y | Y | Y | Y | Y | Y | - |
-| [Wildex Bestiary](https://modrinth.com/mod/wildex-bestiary) | - | - | ? | ? | Y | - | - |
+| [Wildex Bestiary](https://modrinth.com/mod/wildex-bestiary) | - | - | Y | Y | Y | - | - |
 | Wireless Crafting Terminal | - | - | - | - | - | - | Y |
 | World Book | - | - | - | - | - | - | Y |
 | [Wraith Waystones](https://modrinth.com/mod/fwaystones) | - | - | Y | Y | Y | Y | - |
