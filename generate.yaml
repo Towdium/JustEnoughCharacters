@@ -321,3 +321,5 @@
   "dev.dubhe.anvilcraft.client.gui.screen.TeslaTowerScreen:lambda$onSearchTextChange$5(Ljava/util/regex/Pattern;Lit/unimi/dsi/fastutil/Pair;)Z", # AnvilCraft Tesla Tower regex search
   "net.pitan76.itemalchemy.gui.screen.AlchemyTableScreenHandler:sortBySearch()V", # Item Alchemy (regex search, since 1.4.1)
 ]
+
+# Trigger 1.21.9+ compatibility check
