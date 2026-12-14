@@ -586,7 +586,11 @@ def main():
                     else:
                         st = STATUS_UNSUPPORTED
                 elif has_branch_target:
-                    if avail_vers is not None and not version_supported_by_mod(avail_vers, target_mcs):
+                    if avail_vers is not None:
+                        st = STATUS_SUPPORTED if version_supported_by_mod(avail_vers, target_mcs) else STATUS_NO_VERSION
+                    elif branch in ("1.21.9+", "1.21.1"):
+                        # Shared/modern branches inherit many legacy targets in generate.yaml;
+                        # do not claim 'Y' for a specific MC version without suite or API proof.
                         st = STATUS_NO_VERSION
                     else:
                         st = STATUS_SUPPORTED
