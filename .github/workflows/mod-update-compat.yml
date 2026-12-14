@@ -68,8 +68,11 @@ jobs:
           fi
           case "$MC_VER" in
             1.21.1)           NEO_MOD="neoforge";              FAB_MOD="fabric" ;;
-            1.21.10|1.21.11)  NEO_MOD="neoforge";              FAB_MOD="fabric-legacy" ;;
-            26.*)             NEO_MOD="neoforge-unobfuscated"; FAB_MOD="fabric-unobfuscated" ;;
+            1.21.10)          NEO_MOD="neoforge";              FAB_MOD="fabric-legacy" ;;
+            1.21.11)          NEO_MOD="neoforge-1.21.11";      FAB_MOD="fabric-1.21.11" ;;
+            26.1.2)           NEO_MOD="neoforge-unobfuscated"; FAB_MOD="fabric-unobfuscated" ;;
+            26.2)             NEO_MOD="neoforge-26.2";          FAB_MOD="fabric-26.2" ;;
+            26.3)             NEO_MOD="neoforge-26.3";          FAB_MOD="fabric-26.3" ;;
             *)                NEO_MOD="neoforge";              FAB_MOD="fabric" ;;
           esac
           echo "mc_version=$MC_VER" >> "$GITHUB_OUTPUT"
