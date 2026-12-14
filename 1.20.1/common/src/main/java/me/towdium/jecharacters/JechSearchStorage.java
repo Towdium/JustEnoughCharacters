@@ -1,6 +1,6 @@
 package me.towdium.jecharacters;
 
-import me.towdium.pinin.searchers.TreeSearcher;
+import dev.vfyjxf.phonin.search.TreeSearcher;
 import mezz.jei.api.search.ISearchStorage;
 import org.jetbrains.annotations.NotNull;
 

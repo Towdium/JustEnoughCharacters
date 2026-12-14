@@ -1,90 +1,78 @@
-architectury {
-    platformSetupLoomIde()
-    forge()
+plugins {
+    id 'net.neoforged.moddev.legacyforge'
 }
 
-loom {
-    silentMojangMappingsLicense()
+def jechRunDir = providers.gradleProperty('jechRunDir')
+def jechQuickPlayWorld = providers.gradleProperty('jechQuickPlayWorld')
 
-//    forge {
-//         Uncomment this if you have Mixin configurations
-//         mixinConfigs = [
-//                 "jecharacters.mixins.json"
-//         ]
-//
-//    }
+legacyForge {
+    version = "${project.mc_version}-${parent.forge_version}"
 
     runs {
         client {
-            runDir './run-client'
-            property 'forge.logging.console.level', 'info'
-            property 'fml.earlyprogresswindow', 'false'
-            programArgs '--username', 'Developer'
+            client()
+            gameDirectory = project.layout.projectDirectory.dir('run-client')
+            if (jechRunDir.isPresent()) {
+                gameDirectory = layout.dir(providers.provider { new File(jechRunDir.get()) })
+            }
+            programArgument '--username'
+            programArgument 'Developer'
+            systemProperty 'forge.logging.console.level', 'info'
+            if (jechQuickPlayWorld.isPresent()) {
+                programArgument '--quickPlaySingleplayer'
+                programArgument jechQuickPlayWorld.get()
+            }
         }
 
         server {
-            runDir './run-server'
-            property 'forge.logging.console.level', 'info'
-            property 'fml.earlyprogresswindow', 'false'
-            programArgs '--username', 'Developer'
+            server()
+            gameDirectory = project.layout.projectDirectory.dir('run-server')
         }
+    }
 
-        configureEach {
-            ideConfigGenerated(true)
+    mods {
+        jecharacters {
+            sourceSet sourceSets.main
         }
     }
 }
 
 configurations {
-    common
-    shadowCommon // Don't use shadow from the shadow plugin since it *excludes* files.
-    compileClasspath.extendsFrom common
-    runtimeClasspath.extendsFrom common
-    developmentForge.extendsFrom common
+    bundle
 }
 
 dependencies {
-    forge "net.minecraftforge:forge:${parent.mc_version}-${parent.forge_version}"
+    rootProject.ext.phoninDeps.each { dep ->
+        implementation(dep) { transitive = false }
+        additionalRuntimeClasspath(dep) { transitive = false }
+        bundle(dep) { transitive = false }
+    }
 
-    common(project(path: ":${parent.mc_version}:common", configuration: "namedElements")) { transitive = false }
-    shadowCommon(project(path: ":${parent.mc_version}:common", configuration: "transformProductionForge")) { transitive = false }
+    compileOnly 'com.google.auto.service:auto-service-annotations:1.1.1'
+    annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
 }
 
-processResources {
-    inputs.property "version", project.version
+tasks.named('compileJava', JavaCompile).configure {
+    source(project(":${parent.mc_version}:common").sourceSets.main.allSource)
+}
 
-    filesMatching("META-INF/mods.toml") {
-        expand "version": project.version
+tasks.named('processResources', ProcessResources).configure {
+    from(project(":${parent.mc_version}:common").sourceSets.main.resources)
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': project.version
     }
 }
 
-shadowJar {
-    exclude "fabric.mod.json"
-    exclude "architectury.common.json"
-
-    configurations = [project.configurations.shadowCommon]
-    archiveClassifier = "dev-shadow"
+tasks.named('sourcesJar', Jar).configure {
+    from(project(":${parent.mc_version}:common").sourceSets.main.allJava)
 }
 
-remapJar {
-    inputFile.set shadowJar.archiveFile
-    dependsOn shadowJar
-    archiveClassifier = null
-}
-
-jar {
-    archiveClassifier = "dev"
-}
-
-sourcesJar {
-    def commonSources = project(":${parent.mc_version}:common").sourcesJar
-    dependsOn commonSources
-    from commonSources.archiveFile.map { zipTree(it) }
-}
-
-components.java {
-    withVariantsFromConfiguration(project.configurations.shadowRuntimeElements) {
-        skip()
+tasks.named('jar', Jar).configure {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from({
+        configurations.bundle.collect { it.isDirectory() ? it : zipTree(it) }
+    }) {
+        exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
     }
 }
-

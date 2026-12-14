@@ -1,5 +1,6 @@
 package me.towdium.jecharacters.forge;
 
+import com.google.auto.service.AutoService;
 import me.towdium.jecharacters.JechConfig;
 import me.towdium.jecharacters.JechConfig.Spell;
 import me.towdium.jecharacters.utils.Match;
@@ -15,8 +16,11 @@ import net.minecraftforge.fml.loading.FMLPaths;
 
 import static net.minecraftforge.fml.config.ModConfig.Type.COMMON;
 
+// The SPI interface is spelled fully qualified below: this class already imports Forge's
+// own net.minecraftforge.fml.config.ModConfig.
+@AutoService(me.towdium.jecharacters.ModConfig.class)
 @Mod.EventBusSubscriber(modid = "jecharacters", bus = Mod.EventBusSubscriber.Bus.MOD)
-public class ModConfigImpl {
+public class ModConfigImpl implements me.towdium.jecharacters.ModConfig {
 
     private static final String PATH = "jecharacters.toml";
     private static final ForgeConfigSpec common;
@@ -68,7 +72,8 @@ public class ModConfigImpl {
         common = b.build();
     }
 
-    public static void register() {
+    @Override
+    public void register() {
         ModLoadingContext.get().registerConfig(COMMON, ModConfigImpl.common, FMLPaths.CONFIGDIR.get().resolve(PATH).toString());
         FMLJavaModLoadingContext.get().getModEventBus().register(ModConfigImpl.class);
     }
@@ -76,11 +81,12 @@ public class ModConfigImpl {
     @SubscribeEvent
     public static void onLoad(ModConfig.Loading event) {
         if (event.getConfig().getSpec() == ModConfigImpl.common) {
-            reload();
+            me.towdium.jecharacters.ModConfig.INSTANCE.reload();
         }
     }
 
-    public static void reload() {
+    @Override
+    public void reload() {
         JechConfig.enumKeyboard = enumKeyboard.get();
         JechConfig.enableFZh2z = enableFZh2z.get();
         JechConfig.enableFSh2s = enableFSh2s.get();
@@ -95,7 +101,8 @@ public class ModConfigImpl {
         Match.onConfigChange();
     }
 
-    public static void save() {
+    @Override
+    public void save() {
         enumKeyboard.set(JechConfig.enumKeyboard);
         enableFZh2z.set(JechConfig.enableFZh2z);
         enableFSh2s.set(JechConfig.enableFSh2s);

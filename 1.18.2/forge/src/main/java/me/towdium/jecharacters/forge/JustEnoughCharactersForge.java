@@ -5,7 +5,6 @@ import me.towdium.jecharacters.Constants;
 import me.towdium.jecharacters.JechConfig;
 import me.towdium.jecharacters.JustEnoughCharacters;
 import me.towdium.jecharacters.PlatformUtils;
-import me.towdium.jecharacters.utils.ForgeInfoReader;
 import me.towdium.jecharacters.utils.Profiler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.searchtree.SuffixArray;
@@ -22,7 +21,7 @@ public class JustEnoughCharactersForge {
 
     public JustEnoughCharactersForge() {
         JustEnoughCharacters.init();
-        Profiler.init(new ForgeInfoReader(), SuffixArray.class.getCanonicalName());
+        Profiler.init(SuffixArray.class.getCanonicalName());
     }
 
     @Mod.EventBusSubscriber
@@ -35,7 +34,7 @@ public class JustEnoughCharactersForge {
                     && !messageSent
                     && (JechConfig.enumKeyboard == JechConfig.Spell.QUANPIN)
                     && Minecraft.getInstance().options.languageCode.equals("zh_tw")) {
-                PlatformUtils.sendMessage("jecharacters.chat.taiwan");
+                PlatformUtils.INSTANCE.sendMessage("jecharacters.chat.taiwan");
                 messageSent = true;
             }
         }

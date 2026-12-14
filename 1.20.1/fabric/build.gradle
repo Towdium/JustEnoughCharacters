@@ -1,24 +1,10 @@
-architectury {
-    platformSetupLoomIde()
-    fabric()
+plugins {
+    id 'net.fabricmc.fabric-loom-remap'
 }
 
-// The compatibility harness's "gradle backend" properties: -PjechRunDir points
-// the client at a game directory outside this checkout and -PjechQuickPlayWorld
-// makes it join a world on launch. Both are optional: without them `runClient`
-// keeps loom's own module-relative run directory and joins nothing.
-def jechRunDir = providers.gradleProperty("jechRunDir")
-def jechQuickPlayWorld = providers.gradleProperty("jechQuickPlayWorld")
+def jechRunDir = providers.gradleProperty('jechRunDir')
+def jechQuickPlayWorld = providers.gradleProperty('jechQuickPlayWorld')
 
-// The runs container already holds architectury-loom's default "client" run;
-// this only adds the two optional arguments, so `./gradlew runClient` is
-// unchanged.
-//
-// runDir is handed to loom as a path *relative to this module*: loom joins the
-// setting onto the module directory with new File(projectDir, runDir), which
-// concatenates rather than replaces, so an absolute path would land inside the
-// checkout instead of where it points. relativePath() turns any target — an
-// absolute one included — into a path loom joins back to exactly that target.
 loom {
     runs {
         client {
@@ -26,71 +12,42 @@ loom {
                 runDir project.relativePath(new File(jechRunDir.get()))
             }
             if (jechQuickPlayWorld.isPresent()) {
-                programArg "--quickPlaySingleplayer"
+                programArg '--quickPlaySingleplayer'
                 programArg jechQuickPlayWorld.get()
             }
         }
     }
 }
 
-configurations {
-    common
-    shadowCommon // Don't use shadow from the shadow plugin since it *excludes* files.
-    compileClasspath.extendsFrom common
-    runtimeClasspath.extendsFrom common
-    developmentFabric.extendsFrom common
-}
-
 dependencies {
+    minecraft "com.mojang:minecraft:${parent.mc_version}"
+    mappings loom.officialMojangMappings()
+
     modImplementation "net.fabricmc:fabric-loader:${parent.fabric_loader_version}"
-    // modCompileOnly rather than modApi: this checkout's architectury-loom 1.1 cannot
-    // read any MC 1.20.1 fabric-api from 0.91.1 on (they are built by loom >= 1.5 and
-    // carry the `Fabric-Loom-Mixin-Remap-Type` manifest key), so the compile api is
-    // 0.91.0+1.20.1 and the api the dev run actually loads is the pinned 1.20.1 build
-    // the harness stages into the run's mods/ directory (>= 0.92.2+1.20.1, which jei
-    // 15.48.0.179 requires). See 1.20.1/gradle.properties for the full reason.
+    // Compile against 0.91.0+1.20.1; runtime may supply newer fabric-api (e.g. 0.92.12+1.20.1).
     modCompileOnly "net.fabricmc.fabric-api:fabric-api:${parent.fabric_api_version}"
 
-    common(project(path: ":${parent.mc_version}:common", configuration: "namedElements")) { transitive = false }
-    shadowCommon(project(path: ":${parent.mc_version}:common", configuration: "transformProductionFabric")) { transitive = false }
+    rootProject.ext.phoninDeps.each { dep ->
+        implementation(dep) { transitive = false }
+        include(dep) { transitive = false }
+    }
+
+    compileOnly 'com.google.auto.service:auto-service-annotations:1.1.1'
+    annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
 }
 
-processResources {
-    inputs.property "version", project(":").version
+tasks.named('compileJava', JavaCompile).configure {
+    source(project(":${parent.mc_version}:common").sourceSets.main.allSource)
+}
 
-    filesMatching("fabric.mod.json") {
-        expand "version": project(":").version
+tasks.named('processResources', ProcessResources).configure {
+    from(project(":${parent.mc_version}:common").sourceSets.main.resources)
+    inputs.property 'version', project(':').version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project(':').version
     }
 }
 
-shadowJar {
-    exclude "architectury.common.json"
-    exclude "mods.toml"
-
-    configurations = [project.configurations.shadowCommon]
-    archiveClassifier = "dev-shadow"
+tasks.named('sourcesJar', Jar).configure {
+    from(project(":${parent.mc_version}:common").sourceSets.main.allJava)
 }
-
-remapJar {
-    injectAccessWidener = true
-    inputFile.set shadowJar.archiveFile
-    dependsOn shadowJar
-    archiveClassifier = null
-}
-
-jar {
-    archiveClassifier = "dev"
-}
-
-sourcesJar {
-    def commonSources = project(":${parent.mc_version}:common").sourcesJar
-    dependsOn commonSources
-    from commonSources.archiveFile.map { zipTree(it) }
-}
-
-components.java {
-    withVariantsFromConfiguration(project.configurations.shadowRuntimeElements) {
-        skip()
-    }
-}
-

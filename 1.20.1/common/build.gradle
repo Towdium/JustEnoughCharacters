@@ -1,11 +1,8 @@
-architectury {
-    common(project(":").enabled_platforms.split(","))
-}
-
-loom {
+plugins {
+    id 'net.fabricmc.fabric-loom-remap'
 }
 
 dependencies {
-    modImplementation "net.fabricmc:fabric-loader:${parent.fabric_loader_version}"
+    minecraft "com.mojang:minecraft:${project.mc_version}"
+    mappings loom.officialMojangMappings()
 }
-

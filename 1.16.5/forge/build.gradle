@@ -1,86 +1,99 @@
-architectury {
-    platformSetupLoomIde()
-    forge()
+plugins {
+    id 'net.minecraftforge.gradle'
+    id 'net.minecraftforge.renamer'
+    id 'dev.vfyjxf.gradle.fg7-proxy'
 }
 
-loom {
-    silentMojangMappingsLicense()
+// Forge 1.16.5 is not supported by ModDevGradle Legacy (1.17+ only), so this module uses
+// ForgeGradle 7 + net.minecraftforge.renamer. Proxy forwarding for ForgeGradle 7's forked
+// Mavenizer JVM is handled automatically by the dev.vfyjxf.gradle.fg7-proxy plugin.
 
-    forge {
-        // Uncomment this if you have Mixin configurations
-        // mixinConfigs = [
-        //         "jecharacters.mixins.json"-
-        // ]
+def jechRunDir = providers.gradleProperty('jechRunDir')
+def jechQuickPlayWorld = providers.gradleProperty('jechQuickPlayWorld')
 
-    }
+minecraft {
+    mappings channel: 'official', version: project.mc_version
 
     runs {
-        client {
-            runDir './run-client'
-        }
-
-        server {
-            runDir './run-server'
-        }
-
-        configureEach {
-            ideConfigGenerated(true)
+        register('client') {
+            if (jechRunDir.isPresent()) {
+                workingDir = new File(jechRunDir.get())
+            } else {
+                workingDir = file('run-client')
+            }
+            args '--username', 'Developer'
+            systemProperty 'forge.logging.console.level', 'info'
+            if (jechQuickPlayWorld.isPresent()) {
+                args '--quickPlaySingleplayer', jechQuickPlayWorld.get()
+            }
         }
     }
+}
+
+repositories {
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    minecraft.mavenizer(it)
 }
 
 configurations {
-    common
-    shadowCommon // Don't use shadow from the shadow plugin since it *excludes* files.
-    compileClasspath.extendsFrom common
-    runtimeClasspath.extendsFrom common
-    developmentForge.extendsFrom common
+    bundle
 }
 
 dependencies {
-    forge "net.minecraftforge:forge:${parent.mc_version}-${parent.forge_version}"
+    implementation minecraft.dependency("net.minecraftforge:forge:${parent.mc_version}-${parent.forge_version}")
 
-    common(project(path: ":${parent.mc_version}:common", configuration: "namedElements")) { transitive = false }
-    shadowCommon(project(path: ":${parent.mc_version}:common", configuration: "transformProductionForge")) { transitive = false }
+    compileOnly 'curse.maven:jei-238222:4371666'
 
-    modImplementation "curse.maven:jei-238222:4371666"//jei-7.8.0.1009
+    rootProject.ext.phoninDeps.each { dep ->
+        implementation(dep) { transitive = false }
+        bundle(dep) { transitive = false }
+    }
+
+    compileOnly 'com.google.auto.service:auto-service-annotations:1.1.1'
+    annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
 }
 
-processResources {
-    inputs.property "version", project.version
+tasks.named('compileJava', JavaCompile).configure {
+    source(project(":${parent.mc_version}:common").sourceSets.main.allSource)
+}
 
-    filesMatching("META-INF/mods.toml") {
-        expand "version": project.version
+tasks.named('processResources', ProcessResources).configure {
+    from(project(":${parent.mc_version}:common").sourceSets.main.resources)
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': project.version
     }
 }
 
-shadowJar {
-    exclude "fabric.mod.json"
-    exclude "architectury.common.json"
-
-    configurations = [project.configurations.shadowCommon]
-    archiveClassifier = "dev-shadow"
+tasks.named('sourcesJar', Jar).configure {
+    from(project(":${parent.mc_version}:common").sourceSets.main.allJava)
 }
 
-remapJar {
-    inputFile.set shadowJar.archiveFile
-    dependsOn shadowJar
-    archiveClassifier = null
-}
-
-jar {
-    archiveClassifier = "dev"
-}
-
-sourcesJar {
-    def commonSources = project(":${parent.mc_version}:common").sourcesJar
-    dependsOn commonSources
-    from commonSources.archiveFile.map { zipTree(it) }
-}
-
-components.java {
-    withVariantsFromConfiguration(project.configurations.shadowRuntimeElements) {
-        skip()
+tasks.named('jar', Jar).configure {
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from({
+        configurations.bundle.collect { it.isDirectory() ? it : zipTree(it) }
+    }) {
+        exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
     }
 }
 
+renamer {
+    mappings.from minecraft.dependency.toSrgFile
+}
+
+def reobfJar = renamer.classes('reobfJar', tasks.named('jar', Jar)) {
+    map.from minecraft.dependency.toSrgFile
+}
+
+def reobfJarName = "${base.archivesName.get()}-${project.version}.jar"
+tasks.named('reobfJar').configure { t ->
+    t.archiveClassifier.set('')
+    t.output.set(layout.buildDirectory.file("libs/${reobfJarName}"))
+}
+
+tasks.named('assemble').configure {
+    dependsOn reobfJar
+}

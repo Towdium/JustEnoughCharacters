@@ -1,46 +1,79 @@
 pluginManagement {
     repositories {
-        // Architectury Loom
-        maven {
-            name = 'Architectury'
-            url = "https://maven.architectury.dev/"
-        }
-        // Fabric Loom
+        mavenCentral()
+        gradlePluginPortal()
         maven {
             name = 'Fabric'
             url = 'https://maven.fabricmc.net/'
         }
-        // ForgeGradle
+        maven {
+            name = 'NeoForged'
+            url = 'https://maven.neoforged.net/releases'
+        }
         maven {
             name = 'Forge'
-            url "https://files.minecraftforge.net/maven/"
+            url = 'https://maven.minecraftforge.net/'
         }
-        // QuiltLoom
-        maven {
-            name = 'Quilt'
-            url = 'https://maven.quiltmc.org/repository/release'
-        }
-        // MixinGradle, VanillaGradle
-        maven {
-            name = 'Sponge Snapshots'
-            url = 'https://repo.spongepowered.org/repository/maven-public/'
-        }
-        // Librarian (extension to ForgeGradle)
-        maven {
-            name = 'ParchmentMC'
-            url = 'https://maven.parchmentmc.org'
-        }
-        maven { url "https://maven.minecraftforge.net/" }
-        gradlePluginPortal()
     }
-    resolutionStrategy {
-        eachPlugin {
-            if (requested.id.toString() == 'org.spongepowered.mixin') {
-                useModule("org.spongepowered:mixingradle:${requested.version}")
+    plugins {
+        id 'net.fabricmc.fabric-loom-remap' version '1.20.2'
+        id 'net.neoforged.moddev.legacyforge' version '2.0.150'
+        id 'net.minecraftforge.gradle' version '7.0.42'
+        id 'net.minecraftforge.renamer' version '1.2.0'
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+// Propagate standard HTTP(S)/ALL_PROXY environment variables into JVM system properties
+// when not already supplied by ~/.gradle/gradle.properties or -D flags, so Gradle,
+// Fabric Loom, ModDevGradle, and ForgeGradle 7 (including forked tools) all honour them.
+def configureProxyFromEnv = {
+    def applyProxyEnv = { String envValue, String scheme ->
+        if (!envValue) return
+        try {
+            def normalized = envValue.contains('://') ? envValue : "http://${envValue}"
+            def uri = new URI(normalized)
+            if (!uri.host) return
+            def uriScheme = (uri.scheme ?: 'http').toLowerCase(Locale.ROOT)
+            if (uriScheme.startsWith('socks')) {
+                if (!System.getProperty('socksProxyHost')) {
+                    System.setProperty('socksProxyHost', uri.host)
+                    if (uri.port > 0) System.setProperty('socksProxyPort', Integer.toString(uri.port))
+                }
+            } else {
+                def hostKey = "${scheme}.proxyHost"
+                def portKey = "${scheme}.proxyPort"
+                if (!System.getProperty(hostKey)) {
+                    System.setProperty(hostKey, uri.host)
+                    int port = uri.port > 0 ? uri.port : (uriScheme == 'https' ? 443 : 80)
+                    System.setProperty(portKey, Integer.toString(port))
+                }
             }
+        } catch (Exception ignored) {
+        }
+    }
+
+    def env = System.getenv()
+    applyProxyEnv(env['HTTP_PROXY'] ?: env['http_proxy'] ?: env['ALL_PROXY'] ?: env['all_proxy'], 'http')
+    applyProxyEnv(env['HTTPS_PROXY'] ?: env['https_proxy'] ?: env['ALL_PROXY'] ?: env['all_proxy'], 'https')
+
+    def noProxy = env['NO_PROXY'] ?: env['no_proxy']
+    if (noProxy && !System.getProperty('http.nonProxyHosts')) {
+        def converted = noProxy.split(',')
+                .collect { it.trim() }
+                .findAll { !it.isEmpty() }
+                .collect { it.startsWith('.') ? "*${it}" : it }
+                .join('|')
+        if (converted) {
+            System.setProperty('http.nonProxyHosts', converted)
         }
     }
 }
+configureProxyFromEnv()
+
 rootProject.name = 'JustEnoughCharacters'
 
 include('common-main', 'fabric-main', 'forge-main')

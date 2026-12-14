@@ -22,8 +22,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Consumer;
@@ -50,7 +52,16 @@ public class Profiler {
             ),
             new Analyzer.Invoke(
                     Type.CONTAINS, true, "kotlin/text/StringsKt", "contains",
-                    "(Ljava/lang/CharSequence;Ljava/lang/CharSequence)Z"
+                    "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z"
+            ),
+            new Analyzer.Invoke(
+                    Type.CONTAINS, true, "kotlin/text/StringsKt", "contains$default",
+                    "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;ZILjava/lang/Object;)Z"
+            ),
+            new Analyzer.Invoke(
+                    Type.CONTAINS, true,
+                    "org/apache/commons/lang3/StringUtils", "containsIgnoreCase",
+                    "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z"
             ),
             new Analyzer.Invoke(
                     Type.EQUALS, false, "java/lang/String", "equals",
@@ -76,11 +87,11 @@ public class Profiler {
             )
     ));
 
-    private static final Map<Plafform, String> infoFiles = new HashMap<>();
+    private static final Map<Platform, String> infoFiles = new HashMap<>();
 
     static {
-        infoFiles.put(Plafform.FABRIC, "fabric.mod.json");
-        infoFiles.put(Plafform.FORGE, "META-INF/mods.toml");
+        infoFiles.put(Platform.FABRIC, "fabric.mod.json");
+        infoFiles.put(Platform.FORGE, "META-INF/mods.toml");
     }
 
     @Nullable
@@ -95,9 +106,19 @@ public class Profiler {
         return instance;
     }
 
-    public static Profiler init(InfoReader reader, String suffixArray) {
-        if (instance == null) instance = new Profiler(reader, suffixArray);
+    public static Profiler init(String suffixArray) {
+        if (instance == null) instance = new Profiler(loadInfoReader(), suffixArray);
         return instance;
+    }
+
+    private static InfoReader loadInfoReader() {
+        Iterator<InfoReader> providers =
+                ServiceLoader.load(InfoReader.class, InfoReader.class.getClassLoader()).iterator();
+        if (!providers.hasNext()) {
+            throw new IllegalStateException(
+                    "No Profiler.InfoReader SPI provider found (missing META-INF/services/me.towdium.jecharacters.utils.Profiler$InfoReader)");
+        }
+        return providers.next();
     }
 
     private Profiler(InfoReader reader, String suffixArray) {
@@ -131,7 +152,7 @@ public class Profiler {
                     try (ZipFile mod = new ZipFile(file)) {
                         scanJar(mod, callback);
                     } catch (IOException e) {
-                        e.printStackTrace();
+                        LOGGER.info("Fail to read jar file {}, skip.", file.getName());
                     }
                 } else if (file.isDirectory()) {
                     jcs.addAll(scanDirectory(file));
@@ -232,7 +253,7 @@ public class Profiler {
 
     public interface InfoReader {
 
-        Plafform getPlatform();
+        Platform getPlatform();
 
         ModContainer[] readInfo(InputStream is);
     }
@@ -315,7 +336,7 @@ public class Profiler {
         SUFFIX
     }
 
-    public enum Plafform {
+    public enum Platform {
         FABRIC,
         FORGE
     }

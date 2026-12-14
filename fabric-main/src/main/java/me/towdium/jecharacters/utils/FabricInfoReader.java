@@ -1,17 +1,18 @@
 package me.towdium.jecharacters.utils;
 
+import com.google.auto.service.AutoService;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
+@AutoService(Profiler.InfoReader.class)
 public class FabricInfoReader implements Profiler.InfoReader {
     @Override
-    public Profiler.Plafform getPlatform() {
-        return Profiler.Plafform.FABRIC;
+    public Profiler.Platform getPlatform() {
+        return Profiler.Platform.FABRIC;
     }
 
     @Override
@@ -26,11 +27,6 @@ public class FabricInfoReader implements Profiler.InfoReader {
             return new Profiler.ModContainer[]{mc};
         } else {
             Profiler.LOGGER.error("Failed to read fabric mod list.");
-        }
-        try {
-            is.close();
-        } catch (IOException e) {
-            Profiler.LOGGER.error("Failed to close input stream.");
         }
         return null;
     }

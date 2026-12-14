@@ -143,7 +143,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends "${missing[@]}"
 
       # Gradle User Home caching: the wrapper's distribution, the dependency caches
-      # and Architectury Loom's per-version decompile caches (`caches/fabric-loom`),
+      # and Loom's per-version decompile caches (`caches/fabric-loom`),
       # which are the expensive part of this branch. There is no
       # `caches/neoformruntime` here — these rows are built by Loom, not by
       # ModDevGradle — so the default `caches` set is cached whole.

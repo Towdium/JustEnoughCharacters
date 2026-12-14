@@ -2,6 +2,7 @@ package me.towdium.jecharacters.utils;
 
 import com.electronwill.nightconfig.core.Config;
 import com.electronwill.nightconfig.core.file.FileConfig;
+import com.google.auto.service.AutoService;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -11,10 +12,11 @@ import java.util.Collection;
 
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
+@AutoService(Profiler.InfoReader.class)
 public class ForgeInfoReader implements Profiler.InfoReader {
     @Override
-    public Profiler.Plafform getPlatform() {
-        return Profiler.Plafform.FORGE;
+    public Profiler.Platform getPlatform() {
+        return Profiler.Platform.FORGE;
     }
 
     @Override

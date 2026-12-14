@@ -74,10 +74,26 @@ var transContains = function (method) {
     transInvoke(method,
         'kotlin/text/StringsKt',
         'contains',
-        '(Ljava/lang/CharSequence;Ljava/lang/CharSequence)Z',
+        '(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z',
         'me/towdium/jecharacters/utils/Match',
         'contains',
-        '(Ljava/lang/CharSequence;Ljava/lang/CharSequence)Z'
+        '(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z'
+    );
+    transInvoke(method,
+        'kotlin/text/StringsKt',
+        'contains$default',
+        '(Ljava/lang/CharSequence;Ljava/lang/CharSequence;ZILjava/lang/Object;)Z',
+        'me/towdium/jecharacters/utils/Match',
+        'containsDefault',
+        '(Ljava/lang/CharSequence;Ljava/lang/CharSequence;ZILjava/lang/Object;)Z'
+    );
+    transInvoke(method,
+        'org/apache/commons/lang3/StringUtils',
+        'containsIgnoreCase',
+        '(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z',
+        'me/towdium/jecharacters/utils/Match',
+        'contains',
+        '(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z'
     );
     return method;
 };

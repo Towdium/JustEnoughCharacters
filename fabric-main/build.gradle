@@ -1,11 +1,11 @@
-dependencies {
-    compileOnly "commons-io:commons-io:2.11.0"
-    compileOnly "net.fabricmc:fabric-loader:0.14.11"
-    compileOnly "net.fabricmc:sponge-mixin:0.8.2+build.24"
-    api project(":common-main")
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(8)
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(8)
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = "UTF-8"
+dependencies {
+    compileOnly 'commons-io:commons-io:2.11.0'
+    compileOnly 'net.fabricmc:fabric-loader:0.14.11'
+    compileOnly 'net.fabricmc:sponge-mixin:0.11.4+mixin.0.8.5'
+    compileOnly 'com.google.auto.service:auto-service-annotations:1.1.1'
+    api project(':common-main')
 }

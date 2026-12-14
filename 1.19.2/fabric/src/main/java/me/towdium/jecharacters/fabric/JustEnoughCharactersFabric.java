@@ -2,7 +2,7 @@ package me.towdium.jecharacters.fabric;
 
 import me.towdium.jecharacters.JechConfig;
 import me.towdium.jecharacters.JustEnoughCharacters;
-import me.towdium.jecharacters.utils.FabricInfoReader;
+import me.towdium.jecharacters.ModConfig;
 import me.towdium.jecharacters.utils.Profiler;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
@@ -17,7 +17,7 @@ public class JustEnoughCharactersFabric implements ClientModInitializer {
         JustEnoughCharacters.init();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, dedicated) ->
                 JustEnoughCharacters.registerCommand(dispatcher, ClientCommandManager::literal));
-        JechConfig.reload = ModConfigImpl::reload;
-        Profiler.init(new FabricInfoReader(), SuffixArray.class.getCanonicalName());
+        JechConfig.reload = ModConfig.INSTANCE::reload;
+        Profiler.init(SuffixArray.class.getCanonicalName());
     }
 }
