@@ -15,13 +15,13 @@ environment:
     - source: modrinth
       name: patchouli
       slug: nU0bVIaL
-      version: "BIogJv2D" # Patchouli-26.1.2-93-NEOFORGE.jar
+      version: "2CsnFLom" # patchouli-neoforge-26.1-94.jar
       version_strategy: latest_release
       resolve_dependencies: false
     - source: modrinth
       name: lightmans-currency
       slug: lightmans-currency
-      version: "XMHRtEIk" # lightmanscurrency-1.21-2.3.0.6.jar
+      version: "y32siVt8" # lightmanscurrency-26.1-1.0.0.5.jar
       version_strategy: latest_release
       resolve_dependencies: false
 

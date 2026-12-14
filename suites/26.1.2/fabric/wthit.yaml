@@ -15,13 +15,13 @@ environment:
     - source: modrinth
       name: wthit
       slug: wthit
-      version: "88ZMmeWl" # wthit-26.1-fabric-19.1.0.jar
+      version: "XqSFBb4k" # wthit-26.1-fabric-19.0.1.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
       name: modmenu
       slug: modmenu
-      version: "CKhti9T9" # modmenu-18.1.0-beta.2.jar
+      version: "ZJ6YTrMY" # modmenu-18.0.2.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

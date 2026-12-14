@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: wthit
       slug: wthit
-      version: "SJdF72a8" # wthit-26.1-neo-19.1.0.jar
+      version: "86roxNra" # wthit-26.1-neo-19.0.1.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

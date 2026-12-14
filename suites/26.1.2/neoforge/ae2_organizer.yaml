@@ -15,13 +15,13 @@ environment:
     - source: modrinth
       name: refined-storage
       slug: refined-storage
-      version: "lHHiI26k" # refinedstorage-neoforge-2.0.0.jar
+      version: "P12kjgPK" # refinedstorage-neoforge-3.2.1.jar
       version_strategy: latest_release
       resolve_dependencies: false
     - source: modrinth
       name: ae2-organizer
       slug: ae2-organizer
-      version: "uvze3nEs" # StorageOrganizer-neoforge-26.1.2-2.2.0.jar
+      version: "zEPv4zfc" # StorageOrganizer-neoforge-26.1.2-2.2.0.jar
       version_strategy: latest_release
       resolve_dependencies: false
 

@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: flib
       slug: flib
-      version: "i46U23pv" # flib-1.21.1-0.2.9.jar
+      version: "uMEW9ig6" # flib-26.1.2-0.2.11.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth

@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: book-of-familiars
       slug: book-of-familiars
-      version: "xFegjsuc"
+      version: "N1ELEN8V" # bookoffamiliars-neoforge-26.1.2-2.2.2.jar
       version_strategy: latest_release
       resolve_dependencies: false
 
