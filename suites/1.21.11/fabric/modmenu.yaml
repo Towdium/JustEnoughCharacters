@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: modmenu
       slug: modmenu
-      version: "fgxpDAZu" # modmenu-17.1.0-beta.2.jar
+      version: "cLkYaVuL" # modmenu-17.0.1.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
