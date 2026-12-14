@@ -37,13 +37,13 @@ environment:
     - source: modrinth
       name: yacl
       slug: yacl
-      version: "7TVdVtxF"
+      version: "qczUlZHQ" # yet_another_config_lib_v3-3.9.12+26.2-neoforge.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
       name: immersive-overlays
       slug: immersive-overlays
-      version: "RHNCVivh"
+      version: "nLOqm0wZ" # immersiveoverlays-1.8.9+26.2-neoforge.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
