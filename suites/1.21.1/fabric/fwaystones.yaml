@@ -21,7 +21,7 @@ environment:
     - source: modrinth
       name: owo-lib
       slug: owo-lib
-      version: "7B3jQilk" # owo-lib-0.13.0-alpha.15.1+1.21.jar
+      version: "JB1fLQnc" # owo-lib-0.12.15.4+1.21.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
