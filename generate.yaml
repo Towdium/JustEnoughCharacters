@@ -6,6 +6,9 @@
   "me.fzzyhmstrs.fzzy_config.util.Searcher:search_delegate$lambda$0(Lme/fzzyhmstrs/fzzy_config/util/Searcher;)Lnet/minecraft/client/searchtree/SuffixArray;", # fzzy_config (since 0.7.6+26.1+neoforge)
 ]
 "contains": [
+  "com.noobfly.containersearcher.ContainerSearchScreen:matchesToken(Lcom/noobfly/containersearcher/ContainerItemRecord;Ljava/lang/String;)Z", # Noob's Container Searcher (Fabric, since 1.21.11)
+  "com.noobfly.containersearcher.ContainerSearchScreen$FilterEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (Fabric, since 1.21.11)
+  "com.noobfly.containersearcher.ContainerSearchScreen$ContainerTypeEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (Fabric, since 1.21.11)
   "net.minecraft.client.gui.screens.worldselection.WorldSelectionList:filterAccepts(Ljava/lang/String;Lnet/minecraft/world/level/storage/LevelSummary;)Z", # Minecraft World Selection List Search (MojMap, since 1.19)
   "net.minecraft.class_528:method_43453(Ljava/lang/String;Lnet/minecraft/class_34;)Z", # Minecraft World Selection List Search (Fabric, Intermediary Mappings, since 1.19)
   "net.minecraft.client.gui.screens.worldselection.AbstractGameRulesScreen$RuleList:toLowerCaseMatchesFilter(Ljava/lang/String;Ljava/lang/String;)Z", # Minecraft Gamerule Screen Search (since 26.1 snap3)
@@ -93,6 +96,7 @@
   "net.blay09.mods.cookingforblockheads.menu.KitchenMenu:searchMatches(Lnet/blay09/mods/cookingforblockheads/crafting/RecipeWithStatus;)Z", # Cooking for Blockheads (Legacy, since MC 1.21.1)
   "net.blay09.mods.cookingforblockheads.menu.KitchenMenu:searchMatches(Lnet/minecraft/world/item/ItemStack;)Z", # Cooking for Blockheads（since 26.1.2.2 26.1.2)
   "snownee.jade.gui.config.OptionsList:updateSearch(Ljava/lang/String;)V", # Jade
+  "snownee.jade.gui.config.OptionsList:matches(Lsnownee/jade/gui/config/OptionsList$Entry;[Ljava/lang/String;)Z", # Jade (since 26.3)
   "dev.shadowsoffire.apothic_enchanting.library.EnchLibraryScreen:isAllowedBySearch(Lit/unimi/dsi/fastutil/objects/Object2IntMap$Entry;)Z", # Apothic Enchanting (Since 1.21.1-1.4.1)
   "dev.shadowsoffire.apotheosis.socket.gem.storage.GemCaseScreen:isAllowedBySearch(Ldev/shadowsoffire/apotheosis/socket/gem/storage/GemCaseScreen$SafeSlot;)Z", # Apotheosis (Gem Case, since 26.1.2-9.0.3)
   "net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase:lambda$new$1(Lnet/minecraft/world/item/ItemStack;)Z", # Sophisticated Core (Since 1.21.1-1.3.37.974)
@@ -141,6 +145,7 @@
   "dev.ftb.mods.ftblibrary.util.SearchTerms:lambda$match$0(Lnet/minecraft/resources/Identifier;Ljava/util/function/Predicate;Ljava/lang/String;Ldev/ftb/mods/ftblibrary/util/SearchTerms$Term;)Z", # FTB Library (FTB Quests, edit mode item search, since 26.1.2.7)
   "dev.ftb.mods.ftbfiltersystem.client.gui.ItemConfigScreen$SearchEntry:test(Ljava/lang/String;)Z", # FTB Filter System
   "journeymap.client.ui.waypointmanager.WaypointManagerQueryService:lambda$buildWaypointRows$2(Ljava/lang/String;Ljourneymap/client/waypoint/ClientWaypointImpl;)Z", # JourneyMap (Waypoint Search, since 26.1.2-6.0.2+neoforge)
+  "journeymap.client.ui.waypointmanager.WaypointManagerQueryService:lambda$buildWaypointRows$6(Ljava/lang/String;Ljourneymap/client/waypoint/ClientWaypointImpl;)Z", # JourneyMap (Waypoint Search, 1.21.11-6.0.0)
   "com.blamejared.searchables.api.SearchableComponent:lambda$create$2(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Boolean;", # Searchables & Controlling (Since 1.0.2)
   "earth.terrarium.tempad.client.screen.tempad.PortalSetupScreen:initLocationPanel(Learth/terrarium/olympus/client/ui/ClearableGridLayout;)V", # Tempad (Since3.0.4)
   "earth.terrarium.tempad.client.screen.tempad.TeleportScreen:initLocationPanel(Learth/terrarium/olympus/client/ui/ClearableGridLayout;)V", # Tempad (Since3.0.4)
@@ -173,6 +178,11 @@
   "fr.loxoz.csearcher.gui.SearchScreen:stackSearch(Lfr/loxoz/csearcher/core/CachedStack;Ljava/lang/String;)Z", # ContainerSearcher(since 0.3.1+mc1.21.1)
   "com.terraformersmc.mod_menu.util.mod.ModSearch:lambda$authorMatches$5(Ljava/lang/String;Ljava/lang/String;)Z", # Better ModList(since 1.1.20-1.21.1)
   "com.terraformersmc.mod_menu.util.mod.ModSearch:passesFilters(Lcom/terraformersmc/mod_menu/gui/ModsScreen;Lcom/terraformersmc/mod_menu/util/mod/Mod;Ljava/lang/String;)I",# Better ModList(since 1.1.20-1.21.1)
+  "com.terraformersmc.modmenu.util.mod.ModSearch:passesFilters(Lcom/terraformersmc/modmenu/gui/ModsScreen;Lcom/terraformersmc/modmenu/util/mod/Mod;Ljava/lang/String;)I", # Mod Menu (Fabric, 1.21.x & 26.x)
+  "com.terraformersmc.modmenu.util.mod.ModSearch:lambda$authorMatches$5(Ljava/lang/String;Ljava/lang/String;)Z", # Mod Menu (Fabric 1.21.x / Java 21)
+  "com.terraformersmc.modmenu.util.mod.ModSearch:lambda$passesFilters$3(Ljava/lang/String;Ljava/lang/String;)Z", # Mod Menu (Fabric 1.21.x / Java 21)
+  "com.terraformersmc.modmenu.util.mod.ModSearch:lambda$authorMatches$1(Ljava/lang/String;Ljava/lang/String;)Z", # Mod Menu (Fabric 26.x / Java 25)
+  "com.terraformersmc.modmenu.util.mod.ModSearch:lambda$passesFilters$1(Ljava/lang/String;Ljava/lang/String;)Z", # Mod Menu (Fabric 26.x / Java 25)
   "earth.terrarium.chipped.common.menus.WorkbenchMenu:lambda$updateResults$0(Ljava/lang/String;Lnet/minecraft/world/item/ItemStack;)V", # Chipped
   "com.supermartijn642.rechiseled.screen.BaseChiselingContainerScreen:doesItemMatchSearch(Lnet/minecraft/world/item/Item;)Z", # Rechiseled
   "io.github.chiselteam.chisel.inventory.ChiselSelectionInventory:updateFilteredItems()V", # Chisel 3 (Legacy, verified on 26.1.2.17)
@@ -245,6 +255,39 @@
   "com.lunazstudios.cobblefurnies.client.screen.FurniCrafterScreen:lambda$applySearchFilter$1(Ljava/lang/String;Lnet/minecraft/world/item/crafting/RecipeHolder;)Z", # CobbleFurnies (Furni Crafter, since 1.2)
   "com.razz.decocraft.common.containers.DecobenchScreenHandler:lambda$search$0(Ljava/lang/String;Lnet/minecraft/world/item/ItemStack;)Z", # Decocraft (Decobench, since 4.0.1)
   "com.razz.decocraft.common.containers.DecobenchScreenHandler:lambda$search$3(Ljava/lang/String;Lnet/minecraft/world/item/ItemStack;)Z", # Decocraft (Decobench, since 3.0.11)
+  "com.thecsdev.commonmc.api.stats.util.SubjectStats:isSearchMatch(Ljava/lang/String;)Z", # Better Statistics Screen / TCDCommons (since 5.1.0)
+  "com.thecsdev.betterstats.mcbs.view.statsview.StatsViewGoals:lambda$initGoals$1(Ljava/lang/String;Lcom/google/common/collect/HashBiMap;Lcom/thecsdev/betterstats/api/mcbs/model/goal/McbsGoal;)Z", # Better Statistics Screen (Goals, since 5.10.0)
+  "com.noobfly.containersearcher.nf.v1_21_11.ContainerSearchScreen:matchesToken(Lcom/noobfly/containersearcher/nf/v1_21_11/ContainerItemRecord;Ljava/lang/String;)Z", # Noob's Container Searcher (1.21.11)
+  "com.noobfly.containersearcher.nf.v1_21_11.ContainerSearchScreen$FilterEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (1.21.11)
+  "com.noobfly.containersearcher.nf.v1_21_11.ContainerSearchScreen$ContainerTypeEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (1.21.11)
+  "com.noobfly.containersearcher.nf.v26_1.ContainerSearchScreen:matchesToken(Lcom/noobfly/containersearcher/nf/v26_1/ContainerItemRecord;Ljava/lang/String;)Z", # Noob's Container Searcher (26.1)
+  "com.noobfly.containersearcher.nf.v26_1.ContainerSearchScreen$FilterEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (26.1)
+  "com.noobfly.containersearcher.nf.v26_1.ContainerSearchScreen$ContainerTypeEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (26.1)
+  "com.noobfly.containersearcher.nf.v26_1_2.ContainerSearchScreen:matchesToken(Lcom/noobfly/containersearcher/nf/v26_1_2/ContainerItemRecord;Ljava/lang/String;)Z", # Noob's Container Searcher (26.1.2)
+  "com.noobfly.containersearcher.nf.v26_1_2.ContainerSearchScreen$FilterEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (26.1.2)
+  "com.noobfly.containersearcher.nf.v26_1_2.ContainerSearchScreen$ContainerTypeEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (26.1.2)
+  "com.noobfly.containersearcher.nf.v26_2.ContainerSearchScreen:matchesToken(Lcom/noobfly/containersearcher/nf/v26_2/ContainerItemRecord;Ljava/lang/String;)Z", # Noob's Container Searcher (26.2)
+  "com.noobfly.containersearcher.nf.v26_2.ContainerSearchScreen$FilterEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (26.2)
+  "com.noobfly.containersearcher.nf.v26_2.ContainerSearchScreen$ContainerTypeEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (26.2)
+  "com.noobfly.containersearcher.nf.v26_3.ContainerSearchScreen:matchesToken(Lcom/noobfly/containersearcher/nf/v26_3/ContainerItemRecord;Ljava/lang/String;)Z", # Noob's Container Searcher (26.3)
+  "com.noobfly.containersearcher.nf.v26_3.ContainerSearchScreen$FilterEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (26.3)
+  "com.noobfly.containersearcher.nf.v26_3.ContainerSearchScreen$ContainerTypeEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (26.3)
+  "committee.nova.mkw.core.binding.BindingSearchQuery:matchesName(Ljava/lang/String;)Z", # Keyboard Wizard CE (since 1.1.2)
+  "mcjty.rftoolsdim.modules.workbench.client.GuiWorkbench:dimletMatches(Ljava/lang/String;Lmcjty/rftoolsdim/modules/dimlets/client/DimletClientHelper$DimletWithInfo;)Z", # RFTools Dimensions (since 26.1.2)
+  "net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase:lambda$updateSearchFilter$1(Ljava/lang/String;Lnet/minecraft/world/item/ItemStack;)Z", # Sophisticated Core (since 26.1.2)
+  "net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase:lambda$updateSearchFilter$3(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)Z", # Sophisticated Core (tooltip, since 26.1.2)
+  "me.almana.logisticsnetworks.client.screen.NodeEditorScreen:getFilteredNetworks()Ljava/util/List;", # Logistics Networks (since 26.1.2-1.12.0)
+  "me.almana.logisticsnetworks.client.screen.FilterScreen:rebuildIdFilteredList()V", # Logistics Networks (since 26.1.2-1.12.0)
+  "com.benbenlaw.smartcrafting.screen.SmartCraftingScreen:lambda$updateFilteredRecipes$0(Ljava/lang/String;Lnet/minecraft/world/item/crafting/RecipeHolder;)Z", # Smart Crafting Table (since 26.1.2-2.0.0)
+  "com.benbenlaw.smartcrafting.screen.SmartCraftingScreen:lambda$updateFilteredRecipes$1(Lnet/minecraft/world/item/crafting/RecipeHolder;)Z", # Smart Crafting Table (since 26.1.2-2.0.0)
+  "com.benbenlaw.smartcrafting.screen.SmartCraftingScreen:lambda$updateFilteredRecipes$2(Ljava/lang/String;Lnet/minecraft/world/item/crafting/RecipeHolder;)Z", # Smart Crafting Table (1.21.11-1.3.0)
+  "com.benbenlaw.smartcrafting.screen.SmartCraftingScreen:lambda$updateFilteredRecipes$3(Lnet/minecraft/world/item/crafting/RecipeHolder;)Z", # Smart Crafting Table (1.21.11-1.3.0)
+  "io.github.lightman314.lightmanscurrency.api.trader.filtering.FilterHelper:filterItem(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;Lnet/minecraft/core/HolderLookup$Provider;)Z", # Lightman's Currency (since 26.1-1.0.0)
+  "io.github.lightman314.lightmanscurrency.api.trader.filtering.FilterHelper:lambda$filterItemTooltips$0(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)Z", # Lightman's Currency (since 26.1-1.0.0)
+  "io.github.lightman314.lightmanscurrency.api.trader.filtering.builtin.GlobalFilter:lambda$checkName$0(Lio/github/lightman314/lightmanscurrency/api/trader/data/TraderData;Ljava/lang/String;)Z", # Lightman's Currency (since 26.1-1.0.0)
+  "io.github.lightman314.lightmanscurrency.api.trader.filtering.builtin.GlobalFilter:lambda$applySearchFilters$0(Lio/github/lightman314/lightmanscurrency/api/trader/trade/data/IDescriptionTrade;Ljava/lang/String;)Z", # Lightman's Currency (since 26.1-1.0.0)
+  "io.github.lightman314.lightmanscurrency.api.trader.filtering.builtin.GlobalFilter:lambda$applySearchFilters$1(Lio/github/lightman314/lightmanscurrency/api/trader/trade/data/IDescriptionTrade;Ljava/lang/String;)Z", # Lightman's Currency (since 26.1-1.0.0)
+  "de.coldfang.wildex.client.data.WildexMobIndexModel:applyFilter(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;", # Wildex Bestiary (1.21.11-3.0.0)
 ]
 "equals": [
   "me.shedaniel.clothconfig2.gui.entries.TextFieldListEntry:isMatchDefault(Ljava/lang/String;)Z", # Cloth Config
@@ -270,7 +313,10 @@
   "org.cyclops.integratedterminals.capability.ingredient.IngredientComponentTerminalStorageHandlerItemStackClient:lambda$getInstanceFilterPredicate$6(Ljava/lang/String;Lnet/minecraft/world/item/ItemStack;)Z", # Integrated Terminals (Legacy, since 26.1.2-1.33.2)
   "com.tom.storagemod.screen.AbstractStorageTerminalScreen:lambda$updateSearch$3(Ljava/util/regex/Pattern;Lcom/tom/storagemod/inventory/StoredItemStack;)Z", # Tom's Simple Storage Mod (Legacy, since 26.1-2.9.5)
   "com.tom.storagemod.screen.AbstractStorageTerminalScreen:lambda$updateSearch$4(Ljava/util/regex/Pattern;Lcom/tom/storagemod/inventory/StoredItemStack;)Z", # Tom's Simple Storage Mod (Legacy, since 26.1-2.9.5)
+  "com.tom.storagemod.screen.AbstractStorageTerminalScreen:lambda$updateSearch$15(Ljava/util/regex/Pattern;Lcom/tom/storagemod/inventory/StoredItemStack;)Z", # Tom's Simple Storage Mod (1.21.11-2.8.2)
+  "com.tom.storagemod.screen.AbstractStorageTerminalScreen:lambda$updateSearch$16(Ljava/util/regex/Pattern;Lcom/tom/storagemod/inventory/StoredItemStack;)Z", # Tom's Simple Storage Mod (1.21.11-2.8.2)
   "com.tom.storagemod.screen.AbstractStorageTerminalScreen:matchSearch(Ljava/util/regex/Pattern;Ljava/lang/String;)Z", # Tom's Simple Storage Mod (since 26.1-2.10.1)
   "dev.dubhe.anvilcraft.client.gui.screen.ActiveSilencerScreen:lambda$onSearchTextChange$3(Ljava/util/regex/Pattern;Lit/unimi/dsi/fastutil/Pair;)Z", # AnvilCraft Active Silencer regex search
   "dev.dubhe.anvilcraft.client.gui.screen.TeslaTowerScreen:lambda$onSearchTextChange$5(Ljava/util/regex/Pattern;Lit/unimi/dsi/fastutil/Pair;)Z", # AnvilCraft Tesla Tower regex search
+  "net.pitan76.itemalchemy.gui.screen.AlchemyTableScreenHandler:sortBySearch()V", # Item Alchemy (regex search, since 1.4.1)
 ]
