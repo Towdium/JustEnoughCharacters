@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: integrated-terminals
       slug: integrated-terminals
-      version: "11gNJtJk" # integratedterminals-1.21.1-neoforge-1.11.3.jar
+      version: "DpMxb8s1" # integratedterminals-1.21.1-neoforge-1.11.4.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
