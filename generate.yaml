@@ -241,7 +241,9 @@
   "com.leclowndu93150.thaumaturge.client.screen.research.ThaumonomiconBrowserScreen:onSearchChanged(Ljava/lang/String;)V", # Thaumaturge (verified on 26.1.2-NeoForge-1.0.2)
   "de.markusbordihn.easynpc.configui.client.screen.preset.PresetBrowserScreen:matchesFilters(Lde/markusbordihn/easynpc/configui/client/screen/preset/PresetListEntry;)Z", # Easy NPC: Config UI (Preset Browser, verified on 26.1.2-7.14.0)
   "at.minecraftschurli.mods.arsmagicalegacy.client.gui.inscriptiontable.SpellPartSourceArea:lambda$updateCache$0(Lnet/minecraft/core/Holder;)Z", # Ars Magica: Legacy (Inscription Table, verified on 26.1.2-1.7.0)
+  "com.lunazstudios.cobblefurnies.client.screen.FurniCrafterScreen:lambda$applySearchFilter$0(Ljava/lang/String;Lnet/minecraft/world/item/crafting/RecipeHolder;)Z", # CobbleFurnies (Furni Crafter, since 26.3-1.2.1)
   "com.lunazstudios.cobblefurnies.client.screen.FurniCrafterScreen:lambda$applySearchFilter$1(Ljava/lang/String;Lnet/minecraft/world/item/crafting/RecipeHolder;)Z", # CobbleFurnies (Furni Crafter, since 1.2)
+  "com.razz.decocraft.common.containers.DecobenchScreenHandler:lambda$search$0(Ljava/lang/String;Lnet/minecraft/world/item/ItemStack;)Z", # Decocraft (Decobench, since 4.0.1)
   "com.razz.decocraft.common.containers.DecobenchScreenHandler:lambda$search$3(Ljava/lang/String;Lnet/minecraft/world/item/ItemStack;)Z", # Decocraft (Decobench, since 3.0.11)
 ]
 "equals": [
