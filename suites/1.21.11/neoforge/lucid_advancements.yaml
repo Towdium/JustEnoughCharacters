@@ -1,6 +1,8 @@
 id: lucid_advancements
 mc_version: "1.21.11"
 loader: neoforge
+status: incompatible
+incompatible_reason: "Upstream crash on MC 1.21.11: InvalidMixinException ScreenMixin ClassMetadataNotFoundException net/minecraft/resources/ResourceLocation in lucidadvancements-neoforge-1.21-1.2.21.jar"
 description: "Verifies Lucid Advancements 1.21.11 advancement search pinyin matching with JECh 4.6.9+."
 
 environment:
@@ -15,6 +17,7 @@ environment:
     - source: modrinth
       name: lucid-advancements
       slug: lucid-advancements
+      version: "ei0eVl2W" # lucidadvancements-neoforge-1.21-1.2.21.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

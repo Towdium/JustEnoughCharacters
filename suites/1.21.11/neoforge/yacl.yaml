@@ -1,7 +1,7 @@
 id: yacl
 mc_version: "1.21.11"
 loader: neoforge
-description: "Verifies YetAnotherConfigLib (YACL) 1.21.11 pinyin search via Zoomify config screen with JECh 4.6.9+."
+description: "Verifies YetAnotherConfigLib (YACL) 1.21.11 pinyin search via Bridging Mod config screen with JECh 4.6.9+."
 
 environment:
   language: zh_cn
@@ -15,11 +15,13 @@ environment:
     - source: modrinth
       name: yacl
       slug: yacl
+      version: "HZs9mrWM"
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
-      name: zoomify
-      slug: zoomify
+      name: bridging-mod
+      slug: bridging-mod
+      version: "KssjJLYX"
       version_strategy: latest_release
       resolve_dependencies: true
 
@@ -49,7 +51,7 @@ scenarios:
         ticks: 8
       - action: type_into
         locator: { type: editbox, strategy: first }
-        text: "Zoomify"
+        text: "Bridging"
       - action: wait_ticks
         ticks: 6
       - action: click_widget
@@ -67,7 +69,7 @@ scenarios:
         window_id: "yacl_pinyin"
       - action: type_into
         locator: { type: editbox, strategy: first }
-        text: "suofang"
+        text: "qiyongdaqiaofuzhu"
       - action: wait_ticks
         ticks: 10
       - action: assert_results
@@ -77,7 +79,8 @@ scenarios:
           region: [0.0, 0.04, 0.65, 0.90]
           exclude_editbox: true
         min_count: 1
-        expect_contains: ["缩放"]
+        expect_contains: ["启用搭桥辅助"]
+        expect_not_contains: ["最小搭桥距离"]
       - action: assert_jech_triggered
         window_id: "yacl_pinyin"
         caller_prefix: "dev.isxander.yacl3."
@@ -95,7 +98,7 @@ scenarios:
           type: rendered_texts
           region: [0.0, 0.04, 0.65, 0.90]
           exclude_editbox: true
-        expect_not_contains: ["缩放"]
+        expect_not_contains: ["启用搭桥辅助", "最小搭桥距离"]
       - action: screenshot
         save_as: "yacl_neg_pass"
       - action: close_screen

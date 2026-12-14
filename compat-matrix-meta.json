@@ -40,8 +40,7 @@
       "label": "1.21.1",
       "branch": "1.21.1",
       "mc_versions": [
-        "1.21.1",
-        "1.21"
+        "1.21.1"
       ]
     },
     {
@@ -358,10 +357,7 @@
       "curseforge": 667299,
       "package_prefixes": [
         "dev.isxander.yacl3."
-      ],
-      "overrides": {
-        "1.21.11": "?"
-      }
+      ]
     },
     "fzzy_config": {
       "name": "Fzzy Config",
@@ -1019,7 +1015,8 @@
       ],
       "modrinth": "enderio",
       "overrides": {
-        "1.21.1": "NA"
+        "1.21.1": "NA",
+        "26.1.2": "NA"
       }
     },
     "jecalculation": {
@@ -1139,7 +1136,8 @@
         "ca.teamdman.sfm."
       ],
       "overrides": {
-        "1.21.1": "NA"
+        "1.21.1": "NA",
+        "26.1.2": "NA"
       }
     },
     "astral_sorcery": {
@@ -1158,7 +1156,6 @@
       "overrides": {
         "1.21.11": "N",
         "26.1.2": "N",
-        "26.2": "?",
         "26.3": "N"
       },
       "suite_ids": [
@@ -1222,9 +1219,6 @@
         "com.lucid.advancements.",
         "dev.lucid."
       ],
-      "overrides": {
-        "1.21.11": "?"
-      },
       "suite_ids": [
         "lucid_advancements"
       ]

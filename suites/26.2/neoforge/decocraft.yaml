@@ -8,6 +8,57 @@ environment:
   gui_scale: 2
   headless: true
   watchdog_sec: 240
+  files:
+    # Decocraft's PBR/mirror shaders exceed macOS OpenGL's 16-sampler limit.
+    "config/decocraft-client.json": |
+      {
+        "mirror_reflection": false,
+        "mirror_resolution_px": 128,
+        "mirror_pixels_per_block": 64,
+        "mirror_snap_blocks": 0.03125,
+        "vehicle_camera_roll": 0.25,
+        "vehicle_camera_follow_torso": true,
+        "vehicle_first_person_fade": 0.6,
+        "vehicle_fade_radius": 0.45,
+        "mirror_update_interval_ms": 50,
+        "mirror_render_distance_blocks": 12,
+        "mirror_recursion_depth": 1,
+        "mirror_min_capture_interval_ms": 16,
+        "pbr": false,
+        "emissive_light_desaturation": 0.0,
+        "pbr_strength": 1.0,
+        "pbr_normal_scale": 1.0,
+        "pbr_specular_scale": 1.0,
+        "pbr_derive_strength": 0.0,
+        "pbr_derived_emissive": 0.0,
+        "pbr_directionality": 0.55,
+        "pbr_exposure": 1.0,
+        "pbr_auto_exposure": false,
+        "pbr_sun_intensity": 1.0,
+        "pbr_emissive_boost": 1.25,
+        "pbr_emissive_cap": 1.0,
+        "pbr_glow_reflect": 3.0,
+        "pbr_reflect_spread": 0.0,
+        "pbr_reflect_elements": 24.0,
+        "pbr_bloom_strength": 0.5,
+        "pbr_bloom_radius": 1.0,
+        "pbr_bloom_on_emitter": 0.3,
+        "pbr_bloom_hdr": 3.0,
+        "pbr_bloom_scatter": 0.65,
+        "pbr_bloom_keep_small": 0.15,
+        "pbr_bloom_style": 1.0,
+        "pbr_texel_snap": 1.0,
+        "pbr_reflections": 1.0,
+        "pbr_lamp_specular": 1.0,
+        "pbr_glow_bounce": 1.0,
+        "pbr_glow_fill": 0.0,
+        "pbr_light_texels": 32.0,
+        "pbr_bedrock_lighting": 1.0,
+        "pbr_sky_ambient": 0.3,
+        "pbr_relief": 1.0,
+        "pbr_ambient": 0.02,
+        "pbr_sky_color_strength": 0.5
+      }
   mods:
     - source: local
       name: jecharacters
@@ -15,7 +66,7 @@ environment:
     - source: modrinth
       name: decocraft
       slug: decocraft
-      version: "Z8xm2POI" # decocraft-3.0.11-26.2-neoforge.jar
+      version: "RUspQGk1" # decocraft-4.0.1-26.2-neoforge.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

@@ -1,7 +1,7 @@
 # JustEnoughCharacters 模组兼容性列表
 
 > 本表根据各分支适配配置、自动化兼容测试结果以及 Modrinth / CurseForge 版本信息自动生成，点击模组名称可直达对应主页。
-> 更新时间：`2026-12-14 11:08 UTC` | 共收录 **218** 个模组（含原版搜索）
+> 更新时间：`2026-12-14 12:47 UTC` | 共收录 **218** 个模组（含原版搜索）
 
 ## 状态说明
 
@@ -18,10 +18,10 @@
 | MC 版本 | 分支 | 支持 (`Y`) | 已自动测试 | 暂不支持 (`N`) | 待确认 (`?`) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **26.3** | `1.21.9+` | 41 | 43 | 6 | 0 |
-| **26.2** | `1.21.9+` | 43 | 41 | 3 | 1 |
-| **26.1.2** | `1.21.9+` | 60 | 60 | 6 | 4 |
-| **1.21.11** | `1.21.9+` | 40 | 42 | 6 | 2 |
-| **1.21.1** | `1.21.1` | 127 | 125 | 0 | 2 |
+| **26.2** | `1.21.9+` | 44 | 42 | 3 | 0 |
+| **26.1.2** | `1.21.9+` | 62 | 62 | 6 | 0 |
+| **1.21.11** | `1.21.9+` | 41 | 42 | 7 | 0 |
+| **1.21.1** | `1.21.1` | 127 | 125 | 0 | 0 |
 | **1.20** | `1.20` | 123 | 0 | 0 | 13 |
 | **1.12.2** | `1.12.0` | 84 | 0 | 0 | 2 |
 
@@ -89,12 +89,12 @@
 | [Cooking for Blockheads](https://modrinth.com/mod/cooking-for-blockheads) | Y | Y | Y | Y | Y | Y | - |
 | Correlated | - | - | - | - | - | - | Y |
 | [Create](https://modrinth.com/mod/create) | - | - | - | - | Y | Y | - |
-| [Create Fly](https://modrinth.com/mod/create-fly) | Y | Y | Y | Y | ? | - | - |
+| [Create Fly](https://modrinth.com/mod/create-fly) | Y | Y | Y | Y | - | - | - |
 | [Create More: Package Couriers / Factory Logistics](https://modrinth.com/mod/create-more-package-couriers) | - | - | - | - | Y | Y | - |
 | [Create: Addon Organizer](https://modrinth.com/mod/create-addon-organizer) | - | - | - | - | Y | - | - |
 | [Create: Apokinetics](https://modrinth.com/mod/apokinetics) | - | - | - | - | Y | Y | - |
 | Custom NPCs | - | - | - | - | - | Y | Y |
-| [Decocraft](https://modrinth.com/mod/decocraft) | N | ? | N | N | Y | ? | Y |
+| [Decocraft](https://modrinth.com/mod/decocraft) | N | Y | N | N | Y | ? | Y |
 | [Easy Mob Spawn Control](https://www.curseforge.com/projects/1489509) | - | - | - | - | Y | Y | - |
 | [Easy NPC: Config UI](https://modrinth.com/mod/easy-npc) | Y | Y | Y | Y | Y | Y | - |
 | Electroblob's Wizardry | - | - | - | - | - | - | Y |
@@ -103,7 +103,7 @@
 | [Emotecraft](https://modrinth.com/mod/emotecraft) | Y | Y | Y | Y | Y | Y | - |
 | [Enchanting Infuser](https://modrinth.com/mod/enchanting-infuser) | Y | Y | Y | N | Y | Y | - |
 | Enchantment Library at Home | - | - | - | - | - | Y | - |
-| [Ender IO](https://modrinth.com/mod/enderio) | - | - | ? | - | NA | ? | Y |
+| [Ender IO](https://modrinth.com/mod/enderio) | - | - | NA | - | NA | ? | Y |
 | [Equivox](https://www.curseforge.com/minecraft/mc-mods/equivox) | - | - | - | - | - | - | - |
 | Exotic Birds | - | - | - | - | - | Y | Y |
 | [Explorer's Compass](https://modrinth.com/mod/explorers-compass) | Y | Y | Y | Y | Y | Y | - |
@@ -122,7 +122,7 @@
 | Gambling Style | - | - | - | - | - | - | Y |
 | GregTech CEu Modern | - | - | - | - | - | Y | - |
 | Guide-API | - | - | - | - | - | - | Y |
-| [Guide-API VP](https://modrinth.com/mod/guide-api) | - | - | ? | - | Y | Y | - |
+| [Guide-API VP](https://modrinth.com/mod/guide-api) | - | - | Y | - | Y | Y | - |
 | Harvest Festival | - | - | - | - | - | - | Y |
 | Hats (Classic) | - | - | - | - | - | Y | - |
 | [Immersive Enchanting](https://modrinth.com/mod/immersive-enchanting) | - | - | N | - | Y | ? | - |
@@ -135,7 +135,7 @@
 | [Integrated Dynamics](https://modrinth.com/mod/integrated-dynamics) | Y | Y | Y | Y | Y | Y | - |
 | [Integrated Terminals](https://modrinth.com/mod/integrated-terminals) | Y | Y | Y | N | Y | Y | - |
 | [Iris & Oculus Search](https://modrinth.com/mod/iris-search) | - | - | - | - | Y | - | - |
-| [Iskandert's Utilities](https://modrinth.com/mod/iska-utils) | - | - | ? | - | Y | - | - |
+| [Iskandert's Utilities](https://modrinth.com/mod/iska-utils) | - | - | Y | - | Y | - | - |
 | [Item Alchemy](https://modrinth.com/mod/item-alchemy) | N | Y | N | Y | Y | Y | - |
 | Item Filters | - | - | - | - | - | Y | Y |
 | [Jade](https://modrinth.com/mod/jade) | Y | Y | Y | Y | Y | Y | - |
@@ -151,7 +151,7 @@
 | [Logistics Network](https://modrinth.com/mod/logisticsnetwork) | - | - | Y | - | Y | ? | - |
 | Logistics Networks | - | - | - | - | - | - | - |
 | Logistics Pipes | - | - | - | - | - | Y | Y |
-| [Lucid Advancements](https://modrinth.com/mod/lucid-advancements) | - | - | - | ? | Y | - | - |
+| [Lucid Advancements](https://modrinth.com/mod/lucid-advancements) | - | - | - | N | Y | - | - |
 | Magic Storage Network | - | - | - | - | - | - | Y |
 | MagiChem | - | - | - | - | - | Y | - |
 | Magneticraft | - | - | - | - | - | - | Y |
@@ -219,7 +219,7 @@
 | Standard Expansion | - | - | - | - | - | - | Y |
 | [Step Crafter](https://modrinth.com/mod/step-crafter) | - | - | Y | - | Y | - | - |
 | [Storage Organizer](https://modrinth.com/mod/ae2-organizer) | - | - | Y | - | Y | ? | - |
-| [Super Factory Manager](https://modrinth.com/mod/super-factory-manager) | - | - | ? | - | NA | Y | - |
+| [Super Factory Manager](https://modrinth.com/mod/super-factory-manager) | - | - | NA | - | NA | Y | - |
 | Super Mob Tracker | - | - | - | - | - | - | Y |
 | Techguns-CE | - | - | - | - | - | - | Y |
 | [Tempad](https://modrinth.com/mod/tempad) | - | - | - | - | Y | Y | - |
@@ -235,7 +235,7 @@
 | Universal Mod Core | - | - | - | - | - | Y | Y |
 | Vaultopic | - | - | - | - | - | - | Y |
 | [Viewboard](https://modrinth.com/mod/viewboard) | Y | Y | Y | Y | Y | Y | - |
-| [Visual Keymap](https://modrinth.com/mod/visual-keymap) | - | Y | Y | Y | ? | - | - |
+| [Visual Keymap](https://modrinth.com/mod/visual-keymap) | - | Y | Y | Y | - | - | - |
 | [Voltaic](https://www.curseforge.com/projects/316867) | - | - | - | - | Y | Y | - |
 | VoxelMap | - | - | - | - | - | - | Y |
 | [Waystones](https://modrinth.com/mod/waystones) | Y | Y | Y | Y | Y | Y | - |
@@ -245,5 +245,5 @@
 | [Wraith Waystones](https://modrinth.com/mod/fwaystones) | - | - | Y | Y | Y | Y | - |
 | [WTHIT](https://modrinth.com/mod/wthit) | Y | Y | Y | Y | Y | Y | - |
 | [XNet](https://www.curseforge.com/projects/260912) | - | - | - | - | Y | Y | Y |
-| [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl) | Y | Y | Y | ? | Y | Y | - |
+| [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl) | Y | Y | Y | Y | Y | Y | - |
 | Znet | - | - | - | - | - | - | Y |
