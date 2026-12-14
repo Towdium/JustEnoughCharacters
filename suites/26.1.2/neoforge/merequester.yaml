@@ -15,13 +15,13 @@ environment:
     - source: curseforge
       name: applied-energistics-2
       project_id: 223794
-      file_id: 9676922 # appliedenergistics2-19.2.20.jar
+      file_id: 10145046 # appliedenergistics2-26.1.15-beta.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
       name: merequester
       slug: merequester
-      version: "aDF1ew8Y" # merequester-neoforge-26.1.2-1.5.1.jar
+      version: "JOuKE4W4" # merequester-neoforge-26.1.2-1.5.2.jar
       version_strategy: latest_beta
       resolve_dependencies: true
 

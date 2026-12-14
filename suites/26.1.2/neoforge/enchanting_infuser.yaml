@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: enchanting-infuser
       slug: enchanting-infuser
-      version: "AoOYPAOZ" # EnchantingInfuser-v21.1.4-26.1.2-NeoForge.jar
+      version: "678lcTJL" # EnchantingInfuser-v26.1.0-mc26.1.x-NeoForge.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
