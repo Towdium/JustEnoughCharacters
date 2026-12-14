@@ -1,16 +1,21 @@
 name: JECh Compatibility Check
 
 on:
-  pull_request:
-    branches: ["1.21.1"]
-    paths:
-      - "generate.yaml"
-      - "common/**"
-      - "coremod-common/**"
-      - "neoforge/**"
-      - "fabric/**"
   workflow_dispatch:
     inputs:
+      mc_version:
+        description: "Target Minecraft version ('active' = 1.21.11 + 26.2 + 26.3, 'all' = every version)"
+        type: choice
+        options:
+          - active
+          - all
+          - "1.21.1"
+          - "1.21.10"
+          - "1.21.11"
+          - "26.1.2"
+          - "26.2"
+          - "26.3"
+        default: active
       loader:
         description: "Target loader"
         type: choice
@@ -22,52 +27,158 @@ on:
         default: "smoke"
 
 jobs:
-  build-jech:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Build NeoForge & Fabric JECh JARs
-        run: |
-          chmod +x ./gradlew
-          ./gradlew :neoforge:build :fabric:build -x test
-      - name: Upload built JECh JARs for compat-harness assembly
-        uses: actions/upload-artifact@v4
-        with:
-          name: jech-built-jars-${{ github.run_id }}
-          path: |
-            neoforge/build/libs/jecharacters-*.jar
-            fabric/build/libs/jecharacters-*.jar
-            !**/jecharacters-*-sources.jar
-            !**/jecharacters-*-dev.jar
-          retention-days: 3
-
-  compat-neoforge:
-    needs: build-jech
-    if: ${{ inputs.loader == '' || inputs.loader == 'neoforge' || inputs.loader == 'both' }}
+  compat-1-21-1-neoforge:
+    if: ${{ (inputs.mc_version == 'all' || inputs.mc_version == '1.21.1') && (inputs.loader == 'both' || inputs.loader == 'neoforge') }}
     uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
     with:
+      mc_version: "1.21.1"
       loader: "neoforge"
       suites: ${{ inputs.suites || 'smoke' }}
       concurrency: "2"
-      jech_artifact_name: jech-built-jars-${{ github.run_id }}
+      jech_ref: "1.21.1"
       harness_ref: "compat-harness"
     secrets:
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
 
-  compat-fabric:
-    needs: build-jech
-    if: ${{ inputs.loader == '' || inputs.loader == 'fabric' || inputs.loader == 'both' }}
+  compat-1-21-1-fabric:
+    if: ${{ (inputs.mc_version == 'all' || inputs.mc_version == '1.21.1') && (inputs.loader == 'both' || inputs.loader == 'fabric') }}
     uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
     with:
+      mc_version: "1.21.1"
       loader: "fabric"
       suites: ${{ inputs.suites || 'smoke' }}
       concurrency: "2"
-      jech_artifact_name: jech-built-jars-${{ github.run_id }}
+      jech_ref: "1.21.1"
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  compat-1-21-10-neoforge:
+    if: ${{ (inputs.mc_version == 'all' || inputs.mc_version == '1.21.10') && (inputs.loader == 'both' || inputs.loader == 'neoforge') }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      mc_version: "1.21.10"
+      loader: "neoforge"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  compat-1-21-10-fabric:
+    if: ${{ (inputs.mc_version == 'all' || inputs.mc_version == '1.21.10') && (inputs.loader == 'both' || inputs.loader == 'fabric') }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      mc_version: "1.21.10"
+      loader: "fabric"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  compat-1-21-11-neoforge:
+    if: ${{ (inputs.mc_version == 'active' || (inputs.mc_version == 'all' || inputs.mc_version == '1.21.11')) && (inputs.loader == 'both' || inputs.loader == 'neoforge') }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      mc_version: "1.21.11"
+      loader: "neoforge"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  compat-1-21-11-fabric:
+    if: ${{ (inputs.mc_version == 'active' || (inputs.mc_version == 'all' || inputs.mc_version == '1.21.11')) && (inputs.loader == 'both' || inputs.loader == 'fabric') }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      mc_version: "1.21.11"
+      loader: "fabric"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  compat-26-1-2-neoforge:
+    if: ${{ (inputs.mc_version == 'all' || inputs.mc_version == '26.1.2') && (inputs.loader == 'both' || inputs.loader == 'neoforge') }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      mc_version: "26.1.2"
+      loader: "neoforge"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  compat-26-1-2-fabric:
+    if: ${{ (inputs.mc_version == 'all' || inputs.mc_version == '26.1.2') && (inputs.loader == 'both' || inputs.loader == 'fabric') }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      mc_version: "26.1.2"
+      loader: "fabric"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  compat-26-2-neoforge:
+    if: ${{ (inputs.mc_version == 'active' || (inputs.mc_version == 'all' || inputs.mc_version == '26.2')) && (inputs.loader == 'both' || inputs.loader == 'neoforge') }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      mc_version: "26.2"
+      loader: "neoforge"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  compat-26-2-fabric:
+    if: ${{ (inputs.mc_version == 'active' || (inputs.mc_version == 'all' || inputs.mc_version == '26.2')) && (inputs.loader == 'both' || inputs.loader == 'fabric') }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      mc_version: "26.2"
+      loader: "fabric"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  compat-26-3-neoforge:
+    if: ${{ (inputs.mc_version == 'active' || (inputs.mc_version == 'all' || inputs.mc_version == '26.3')) && (inputs.loader == 'both' || inputs.loader == 'neoforge') }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      mc_version: "26.3"
+      loader: "neoforge"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_ref: "1.21.9+"
+      harness_ref: "compat-harness"
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
+
+  compat-26-3-fabric:
+    if: ${{ (inputs.mc_version == 'active' || (inputs.mc_version == 'all' || inputs.mc_version == '26.3')) && (inputs.loader == 'both' || inputs.loader == 'fabric') }}
+    uses: Towdium/JustEnoughCharacters/.github/workflows/compat-reusable.yml@compat-harness
+    with:
+      mc_version: "26.3"
+      loader: "fabric"
+      suites: ${{ inputs.suites || 'smoke' }}
+      concurrency: "2"
+      jech_ref: "1.21.9+"
       harness_ref: "compat-harness"
     secrets:
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
