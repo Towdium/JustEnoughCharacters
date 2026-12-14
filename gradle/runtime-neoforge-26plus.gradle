@@ -53,6 +53,12 @@ neoForge {
             if (compatHeadlessProp.get().toBoolean()) {
                 systemProperty 'java.awt.headless', 'true'
             }
+            if (mcCompatDir == '26.3' || mcVer.startsWith('26.3')) {
+                def backend = providers.gradleProperty('compatGraphicsBackend').orNull
+                if (backend && !backend.equalsIgnoreCase('DEFAULT')) {
+                    programArguments.addAll('--graphicsBackend', backend.toUpperCase(Locale.ROOT))
+                }
+            }
             jvmArguments.addAll('-Xmx2G')
             logLevel = org.slf4j.event.Level.INFO
         }

@@ -282,26 +282,58 @@ jobs:
           restore-keys: |
             jech-compat-mods-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}-
 
-      - name: Install headless Xvfb and Mesa software OpenGL
+      - name: Install headless Xvfb and version-matched Mesa driver
         run: |
+          MC_VER="${{ steps.meta.outputs.mc_version }}"
           sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
+          case "$MC_VER" in
+            1.21.*|26.1.*|26.2|26.2.*)
+              sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
+              ;;
+            26.3|26.3.*)
+              sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers libvulkan1
+              ;;
+            *)
+              sudo apt-get install -y xvfb mesa-vulkan-drivers libvulkan1
+              ;;
+          esac
 
       - name: Run headless compatibility matrix (${{ steps.meta.outputs.mc_version }} / ${{ steps.meta.outputs.loader }})
         working-directory: harness
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
-          LIBGL_ALWAYS_SOFTWARE: "1"
-          MESA_GL_VERSION_OVERRIDE: "3.3"
+          ALSOFT_DRIVERS: "null"
         run: |
           chmod +x ./gradlew
+          MC_VER="${{ steps.meta.outputs.mc_version }}"
+          CONCURRENCY="${{ inputs.concurrency || '2' }}"
+          MODE="parallel"
+          case "$MC_VER" in
+            1.21.*|26.1.*|26.2|26.2.*)
+              export LIBGL_ALWAYS_SOFTWARE=1
+              export MESA_GL_VERSION_OVERRIDE=3.3
+              ;;
+            26.3|26.3.*)
+              export LIBGL_ALWAYS_SOFTWARE=1
+              export MESA_GL_VERSION_OVERRIDE=3.3
+              export SDL_OPENGL_FORCE_SRGB_FRAMEBUFFER=skip
+              export SDL_AUDIODRIVER=dummy
+              ;;
+            *)
+              export SDL_AUDIODRIVER=dummy
+              ;;
+          esac
+          if [[ "$MC_VER" != 1.21.* ]]; then
+            MODE="serial"
+            CONCURRENCY="1"
+          fi
           xvfb-run -a -s "-screen 0 1280x720x24" \
             ./gradlew runCompatMatrix \
-            -PcompatMcVersion="${{ steps.meta.outputs.mc_version }}" \
+            -PcompatMcVersion="$MC_VER" \
             -PcompatLoader="${{ steps.meta.outputs.loader }}" \
             -PcompatSuites="${{ steps.resolve-suites.outputs.suites }}" \
-            -PcompatMode=parallel \
-            -PcompatConcurrency="${{ inputs.concurrency || '2' }}" \
+            -PcompatMode="$MODE" \
+            -PcompatConcurrency="$CONCURRENCY" \
             -PcompatHeadless=true \
             -PjechJar="${{ steps.resolve-jar.outputs.jar_path }}"
 

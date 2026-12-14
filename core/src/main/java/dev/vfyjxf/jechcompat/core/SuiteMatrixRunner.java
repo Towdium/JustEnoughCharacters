@@ -222,19 +222,56 @@ public final class SuiteMatrixRunner {
             ExecutionMode mode,
             boolean headless
     ) {
+        RunAttempt first = executeAttempt(ps, launchSpec, mode, headless, null);
+        if (!first.result.passed
+                && !first.hadRealReport
+                && supportsGraphicsBackendFlag(ps.spec.mcVersion)
+                && !hasExplicitGraphicsBackend(launchSpec)) {
+            String fallback = chooseFallbackGraphicsBackend(first.recentLines, first.result.error);
+            if (fallback != null) {
+                System.err.printf("[jech-compat][%s] Default graphics backend failed/stalled; auto-retrying with --graphicsBackend %s%n",
+                        ps.spec.id, fallback);
+                try {
+                    Files.deleteIfExists(ps.runDir.resolve("compat-out").resolve("report.json"));
+                } catch (IOException ignored) {
+                }
+                return executeAttempt(ps, launchSpec, mode, headless, fallback).result;
+            }
+        }
+        return first.result;
+    }
+
+    private record RunAttempt(SuiteExecutionResult result, List<String> recentLines, boolean hadRealReport) {}
+
+    private static RunAttempt executeAttempt(
+            PreparedSuite ps,
+            LaunchSpec launchSpec,
+            ExecutionMode mode,
+            boolean headless,
+            String graphicsBackendOverride
+    ) {
         SuiteExecutionResult res = new SuiteExecutionResult();
         res.suiteId = ps.spec.id;
         res.mode = mode.name();
         long start = System.currentTimeMillis();
         ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
+        List<String> recentLines = new ArrayList<>();
+        boolean hadRealReport = false;
         try {
-            List<String> cmd = buildCommand(launchSpec, ps.runDir, headless);
+            List<String> cmd = buildCommand(launchSpec, ps.runDir, headless, graphicsBackendOverride);
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.directory(ps.runDir.toFile());
             pb.redirectErrorStream(true);
+            if (headless && System.getProperty("os.name", "").toLowerCase().contains("linux")) {
+                Map<String, String> env = pb.environment();
+                env.putIfAbsent("SDL_OPENGL_FORCE_SRGB_FRAMEBUFFER", "skip");
+                env.putIfAbsent("SDL_AUDIODRIVER", "dummy");
+                env.putIfAbsent("ALSOFT_DRIVERS", "null");
+            }
 
-            System.out.printf("[jech-compat][%s] Launching client (%s, headless=%s)...%n",
-                    ps.spec.id, mode, headless);
+            System.out.printf("[jech-compat][%s] Launching client (%s, headless=%s%s)...%n",
+                    ps.spec.id, mode, headless,
+                    graphicsBackendOverride != null ? (", graphicsBackend=" + graphicsBackendOverride) : "");
             Process proc = pb.start();
 
             AtomicBoolean killedByMonitor = new AtomicBoolean(false);
@@ -250,7 +287,6 @@ public final class SuiteMatrixRunner {
                 }
             }, hardTimeoutSec, TimeUnit.SECONDS);
 
-            List<String> recentLines = new ArrayList<>();
             AtomicBoolean fastFailScheduled = new AtomicBoolean(false);
             try (BufferedReader reader = new BufferedReader(
                     new InputStreamReader(proc.getInputStream(), StandardCharsets.UTF_8))) {
@@ -283,7 +319,8 @@ public final class SuiteMatrixRunner {
             timeoutTask.cancel(false);
 
             Path outDir = ps.runDir.resolve("compat-out");
-            if (killedByMonitor.get() && !Files.isRegularFile(outDir.resolve("report.json"))) {
+            hadRealReport = Files.isRegularFile(outDir.resolve("report.json"));
+            if (killedByMonitor.get() && !hadRealReport) {
                 writeSyntheticErrorReport(ps.spec, outDir, headless, start, fatalReason.get());
                 res.error = fatalReason.get();
             }
@@ -304,7 +341,54 @@ public final class SuiteMatrixRunner {
             timer.shutdownNow();
             res.durationMs = System.currentTimeMillis() - start;
         }
-        return res;
+        return new RunAttempt(res, recentLines, hadRealReport);
+    }
+
+    private static boolean supportsGraphicsBackendFlag(String mcVersion) {
+        if (mcVersion == null || mcVersion.isBlank()) return false;
+        String[] parts = mcVersion.trim().split("\\.");
+        try {
+            int major = Integer.parseInt(parts[0]);
+            int minor = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+            return major > 26 || (major == 26 && minor >= 3);
+        } catch (NumberFormatException ignored) {
+            return false;
+        }
+    }
+
+    private static boolean hasExplicitGraphicsBackend(LaunchSpec spec) {
+        if (spec == null || spec.programArgs == null) return false;
+        for (String arg : spec.programArgs) {
+            if ("--graphicsBackend".equals(arg)) return true;
+        }
+        return false;
+    }
+
+    private static String chooseFallbackGraphicsBackend(List<String> recentLines, String error) {
+        boolean sawVulkan = false;
+        boolean sawOpenGl = false;
+        boolean sawBackendIssue = (error != null && error.contains("watchdog timeout"));
+        for (String line : recentLines) {
+            if (line == null) continue;
+            if (line.contains("Using graphics backend Vulkan") || line.contains("VulkanBackend") || line.contains("VulkanDevice")) {
+                sawVulkan = true;
+            }
+            if (line.contains("Using graphics backend OpenGL") || line.contains("GlBackend") || line.contains("GlDevice")) {
+                sawOpenGl = true;
+            }
+            if (line.contains("BackendCreationException")
+                    || line.contains("Failed to create window")
+                    || line.contains("SDL_CreateWindow")
+                    || line.contains("No suitable Vulkan")
+                    || line.contains("OPENGL_MISSING")
+                    || line.contains("VULKAN_LOADER_MISSING")) {
+                sawBackendIssue = true;
+            }
+        }
+        if (!sawBackendIssue) return null;
+        if (sawVulkan && !sawOpenGl) return "OPENGL";
+        if (sawOpenGl && !sawVulkan) return "VULKAN";
+        return "OPENGL";
     }
 
     private static boolean matchesFatalBootMarker(String line) {
@@ -338,7 +422,12 @@ public final class SuiteMatrixRunner {
         Files.writeString(outDir.resolve("report.json"), SpecLoader.GSON.toJson(report), StandardCharsets.UTF_8);
     }
 
-    private static List<String> buildCommand(LaunchSpec spec, Path runDir, boolean headless) {
+    private static List<String> buildCommand(
+            LaunchSpec spec,
+            Path runDir,
+            boolean headless,
+            String graphicsBackendOverride
+    ) {
         List<String> cmd = new ArrayList<>();
         String javaExec = (spec.javaExecutable != null && !spec.javaExecutable.isBlank())
                 ? spec.javaExecutable
@@ -371,6 +460,10 @@ public final class SuiteMatrixRunner {
         }
         if (spec.programArgs != null) {
             cmd.addAll(spec.programArgs);
+        }
+        if (graphicsBackendOverride != null && !graphicsBackendOverride.isBlank()) {
+            cmd.add("--graphicsBackend");
+            cmd.add(graphicsBackendOverride);
         }
         if ("fabric".equalsIgnoreCase(spec.loader)) {
             cmd.add("--gameDir");

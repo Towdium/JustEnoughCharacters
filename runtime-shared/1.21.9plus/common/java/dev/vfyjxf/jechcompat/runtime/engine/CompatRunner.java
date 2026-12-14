@@ -824,6 +824,17 @@ public final class CompatRunner {
 
         int exitCode = CompatReport.CompatStatus.PASS.name().equals(report.status) ? 0 : 1;
         Runtime.getRuntime().addShutdownHook(new Thread(() -> Runtime.getRuntime().halt(exitCode)));
+        Thread exitGuard = new Thread(() -> {
+            try {
+                Thread.sleep(5_000L);
+            } catch (InterruptedException ignored) {
+                return;
+            }
+            LOG.warn("Client shutdown did not complete within 5s after writing report.json; forcing halt({})", exitCode);
+            Runtime.getRuntime().halt(exitCode);
+        }, "jech-compat-exit-guard");
+        exitGuard.setDaemon(true);
+        exitGuard.start();
         mc.stop();
     }
 

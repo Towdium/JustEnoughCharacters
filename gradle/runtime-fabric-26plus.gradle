@@ -149,6 +149,12 @@ tasks.register('exportCompatLaunchSpec') {
                 '--assetsDir', assetsDir.absolutePath,
                 '--accessToken', '0'
         ]
+        if (mcCompatDir == '26.3' || mcVer.startsWith('26.3')) {
+            def backend = providers.gradleProperty('compatGraphicsBackend').orNull
+            if (backend && !backend.equalsIgnoreCase('DEFAULT')) {
+                progArgsAll.addAll(['--graphicsBackend', backend.toUpperCase(Locale.ROOT)])
+            }
+        }
 
         def launcher = javaToolchains.launcherFor {
             languageVersion = JavaLanguageVersion.of(25)
