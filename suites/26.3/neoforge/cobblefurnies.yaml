@@ -15,13 +15,13 @@ environment:
     - source: modrinth
       name: kotlin-for-forge
       slug: kotlin-for-forge
-      version: "9ZlVvei8" # kotlinforforge-5.12.0-all.jar
+      version: "XGrr806v" # kotlinforforge-6.6.0-all.jar
       version_strategy: latest_release
       resolve_dependencies: false
     - source: modrinth
       name: cobblefurnies
       slug: cobblefurnies
-      version: "DF2yOg9I" # CobbleFurnies-NeoForge-26.3-1.2.1.jar
+      version: "yov2fVOd" # CobbleFurnies-NeoForge-26.3-1.2.1.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: decocraft
       slug: decocraft
-      version: "Z8xm2POI" # decocraft-3.0.11-26.3-neoforge.jar
+      version: "a2YrhS5n" # decocraft-4.0.1-26.3-neoforge.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
