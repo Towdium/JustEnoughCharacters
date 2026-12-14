@@ -316,6 +316,7 @@
   "dev.dubhe.anvilcraft.integration.StorageJeiBridge:cache(Ljava/lang/String;Ljava/lang/reflect/Method;)V", # AnvilCraft storage JEI bridge
 ]
 "regExp": [
+  "vazkii.psi.client.gui.widget.PiecePanelWidget:updatePanelButtons()V", # Psi (Spell Programmer search, since 1.21.1)
   'appeng.client.gui.me.search.SearchPredicates:lambda$createNamePredicate$3(Ljava/util/regex/Pattern;Lappeng/menu/me/common/GridInventoryEntry;)Z', #Applied Energistics (Since 2-12.9.5)
   'dev.emi.emi.search.RegexTooltipQuery:matches(Ldev/emi/emi/api/stack/EmiStack;)Z', #EMI regex search
   'com.tom.storagemod.gui.AbstractStorageTerminalScreen:updateSearch()V', # Tom's Simple Storage Mod
@@ -345,6 +346,8 @@
 ]
 
 "startsWith": [
+  "vazkii.psi.client.gui.widget.PiecePanelWidget:rankTextToken(Ljava/lang/String;Ljava/lang/String;)I", # Psi (Spell Programmer search, since 1.21.1)
+  "vazkii.psi.client.gui.widget.PiecePanelWidget:ranking(Ljava/lang/String;Lvazkii/psi/api/spell/SpellPiece;)I", # Psi (Spell Programmer search, since 1.21.1)
   "com.denfop.screen.ScreenVeinSensor:drawForegroundLayer(Lnet/minecraft/client/gui/GuiGraphics;II)V", # Industrial Upgrade (since 3.4.0.13)
   "com.denfop.screen.ScreenVeinSensor:mouseClicked(III)V", # Industrial Upgrade (since 3.4.0.13)
   "com.denfop.screen.ScreenVeinSensor:drawGuiContainerBackgroundLayer(Lnet/minecraft/client/gui/GuiGraphics;FII)V", # Industrial Upgrade (since 3.4.0.13)
