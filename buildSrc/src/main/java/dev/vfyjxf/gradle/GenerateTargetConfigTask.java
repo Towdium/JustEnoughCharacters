@@ -48,6 +48,7 @@ public abstract class GenerateTargetConfigTask extends DefaultTask {
             var project = getProject();
             Path targetsJsonPath = getConfigFile().getAsFile().get().toPath();
             boolean fabric = project.getName().contains("fabric");
+            boolean obfuscatedFabric = fabric && (project.getName().contains("legacy") || project.getName().contains("1.21"));
 
             //region read all generator config files
             for (File file : configFiles) {
@@ -84,6 +85,9 @@ public abstract class GenerateTargetConfigTask extends DefaultTask {
                     targets = targets.stream()
                             .filter(GenerateTargetConfigTask::notContainsFluidStack)
                             .map(mapped -> {
+                                if (!obfuscatedFabric) {
+                                    return mapped;
+                                }
                                 for (var mappingEntry : mappings.entrySet()) {
                                     if (mapped.contains(mappingEntry.getKey())) {
                                         mapped = mapped.replace(mappingEntry.getKey(), mappingEntry.getValue());

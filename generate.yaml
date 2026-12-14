@@ -44,6 +44,7 @@
   "com.klikli_dev.modonomicon.book.page.BookRecipePage:matchesQuery(Ljava/lang/String;Lnet/minecraft/world/level/Level;)Z", # Modonomicon (since 26.1.2-1.146.0)
   "com.klikli_dev.modonomicon.book.page.BookSpotlightPage:matchesQuery(Ljava/lang/String;Lnet/minecraft/world/level/Level;)Z", # Modonomicon (since 26.1.2-1.146.0)
   "com.klikli_dev.modonomicon.book.page.BookTextPage:matchesQuery(Ljava/lang/String;Lnet/minecraft/world/level/Level;)Z", # Modonomicon (since 26.1.2-1.146.0)
+  "de.maxanier.guideapi.core.gui.SearchScreen:getMatches(Lde/maxanier/guideapi/api/book/Book;Ljava/lang/String;Lnet/minecraft/world/entity/player/Player;)Ljava/util/List;", # Guide-API VP (since 26.1.2-3.0.0-beta.1)
   "com.rwtema.extrautils2.transfernodes.TileIndexer$ContainerIndexer$WidgetItemRefButton:lambda$getRef$0([Ljava/lang/String;Lcom/rwtema/extrautils2/utils/datastructures/ItemRef;)Z", #Extra Utilities
   "vazkii.botania.api.corporea.CorporeaRequestDefaultMatchers$CorporeaStringMatcher:equalOrContain(Ljava/lang/String;)Z", #Botania (Corporea)
   "vazkii.patchouli.client.book.BookEntry:isFoundByQuery(Ljava/lang/String;)Z", #Patchouli (Botania)
