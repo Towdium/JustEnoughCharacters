@@ -1,0 +1,62 @@
+id: actually_additions
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies Actually Additions 1.21.1 Patchouli booklet pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: actually-additions
+      slug: actually-additions
+      version: "iNeJmgFj" # actuallyadditions-1.3.26+mc1.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  settle_ticks: 20
+
+scenarios:
+  - name: actually_additions_booklet_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: run_command
+        command: "open-patchouli-book @p actuallyadditions:booklet"
+      - action: await_screen
+        class_contains: "GuiBookLanding"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: widget_text, value: "总目录" }
+      - action: await_screen
+        class_contains: "GuiBookIndex"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: probe_window_start
+        window_id: aa_book_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "shiyou"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "actually_additions_patchouli_jech_hook"
+        window_id: aa_book_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "vazkii.patchouli."
+        min_calls: 1
+      - action: close_screen

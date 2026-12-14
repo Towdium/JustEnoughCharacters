@@ -1,0 +1,97 @@
+id: rftools_dim
+mc_version: "26.3"
+loader: neoforge
+description: "Verifies RFTools Dimensions 26.3 Dimlet Workbench pinyin search with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: rftools-dimensions
+      slug: rftools-dimensions
+      version: "8CzTSyt5" # rftoolsdim-26.3-15.0.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  clear_box:
+    from: [-3, 0, -3]
+    to: [3, 3, 3]
+  blocks:
+    - pos: [0, 0, 0]
+      block: "rftoolsdim:dimlet_workbench"
+    - pos: [1, 0, 0]
+      block: "rftoolsdim:knowledge_holder"
+  player:
+    pos: [0.5, 0.0, 2.0]
+    look_at: [0.5, 0.5, 0.5]
+    gamemode: creative
+    hotbar_slot: 0
+  settle_ticks: 20
+
+scenarios:
+  - name: rftools_dim_workbench_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "GuiWorkbench"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "rftools_dim_workbench_open.json"
+
+      # Click "All" button (rx=0.618, ry=0.594) to show all dimlets in the list
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.618, y_percent: 0.594 }
+      - action: wait_ticks
+        ticks: 15
+      - action: dump_ui_tree
+        save_as: "rftools_dim_workbench_all.json"
+
+      # McJtyLib filter box is at top-right of GuiWorkbench (rx=0.563, ry=0.273)
+      - action: probe_window_start
+        window_id: rftdim_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.563, y_percent: 0.273 }
+        text: "efficiency"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "rftools_dim_workbench_search.json"
+      - action: assert_jech_triggered
+        label: "rftools_dim_jech_hook"
+        window_id: rftdim_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "mcjty.rftoolsdim."
+        min_calls: 1
+      - action: assert_results
+        label: "rftools_dim_search_results"
+        extractor: { type: rendered_texts, region: [0.49, 0.29, 0.64, 0.57], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["efficiency"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.563, y_percent: 0.273 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "rftools_dim_negative_control"
+        extractor: { type: rendered_texts, region: [0.49, 0.29, 0.64, 0.57], exclude_editbox: true }
+        max_count: 0
+
+      - action: close_screen

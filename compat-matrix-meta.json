@@ -558,7 +558,8 @@
     "modonomicon": {
       "name": "Modonomicon",
       "suite_ids": [
-        "modonomicon"
+        "modonomicon",
+        "occultism"
       ],
       "modrinth": "modonomicon",
       "curseforge": 538392,
@@ -993,7 +994,10 @@
       ],
       "overrides": {
         "1.12.2": "Y"
-      }
+      },
+      "suite_ids": [
+        "psi"
+      ]
     },
     "touhoulittlemaid": {
       "name": "Touhou Little Maid",
@@ -1013,7 +1017,10 @@
         "crazypants.enderio.",
         "com.enderio."
       ],
-      "modrinth": "enderio"
+      "modrinth": "enderio",
+      "overrides": {
+        "1.21.1": "NA"
+      }
     },
     "jecalculation": {
       "name": "Just Enough Calculation",
@@ -1051,6 +1058,9 @@
       "package_prefixes": [
         "de.mari_023.fabric.ae2wtlib.",
         "tfar.ae2wt."
+      ],
+      "suite_ids": [
+        "ae2wtlib"
       ]
     },
     "create_more_package_couriers": {
@@ -1117,6 +1127,9 @@
       "modrinth": "actually-additions",
       "package_prefixes": [
         "de.ellpeck.actuallyadditions."
+      ],
+      "suite_ids": [
+        "actually_additions"
       ]
     },
     "super_factory_manager": {
@@ -1124,7 +1137,10 @@
       "modrinth": "super-factory-manager",
       "package_prefixes": [
         "ca.teamdman.sfm."
-      ]
+      ],
+      "overrides": {
+        "1.21.1": "NA"
+      }
     },
     "astral_sorcery": {
       "name": "Astral Sorcery",
@@ -1181,9 +1197,6 @@
       "package_prefixes": [
         "com.noobfly.containersearcher."
       ],
-      "overrides": {
-        "1.21.11": "N"
-      },
       "suite_ids": [
         "container_searcher"
       ]

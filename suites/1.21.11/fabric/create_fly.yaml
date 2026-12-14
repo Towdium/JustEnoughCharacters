@@ -1,0 +1,130 @@
+id: create_fly
+mc_version: "1.21.11"
+loader: fabric
+description: "Verifies Create Fly 1.21.11 (Fabric) StockKeeperRequestScreen pinyin search with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: create-fly
+      slug: create-fly
+      version: "fn0H9rSj" # create-fly-1.21.11-6.0.9-5.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.5]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "create:stock_ticker"
+        count: 1
+  blocks:
+    - pos: [0, 0, 0]
+      block: "minecraft:stone"
+    - pos: [-1, 1, 0]
+      block: "create:blaze_burner[blaze=smouldering]"
+    - pos: [2, 1, 0]
+      block: "minecraft:chest"
+    - pos: [1, 1, 0]
+      block: "create:packager[facing=west,linked=false]"
+    - pos: [1, 2, 0]
+      block: "create:stock_link[face=floor,facing=south]"
+  settle_ticks: 20
+
+scenarios:
+  - name: create_stock_keeper_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # Populate chest at [2, -59, 0] with diamond and gold_ingot
+      - action: run_command
+        command: "item replace block 2 -59 0 container.0 with minecraft:diamond 16"
+      - action: run_command
+        command: "item replace block 2 -59 0 container.1 with minecraft:gold_ingot 16"
+      - action: wait_ticks
+        ticks: 6
+      # Bind Stock Ticker in hand to the Stock Link at [1,2,0], then place Stock Ticker at [0,1,0]
+      - action: hotbar_select
+        slot: 0
+      - action: wait_ticks
+        ticks: 4
+      - action: interact_block
+        pos: [1, 2, 0]
+        face: south
+        hand: main
+        sneak: false
+      - action: wait_ticks
+        ticks: 6
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: up
+        hand: main
+        sneak: false
+      - action: wait_ticks
+        ticks: 20
+      # Switch to empty hand and right-click Blaze Burner beside Stock Ticker to open StockKeeperRequestScreen
+      - action: hotbar_select
+        slot: 1
+      - action: wait_ticks
+        ticks: 4
+      - action: interact_block
+        pos: [-1, 1, 0]
+        face: south
+        hand: main
+        sneak: false
+      - action: await_screen
+        class_contains: "StockKeeperRequestScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 15
+      - action: dump_ui_tree
+        save_as: "create_initial.json"
+
+      # Pinyin search ("zuanshi" -> "钻石", filters out "金锭")
+      - action: probe_window_start
+        window_id: create_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "create_search.json"
+      - action: assert_jech_triggered
+        label: "create_jech_hook"
+        window_id: create_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.zurrtum.create."
+        min_calls: 1
+      - action: assert_results
+        label: "create_pinyin_results"
+        extractor: { type: rendered_items, region: [0.36, 0.08, 0.64, 0.80] }
+        min_count: 1
+        expect_contains: ["钻石"]
+        expect_not_contains: ["金锭"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "create_negative_control"
+        extractor: { type: rendered_items, region: [0.36, 0.08, 0.64, 0.80] }
+        expect_not_contains: ["钻石", "金锭"]
+
+      - action: close_screen

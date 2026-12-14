@@ -1,0 +1,80 @@
+id: easy_npc
+mc_version: "26.3"
+loader: fabric
+description: "Verifies Easy NPC 26.3 PresetBrowserScreen search matching with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: easy-npc
+      slug: easy-npc
+      version: "goLrzAK7" # easy_npc_bundle-fabric-26.3-7.21.0.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "easy_npc_config_ui:preset_browser"
+        count: 1
+  settle_ticks: 20
+
+scenarios:
+  - name: easy_npc_preset_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: use_item
+        hand: main
+      - action: await_screen
+        class_contains: "PresetBrowserScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+
+      # Search ("teller" -> "Bank Teller") -> covers PresetBrowserScreen:matchesFilters
+      - action: probe_window_start
+        window_id: easynpc_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.143, y_percent: 0.067 }
+        text: "teller"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "easy_npc_search.json"
+      - action: assert_jech_triggered
+        label: "easy_npc_jech_hook"
+        window_id: easynpc_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "de.markusbordihn.easynpc."
+        min_calls: 1
+      - action: assert_results
+        label: "easy_npc_search_results"
+        extractor: { type: rendered_texts, region: [0.00, 0.15, 0.22, 0.95], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["Bank Teller"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.143, y_percent: 0.067 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "easy_npc_negative_control"
+        extractor: { type: rendered_texts, region: [0.00, 0.15, 0.22, 0.95], exclude_editbox: true }
+        expect_not_contains: ["Bank Teller"]
+
+      - action: close_screen

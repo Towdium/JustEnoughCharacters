@@ -1,0 +1,39 @@
+id: ae2wtlib
+mc_version: "1.21.1"
+loader: neoforge
+description: "Verifies AE2 Wireless Terminals (ae2wtlib) 1.21.1 search with JECh."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: applied-energistics-2-wireless-terminals
+      slug: applied-energistics-2-wireless-terminals
+      version: "2qu7ZbnL" # ae2wtlib-19.6.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: ae2wtlib_probe
+    timeout_ms: 90000
+    scene:
+      preset: ae2_full_terminals
+      origin: [0, -60, 0]
+    steps:
+      - action: wait_ticks
+        ticks: 20
+      - action: interact_block
+        pos: [-1, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "CraftingTermScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: close_screen

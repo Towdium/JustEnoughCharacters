@@ -1,0 +1,89 @@
+id: better_stats
+mc_version: "26.2"
+loader: fabric
+description: "Verifies Better Statistics Screen 26.2 SUStat:matchesSearchQuery pinyin search with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: better-stats
+      slug: better-stats
+      version: "ga3HGfK0" # betterstats-5.5.6+fn-26.2.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: better_stats_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: "escape"
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: click_widget
+        locator: { type: widget_text, value: "统计信息" }
+      - action: await_screen
+        class_contains: "betterstats"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 15
+      - action: dump_ui_tree
+        save_as: "better_stats_open.json"
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.145, y_percent: 0.058 }
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("youxi" -> 游戏时长) -> covers SUStat:matchesSearchQuery
+      # TCDCommons updates element hover state on render(), so hover+click first, wait 2 frames, then type
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.14, y_percent: 0.218 }
+      - action: wait_frames
+        frames: 2
+      - action: probe_window_start
+        window_id: bstats_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.14, y_percent: 0.218 }
+        text: "shijie"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "better_stats_search.json"
+      - action: assert_jech_triggered
+        label: "better_stats_jech_hook"
+        window_id: bstats_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.thecsdev."
+        min_calls: 1
+      - action: assert_results
+        label: "better_stats_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.30, 0.15, 0.90, 0.85], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["世界打开时间"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.14, y_percent: 0.218 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "better_stats_negative_control"
+        extractor: { type: rendered_texts, region: [0.30, 0.15, 0.90, 0.85], exclude_editbox: true }
+        expect_not_contains: ["世界打开时间"]
+
+      - action: close_screen

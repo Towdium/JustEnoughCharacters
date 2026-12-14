@@ -1,0 +1,91 @@
+id: item_alchemy
+mc_version: "1.21.1"
+loader: fabric
+description: "Verifies Item Alchemy 1.21.1 Alchemy Table pinyin search with JECh."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 220
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: item-alchemy
+      slug: item-alchemy
+      version: "8atjJiCK" # itemalchemy-1.4.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  blocks:
+    - pos: [0, 0, 0]
+      block: "itemalchemy:alchemy_table"
+  player:
+    pos: [0.5, 0.0, 2.0]
+    look_at: [0.5, 0.5, 0.5]
+    gamemode: creative
+    hotbar_slot: 2
+    give_items:
+      - slot: 0
+        item: "minecraft:diamond"
+        count: 1
+      - slot: 1
+        item: "minecraft:gold_ingot"
+        count: 1
+  settle_ticks: 20
+
+scenarios:
+  - name: item_alchemy_table_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "AlchemyTable"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      # Burn diamond (hotbar slot 0) and gold ingot (hotbar slot 1) into the fire slot to learn them
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.415, y_percent: 0.695 }
+      - action: wait_ticks
+        ticks: 4
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.436, y_percent: 0.535 }
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.436, y_percent: 0.695 }
+      - action: wait_ticks
+        ticks: 4
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.436, y_percent: 0.535 }
+      - action: wait_ticks
+        ticks: 8
+      - action: probe_window_start
+        window_id: ia_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "item_alchemy_jech_hook"
+        window_id: ia_py
+        hooks: ["Match.contains", "Match.searcher", "Match.matcher"]
+        caller_prefix: "net.pitan76.itemalchemy."
+        min_calls: 1
+      - action: assert_results
+        label: "item_alchemy_pinyin_results"
+        extractor: { type: rendered_items, region: [0.49, 0.28, 0.63, 0.52] }
+        min_count: 1
+        expect_contains: ["钻石"]
+        expect_not_contains: ["金锭"]
+      - action: close_screen

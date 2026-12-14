@@ -1,0 +1,68 @@
+id: ae2wtlib
+mc_version: "26.3"
+loader: neoforge
+description: "Verifies AE2 Wireless Terminals (ae2wtlib) 26.3 crafting terminal search with JECh 4.6.9+."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: ae2
+      slug: ae2
+      version: "xByGLM4z" # appliedenergistics2-26.3.3-alpha.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: applied-energistics-2-wireless-terminals
+      slug: applied-energistics-2-wireless-terminals
+      version: "da18jNAV" # ae2wtlib-26.3.3-beta.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: ae2wtlib_crafting_terminal_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: ae2_full_terminals_26
+      origin: [16, -60, 0]
+    steps:
+      - action: wait_ticks
+        ticks: 25
+      - action: interact_block
+        pos: [-1, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "CraftingTermScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "钻石"
+      - action: wait_ticks
+        ticks: 10
+      - action: probe_window_start
+        window_id: ae2wt_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "ae2wtlib_ae2_jech_hook"
+        window_id: ae2wt_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "appeng.client.gui.me.search.NameSearchPredicate"
+        min_calls: 1
+      - action: assert_results
+        label: "ae2wtlib_pinyin_results"
+        extractor: { type: rendered_items, region: [0.25, 0.12, 0.75, 0.55] }
+        min_count: 1
+        expect_contains: ["钻石"]
+      - action: close_screen
