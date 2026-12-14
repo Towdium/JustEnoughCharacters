@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: jei
       slug: jei
-      version: "E9rh5OqA" # jei-26.3-fabric-31.25.0.136.jar
+      version: "s5IfQyC6" # jei-26.3-fabric-31.24.0.132.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

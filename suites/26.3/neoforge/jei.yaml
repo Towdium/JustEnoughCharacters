@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: jei
       slug: jei
-      version: "h0ChCCm1" # jei-26.3-neoforge-31.25.0.136.jar
+      version: "Hod891eG" # jei-26.3-neoforge-31.24.0.132.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
