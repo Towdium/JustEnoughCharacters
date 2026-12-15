@@ -32,16 +32,17 @@ function initializeCoreMod() {
                 var list = method.instructions;
                 for (var i = 0; i < list.size(); i++) {
                     var node = list.get(i);
-                    if (node.getOpcode() === opcodes.INVOKEVIRTUAL) {
+                    if (node.getOpcode() === Ops.INVOKEVIRTUAL) {
                         var methodInsn = node;
                         if (methodInsn.owner === 'java/util/regex/Pattern' && methodInsn.name === 'matcher' && methodInsn.desc === '(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;') {
-                            list.insert(node.getPrevious(), new insn(opcodes.INVOKESTATIC,
+                            list.insertBefore(node, new InsnMethod(Ops.INVOKESTATIC,
                                 "me/towdium/jecharacters/utils/Match", "wrap",
                                 "(Ljava/lang/String;)Ljava/lang/String;", false));
                             return method;
                         }
                     }
                 }
+                return method;
             }
         }
     }

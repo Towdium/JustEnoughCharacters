@@ -42,6 +42,15 @@ public class JeiTransformer implements ITransformer {
                         "<init>",
                         "()V"
                 ));
+        ITransformer.findMethod(node, "<init>", "(Lmezz/jei/api/runtime/IIngredientManager;Lmezz/jei/common/config/IIngredientFilterConfig;Lmezz/jei/api/helpers/IColorHelper;)V")
+                .ifPresent(method -> ITransformer.transformInvokeLambda(method,
+                        "mezz/jei/core/search/suffixtree/GeneralizedSuffixTree",
+                        "<init>",
+                        "()V",
+                        "me/towdium/jecharacters/utils/FakeTree",
+                        "<init>",
+                        "()V"
+                ));
         ITransformer.findMethod(node, "parseSearchTokens", "(Ljava/lang/String;)Lmezz/jei/gui/ingredients/IngredientFilter$SearchTokens;")
                 .ifPresent(method -> {
                             InsnList list = method.instructions;

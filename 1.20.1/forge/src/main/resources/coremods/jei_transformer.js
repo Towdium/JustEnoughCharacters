@@ -17,15 +17,6 @@ function initializeCoreMod() {
                 'type': 'METHOD',
                 'class': 'mezz.jei.gui.search.ElementPrefixParser',
                 'methodName': "<init>",
-                'methodDesc': '()V'
-            },
-            'transformer': transform
-        },
-        'jei-Parser-3':{
-            'target': {
-                'type': 'METHOD',
-                'class': 'mezz.jei.gui.search.ElementPrefixParser',
-                'methodName': "<init>",
                 'methodDesc': '(Lmezz/jei/api/runtime/IIngredientManager;Lmezz/jei/common/config/IIngredientFilterConfig;Lmezz/jei/api/helpers/IColorHelper;)V'
             },
             'transformer': transform
@@ -35,22 +26,23 @@ function initializeCoreMod() {
                 'type': 'METHOD',
                 'class': 'mezz.jei.gui.ingredients.IngredientFilter',
                 'methodName': 'parseSearchTokens',
-                'methodDesc': '(Ljava/lang/String;)Lmezz/jei/ingredients/IngredientFilter$SearchTokens;'
+                'methodDesc': '(Ljava/lang/String;)Lmezz/jei/gui/ingredients/IngredientFilter$SearchTokens;'
             },
             'transformer': function (method) {
                 var list = method.instructions;
                 for (var i = 0; i < list.size(); i++) {
                     var node = list.get(i);
-                    if (node.getOpcode() === opcodes.INVOKEVIRTUAL) {
+                    if (node.getOpcode() === Ops.INVOKEVIRTUAL) {
                         var methodInsn = node;
                         if (methodInsn.owner === 'java/util/regex/Pattern' && methodInsn.name === 'matcher' && methodInsn.desc === '(Ljava/lang/CharSequence;)Ljava/util/regex/Matcher;') {
-                            list.insert(node.getPrevious(), new insn(opcodes.INVOKESTATIC,
+                            list.insertBefore(node, new InsnMethod(Ops.INVOKESTATIC,
                                 "me/towdium/jecharacters/utils/Match", "wrap",
                                 "(Ljava/lang/String;)Ljava/lang/String;", false));
                             return method;
                         }
                     }
                 }
+                return method;
             }
         }
     }

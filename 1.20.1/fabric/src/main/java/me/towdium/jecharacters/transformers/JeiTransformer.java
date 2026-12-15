@@ -33,7 +33,7 @@ public class JeiTransformer implements ITransformer {
                         "()V"
                 ));
 
-        ITransformer.findMethod(node, "<init>", "(Lmezz/jei/common/ingredients/RegisteredIngredients;Lmezz/jei/common/config/IIngredientFilterConfig;)V")
+        ITransformer.findMethod(node, "<init>", "(Lmezz/jei/api/runtime/IIngredientManager;Lmezz/jei/common/config/IIngredientFilterConfig;Lmezz/jei/api/helpers/IColorHelper;)V")
                 .ifPresent(method -> ITransformer.transformInvokeLambda(method,
                         "mezz/jei/core/search/suffixtree/GeneralizedSuffixTree",
                         "<init>",
@@ -43,7 +43,7 @@ public class JeiTransformer implements ITransformer {
                         "()V"
                 ));
 
-        ITransformer.findMethod(node, "parseSearchTokens", "(Ljava/lang/String;)Lmezz/jei/common/ingredients/IngredientFilter$SearchTokens;")
+        ITransformer.findMethod(node, "parseSearchTokens", "(Ljava/lang/String;)Lmezz/jei/gui/ingredients/IngredientFilter$SearchTokens;")
                 .ifPresent(method -> {
                             InsnList list = method.instructions;
                             for (int i = 0; i < list.size(); i++) {

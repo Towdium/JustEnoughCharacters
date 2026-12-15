@@ -159,5 +159,5 @@ var transStartsWith = function (method) {
 };
 
 function logMsg(msg) {
-    api.log('INFO', msg, ['a'])
+    Api.log('INFO', msg, ['a'])
 }
