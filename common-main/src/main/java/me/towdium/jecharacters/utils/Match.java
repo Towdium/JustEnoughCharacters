@@ -82,6 +82,7 @@ public class Match {
     }
 
     public static String wrap(String s) {
+        if (s == null) return null;
         return JechConfig.enableQuote ? '"' + s + '"' : s;
     }
 
@@ -117,6 +118,7 @@ public class Match {
     }
 
     public static Matcher matcher(Pattern test, CharSequence name) {
+        if (test == null || name == null) return p.matcher("");
         boolean result;
         if ((test.flags() & Pattern.CASE_INSENSITIVE) != 0 || (test.flags() & Pattern.UNICODE_CASE) != 0) {
             result = matches(name.toString().toLowerCase(), test.toString().toLowerCase());
@@ -127,6 +129,7 @@ public class Match {
     }
 
     public static boolean matches(String s1, String s2) {
+        if (s1 == null || s2 == null) return false;
         boolean start = s2.startsWith(".*");
         boolean end = s2.endsWith(".*");
         if (start && end && s2.length() < 4) end = false;

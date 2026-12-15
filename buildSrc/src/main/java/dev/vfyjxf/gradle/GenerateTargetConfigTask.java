@@ -20,8 +20,8 @@ import java.util.stream.Collectors;
 
 public abstract class GenerateTargetConfigTask extends DefaultTask {
 
-    private static final String TARGETS_JSON = "targets.json";
     private static final String FLUID_STACK = "Lnet/minecraftforge/fluids/FluidStack";
+    private static final Set<String> STRUCTURED_SECTIONS = Set.of("lucene", "shadowLucene");
 
     @InputFile
     public abstract RegularFileProperty getMappingsFile();
@@ -35,13 +35,15 @@ public abstract class GenerateTargetConfigTask extends DefaultTask {
     @OutputFile
     public abstract RegularFileProperty getConfigFile();
 
-
     @TaskAction
     public void generateConfig() {
         Set<File> configFiles = getTargetConfig().getFiles();
         File mappingFile = getMappingsFile().get().getAsFile();
         Yaml yaml = new Yaml();
-        Map<String, Set<String>> allTypedTargets = new HashMap<>();
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        Map<String, Set<String>> allTypedTargets = new LinkedHashMap<>();
+        Map<String, List<JsonObject>> structuredSections = new LinkedHashMap<>();
+
         try {
             Map<String, List<Map<String, String>>> mappings = mappingFile.exists() && mappingFile.isFile() ?
                     yaml.load(Files.readString(mappingFile.toPath())) : new HashMap<>();
@@ -51,31 +53,43 @@ public abstract class GenerateTargetConfigTask extends DefaultTask {
             // Forge 1.16.5 ships in the MCP namespace, other versions keep Mojang class names.
             boolean mcp = !fabric && project.getPath().contains("1.16.5");
 
-            //region read all generator config files
             for (File file : configFiles) {
                 if (file == null || !file.isFile()) continue;
-                String extension = getFileExtension(file.getName());
-                if (!extension.equals("yaml")) continue;
+                if (!getFileExtension(file.getName()).equals("yaml")) continue;
 
-                try {
-                    Map<String, List<String>> typedConfig = yaml.load(Files.readString(file.toPath()));
-                    for (var entry : typedConfig.entrySet()) {
-                        var type = entry.getKey();
-                        var targets = entry.getValue()
-                                .stream()
+                Map<String, Object> rawConfig = yaml.load(Files.readString(file.toPath()));
+                if (rawConfig == null) continue;
+
+                for (var entry : rawConfig.entrySet()) {
+                    String type = entry.getKey();
+                    Object value = entry.getValue();
+                    if (!(value instanceof List<?> rawList)) continue;
+
+                    if (STRUCTURED_SECTIONS.contains(type)) {
+                        List<JsonObject> sectionList = structuredSections.computeIfAbsent(type, k -> new ArrayList<>());
+                        for (Object item : rawList) {
+                            if (item instanceof Map<?, ?>) {
+                                JsonObject obj = gson.toJsonTree(item).getAsJsonObject();
+                                if (fabric) {
+                                    remapJsonStrings(obj, mappings, "intermediary");
+                                } else if (mcp) {
+                                    remapJsonStrings(obj, mappings, "mcp");
+                                }
+                                sectionList.add(obj);
+                            }
+                        }
+                    } else {
+                        List<String> targets = rawList.stream()
+                                .filter(String.class::isInstance)
+                                .map(String.class::cast)
                                 .filter(this::checkTargetFormat)
                                 .distinct()
                                 .toList();
                         allTypedTargets.computeIfAbsent(type, k -> new TreeSet<>()).addAll(targets);
                     }
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
                 }
-
             }
-            //endregion
 
-            //region map yaml to json
             JsonObject targetsJson = new JsonObject();
 
             for (var entry : allTypedTargets.entrySet()) {
@@ -98,20 +112,34 @@ public abstract class GenerateTargetConfigTask extends DefaultTask {
                 typedJson.add("additional", new JsonArray());
                 targetsJson.add(type, typedJson);
             }
+
+            for (var entry : structuredSections.entrySet()) {
+                JsonArray defaultArray = new JsonArray();
+                Map<String, JsonObject> byId = new LinkedHashMap<>();
+                List<JsonObject> anonymous = new ArrayList<>();
+                for (JsonObject obj : entry.getValue()) {
+                    String id = obj.has("id") && obj.get("id").isJsonPrimitive() ? obj.get("id").getAsString() : "";
+                    if (!id.isEmpty()) {
+                        byId.put(id, obj);
+                    } else {
+                        anonymous.add(obj);
+                    }
+                }
+                byId.values().forEach(defaultArray::add);
+                anonymous.forEach(defaultArray::add);
+                JsonObject sectionJson = new JsonObject();
+                sectionJson.add("default", defaultArray);
+                sectionJson.add("additional", new JsonArray());
+                targetsJson.add(entry.getKey(), sectionJson);
+            }
+
             targetsJson.add("removals", new JsonArray());
             targetsJson.add("suffixClassName", new JsonPrimitive(getSuffixClassName().get()));
 
-            //endregion
-            //region write to file
-            Gson gson = new GsonBuilder()
-                    .setPrettyPrinting()
-                    .create();
             String jsonStr = gson.toJson(targetsJson);
             File jsonFile = targetsJsonPath.toFile();
-            if (jsonFile.exists()) {
-                if (!jsonFile.delete()) {
-                    throw new RuntimeException("Failed to delete existing targets.json file: " + jsonFile.getAbsolutePath());
-                }
+            if (jsonFile.exists() && !jsonFile.delete()) {
+                throw new RuntimeException("Failed to delete existing targets.json file: " + jsonFile.getAbsolutePath());
             }
             Files.createDirectories(targetsJsonPath.getParent());
             Files.writeString(targetsJsonPath,
@@ -119,13 +147,33 @@ public abstract class GenerateTargetConfigTask extends DefaultTask {
                     StandardCharsets.UTF_8,
                     StandardOpenOption.CREATE, StandardOpenOption.WRITE
             );
-            try {
-                JsonParser.parseString(Files.readString(targetsJsonPath));
-            } catch (JsonSyntaxException e) {
-                throw new RuntimeException(e);
-            }
+            JsonParser.parseString(Files.readString(targetsJsonPath));
         } catch (IOException e) {
             throw new RuntimeException(e);
+        }
+    }
+
+    private static void remapJsonStrings(JsonElement element, Map<String, List<Map<String, String>>> mappings, String namespace) {
+        if (element.isJsonObject()) {
+            JsonObject obj = element.getAsJsonObject();
+            for (String key : new ArrayList<>(obj.keySet())) {
+                JsonElement child = obj.get(key);
+                if (child.isJsonPrimitive() && child.getAsJsonPrimitive().isString()) {
+                    obj.addProperty(key, remap(child.getAsString(), mappings, namespace));
+                } else {
+                    remapJsonStrings(child, mappings, namespace);
+                }
+            }
+        } else if (element.isJsonArray()) {
+            JsonArray array = element.getAsJsonArray();
+            for (int i = 0; i < array.size(); i++) {
+                JsonElement child = array.get(i);
+                if (child.isJsonPrimitive() && child.getAsJsonPrimitive().isString()) {
+                    array.set(i, new JsonPrimitive(remap(child.getAsString(), mappings, namespace)));
+                } else {
+                    remapJsonStrings(child, mappings, namespace);
+                }
+            }
         }
     }
 
@@ -171,5 +219,4 @@ public abstract class GenerateTargetConfigTask extends DefaultTask {
     private static boolean notContainsFluidStack(String s) {
         return !s.contains(FLUID_STACK);
     }
-
 }

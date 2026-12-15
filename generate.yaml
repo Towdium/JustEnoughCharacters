@@ -204,6 +204,8 @@
   "voltaic.client.guidebook.ScreenGuidebook:onTextSearched(Ljava/lang/String;)V", # Voltaic (Guidebook, since 1.20.1-1.0.11-1 & 1.16.5-1.0.0-8)
   "com.terraformersmc.mod_menu.util.mod.ModSearch:lambda$authorMatches$5(Ljava/lang/String;Ljava/lang/String;)Z", # Better ModList (Author Search, since 20.1.0 1.20.1)
   "com.terraformersmc.mod_menu.util.mod.ModSearch:passesFilters(Lcom/terraformersmc/mod_menu/gui/ModsScreen;Lcom/terraformersmc/mod_menu/util/mod/Mod;Ljava/lang/String;)I", # Better ModList (Mod Search, since 20.1.0 1.20.1)
+  "com.terraformersmc.modmenu.util.mod.ModSearch:lambda$authorMatches$2(Ljava/lang/String;Ljava/lang/String;)Z", # Mod Menu (Author Search, 4.x)
+  "com.terraformersmc.modmenu.util.mod.ModSearch:passesFilters(Lcom/terraformersmc/modmenu/gui/ModsScreen;Lcom/terraformersmc/modmenu/util/mod/Mod;Ljava/lang/String;)Z", # Mod Menu (Mod Search, 4.x)
   "com.terraformersmc.modmenu.util.mod.ModSearch:lambda$authorMatches$4(Ljava/lang/String;Ljava/lang/String;)Z", # Mod Menu (Author Search, since 7.2.2 1.20.1)
   "com.terraformersmc.modmenu.util.mod.ModSearch:passesFilters(Lcom/terraformersmc/modmenu/gui/ModsScreen;Lcom/terraformersmc/modmenu/util/mod/Mod;Ljava/lang/String;)I",  # Mod Menu (Mod Search, since 7.2.2 1.20.1)
   "fuzs.enchantinginfuser.client.gui.screens.inventory.InfuserScreen:lambda$refreshSearchResults$3(Ljava/lang/String;Ljava/util/Map$Entry;)Z", # Enchanting Infuser (since v8.0.3-1.20.1-Forge)
@@ -233,6 +235,7 @@
   "net.kayn.fallen_gems_affixes.adventure.socket.gem.storage.GemCaseScreen:isAllowedBySearch(Lnet/kayn/fallen_gems_affixes/adventure/socket/gem/storage/GemCaseScreen$SafeSlot;)Z", # Fallen Gems & Affixes (Gem Case, verified on 1.20.1-2.1.5)
   "daripher.skilltree.client.screen.menu.WorkbenchScreen:refreshSearchResults()V", # Passive Skill Trees (Advanced Workbench, verified on 1.20.1-BETA-0.7.6e)
   "daripher.skilltree.client.widget.SkillTreeWidgets:updateSearch()V", # Passive Skill Trees (Skill Tree, verified on 1.20.1-BETA-0.7.6e)
+  "de.siphalor.amecs.gui.SearchFieldControlsListWidget:lambda$new$0(Lnet/minecraft/class_459;Lnet/minecraft/class_310;Ljava/lang/String;)V", # Amecs (verified on 1.6.7+mc1.20)
   "de.siphalor.amecs.gui.SearchFieldControlsListWidget:lambda$new$1(Lnet/minecraft/class_459;Lnet/minecraft/class_310;Ljava/lang/String;)V", # Amecs (verified on 1.20.1, 1.16.5)
   "me.towdium.jecalculation.utils.Utilities$I18n:contains(Ljava/lang/String;Ljava/lang/String;)Z", # Just Enough Calculation (verified on 1.20.1, 1.16.5)
   "cam72cam.immersiverailroading.gui.components.ListSelector:lambda$updateSearch$0(Ljava/lang/String;Ljava/lang/String;)Z", # Immersive Railroading (Track Blueprint, verified on 1.20.1, 1.16.5)
@@ -280,6 +283,11 @@
   "com.astryxion.hats.client.gui.HatScreen:refreshVisibleHats(Ljava/lang/String;)V", # Hats (Classic) (Keybind H, verified on 1.20.1-1.3.0)
   "de.markusbordihn.easynpc.configui.client.screen.preset.PresetBrowserScreen:matchesFilters(Lde/markusbordihn/easynpc/configui/client/screen/preset/PresetListEntry;)Z", # Easy NPC: Config UI (Preset Browser, verified on 1.20.1-7.14.0)
   "com.github.minecraftschurlimods.arsmagicalegacy.client.gui.inscriptiontable.SpellPartSourceArea:lambda$updateVisibility$2(Lcom/github/minecraftschurlimods/arsmagicalegacy/client/gui/inscriptiontable/SpellPartDraggable;)Z", # Ars Magica: Legacy (Inscription Table, verified on 1.20.1-1.5.0)
+  "me.alfie.immersiveenchanting.gui.tab.book.Searchbar:checkSearch()V", # Immersive Enchanting (verified on 1.20.1-6.0.1)
+  "me.almana.logisticsnetworks.client.screen.ComputerScreen:getFilteredNetworks()Ljava/util/List;", # Logistics Networks (verified on 1.20.1-1.4.0)
+  "me.almana.logisticsnetworks.client.screen.NodeEditorScreen:getFilteredNetworks()Ljava/util/List;", # Logistics Networks (verified on 1.20.1-1.4.0)
+  "committee.nova.mods.avaritia.core.chest.InfinityChestContainer:refreshContainer(Z)V", # Re-Avaritia (Infinity Chest, verified on 1.20.1-1.4.5)
+  "committee.nova.mods.avaritia.client.screen.TesseractChannelScreen:lambda$appendChannels$5(Ljava/lang/String;Ljava/util/Map$Entry;)Z", # Re-Avaritia (Tesseract, verified on 1.20.1-1.4.5)
 ]
 "equals": [
   'org.cyclops.integrateddynamics.core.client.gui.WidgetTextFieldDropdown:lambda$refreshDropdownList$0(Lorg/cyclops/integrateddynamics/core/client/gui/IDropdownEntry;)Z', #Integrated Dynamics
@@ -313,4 +321,67 @@
   'org.cyclops.integratedterminals.capability.ingredient.IngredientComponentTerminalStorageHandlerFluidStack:lambda$getInstanceFilterPredicate$13(Ljava/lang/String;Lnet/minecraftforge/fluids/FluidStack;)Z', # Integrated Terminals (since 1.16.5-1.2.13)
   'org.cyclops.integratedterminals.capability.ingredient.IngredientComponentTerminalStorageHandlerFluidStack:lambda$getInstanceFilterPredicate$8(Ljava/lang/String;Lnet/minecraftforge/fluids/FluidStack;)Z', # Integrated Terminals (since 1.16.5-1.2.13)
   'ml.pkom.itemalchemy.gui.screen.AlchemyTableScreenHandler:sortBySearch()V', # Item Alchemy (Legacy, since 0.7.6)
+  "vazkii.psi.client.gui.widget.PiecePanelWidget:updatePanelButtons()V", # Psi (Spell Programmer search, verified on 1.20.1-102)
+]
+
+"startsWith": [
+  "vazkii.psi.client.gui.widget.PiecePanelWidget:rankTextToken(Ljava/lang/String;Ljava/lang/String;)I", # Psi (Spell Programmer search, verified on 1.20.1-102)
+  "vazkii.psi.client.gui.widget.PiecePanelWidget:ranking(Ljava/lang/String;Lvazkii/psi/api/spell/SpellPiece;)I", # Psi (Spell Programmer search, verified on 1.20.1-102)
+]
+
+"lucene": [
+  {
+    id: "guideme", # Applied Energistics 2 / GuideME
+    lucenePackage: "guideme.internal.shaded.lucene",
+    analyzers: [
+      {
+        mode: "wrapReturn",
+        target: "guideme.internal.search.LanguageSpecificAnalyzerWrapper:getWrappedAnalyzer(Ljava/lang/String;)Lguideme/internal/shaded/lucene/analysis/Analyzer;",
+        fieldArgIndex: 1,
+        fieldSuffixes: ["_cn", "_zh"]
+      }
+    ],
+    queries: [
+      {
+        mode: "wrapReturn",
+        target: "guideme.internal.search.GuideQueryParser:parse(Ljava/lang/String;Lguideme/internal/shaded/lucene/analysis/Analyzer;Ljava/util/Collection;)Lguideme/internal/shaded/lucene/search/Query;",
+        queryArgIndex: 0,
+        analyzerArgIndex: 1,
+        languagesArgIndex: 2,
+        fields: [
+          { name: "page_title_{lang}", boost: 1.2 },
+          { name: "page_text_{lang}", boost: 1.0 }
+        ],
+        allowPrefix: true
+      }
+    ]
+  },
+  {
+    id: "ars_nouveau", # Ars Nouveau (Worn Notebook documentation search)
+    lucenePackage: "org.apache.lucene.ars_nouveau",
+    analyzers: [
+      {
+        mode: "setStaticField",
+        target: "com.hollingsworth.arsnouveau.api.documentation.search.Search:initSearchIndex()V",
+        fieldOwner: "com.hollingsworth.arsnouveau.api.documentation.search.Search",
+        fieldName: "cjkAnalyzer",
+        fieldDesc: "Lorg/apache/lucene/ars_nouveau/analysis/Analyzer;"
+      }
+    ],
+    queries: [
+      {
+        mode: "wrapCall",
+        target: "com.hollingsworth.arsnouveau.api.documentation.search.Search:search(Ljava/lang/String;)Ljava/util/List;",
+        callOwner: "org.apache.lucene.ars_nouveau.queryparser.classic.MultiFieldQueryParser",
+        callName: "parse",
+        callDesc: "(Ljava/lang/String;)Lorg/apache/lucene/ars_nouveau/search/Query;",
+        queryArgIndex: 0,
+        fields: [
+          { name: "titleCjk", boost: 4.0 },
+          { name: "tagsCjk", boost: 2.0 }
+        ],
+        allowPrefix: true
+      }
+    ]
+  }
 ]

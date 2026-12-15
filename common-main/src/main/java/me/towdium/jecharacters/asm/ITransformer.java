@@ -56,7 +56,7 @@ public interface ITransformer {
                 }
             } else if (node instanceof InvokeDynamicInsnNode && node.getOpcode() == Opcodes.INVOKEDYNAMIC) {
                 InvokeDynamicInsnNode insnNode = ((InvokeDynamicInsnNode) node);
-                if (insnNode.bsmArgs[1] instanceof Handle) {
+                if (insnNode.bsmArgs != null && insnNode.bsmArgs.length > 1 && insnNode.bsmArgs[1] instanceof Handle) {
                     Handle h = ((Handle) insnNode.bsmArgs[1]);
                     if (srcOwner.equals(h.getOwner()) && srcName.equals(h.getName()) && srcDesc.equals(h.getDesc()))
                         insnNode.bsmArgs[1] = new Handle(Opcodes.H_INVOKESTATIC, dstOwner, dstName, dstDesc, false);
@@ -74,7 +74,7 @@ public interface ITransformer {
             int op = node.getOpcode();
             if (node instanceof InvokeDynamicInsnNode && op == Opcodes.INVOKEDYNAMIC) {
                 InvokeDynamicInsnNode insnNode = ((InvokeDynamicInsnNode) node);
-                if (insnNode.bsmArgs[1] instanceof Handle) {
+                if (insnNode.bsmArgs != null && insnNode.bsmArgs.length > 1 && insnNode.bsmArgs[1] instanceof Handle) {
                     Handle h = ((Handle) insnNode.bsmArgs[1]);
                     if (!(!h.getOwner().equals(owner) || !h.getName().equals(name) || !h.getDesc().equals(desc))) {
                         insnNode.bsmArgs[1] = new Handle(h.getTag(), newOwner, newName, newDesc, h.isInterface());

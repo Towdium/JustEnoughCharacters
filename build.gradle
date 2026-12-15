@@ -115,6 +115,7 @@ subprojects { Project p ->
         def commonMain = rootProject.project(':common-main')
         p.dependencies {
             compileOnly commonMain
+            compileOnly 'org.apache.lucene:lucene-core:8.11.2'
             if (isFabric) {
                 compileOnly rootProject.project(':fabric-main')
             }
