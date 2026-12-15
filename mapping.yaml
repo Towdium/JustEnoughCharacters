@@ -6,3 +6,6 @@
   "mcp": "Lnet/minecraft/item/Item;",
   "intermediary": "Lnet/minecraft/class_1792;"
 ]
+"Lnet/minecraft/client/searchtree/SuffixArray;":
+  - mcp: "Lnet/minecraft/client/util/SuffixArray;"
+  - intermediary: "Lnet/minecraft/class_1128;"
