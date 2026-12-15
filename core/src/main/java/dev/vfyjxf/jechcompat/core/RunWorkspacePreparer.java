@@ -34,7 +34,7 @@ public final class RunWorkspacePreparer {
             boolean headlessOverride,
             String activeNeoVersion
     ) throws IOException {
-        return prepare(spec, runsDir, harnessJar, resolvedMods, headlessOverride, activeNeoVersion, null);
+        return prepare(spec, runsDir, harnessJar, resolvedMods, headlessOverride, activeNeoVersion, List.of());
     }
 
     public static Path prepare(
@@ -45,6 +45,19 @@ public final class RunWorkspacePreparer {
             boolean headlessOverride,
             String activeNeoVersion,
             Path defaultFabricApiJar
+    ) throws IOException {
+        List<Path> apiList = defaultFabricApiJar != null ? List.of(defaultFabricApiJar) : List.of();
+        return prepare(spec, runsDir, harnessJar, resolvedMods, headlessOverride, activeNeoVersion, apiList);
+    }
+
+    public static Path prepare(
+            CompatSuiteSpec spec,
+            Path runsDir,
+            Path harnessJar,
+            List<ModResolver.ResolvedMod> resolvedMods,
+            boolean headlessOverride,
+            String activeNeoVersion,
+            List<Path> defaultFabricApiJars
     ) throws IOException {
         Path runDir = runsDir.resolve(spec.id);
         Path modsDir = runDir.resolve("mods");
@@ -60,13 +73,24 @@ public final class RunWorkspacePreparer {
         Files.deleteIfExists(outDir.resolve("junit.xml"));
         Files.deleteIfExists(outDir.resolve("hang.txt"));
 
-        // Pre-flight check: verify downloaded mod JARs do not require a newer NeoForge than active runtime
-        if (activeNeoVersion != null && !activeNeoVersion.isBlank() && "neoforge".equalsIgnoreCase(spec.loader)) {
-            List<String> mismatches = checkNeoForgeVersionConstraints(resolvedMods, activeNeoVersion);
-            if (!mismatches.isEmpty()) {
-                throw new IllegalStateException("Pre-flight NeoForge version mismatch for suite '" + spec.id
-                        + "' (active neoforge=" + activeNeoVersion + "):\n  - "
-                        + String.join("\n  - ", mismatches));
+        // Pre-flight check: verify downloaded mod JARs do not require a newer NeoForge/Forge than active runtime
+        if (activeNeoVersion != null && !activeNeoVersion.isBlank()) {
+            if ("neoforge".equalsIgnoreCase(spec.loader)) {
+                List<String> mismatches = checkLoaderVersionConstraints(
+                        resolvedMods, activeNeoVersion, "META-INF/neoforge.mods.toml", "neoforge");
+                if (!mismatches.isEmpty()) {
+                    throw new IllegalStateException("Pre-flight NeoForge version mismatch for suite '" + spec.id
+                            + "' (active neoforge=" + activeNeoVersion + "):\n  - "
+                            + String.join("\n  - ", mismatches));
+                }
+            } else if ("forge".equalsIgnoreCase(spec.loader)) {
+                List<String> mismatches = checkLoaderVersionConstraints(
+                        resolvedMods, activeNeoVersion, "META-INF/mods.toml", "forge");
+                if (!mismatches.isEmpty()) {
+                    throw new IllegalStateException("Pre-flight Forge version mismatch for suite '" + spec.id
+                            + "' (active forge=" + activeNeoVersion + "):\n  - "
+                            + String.join("\n  - ", mismatches));
+                }
             }
         }
 
@@ -78,16 +102,23 @@ public final class RunWorkspacePreparer {
                 hasFabricApi = true;
             }
         }
-        if ("fabric".equalsIgnoreCase(spec.loader) && !hasFabricApi
-                && defaultFabricApiJar != null && Files.isRegularFile(defaultFabricApiJar)) {
-            Files.copy(defaultFabricApiJar, modsDir.resolve(defaultFabricApiJar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+        if ("fabric".equalsIgnoreCase(spec.loader) && !hasFabricApi && defaultFabricApiJars != null) {
+            for (Path apiJar : defaultFabricApiJars) {
+                if (apiJar != null && Files.isRegularFile(apiJar)) {
+                    Files.copy(apiJar, modsDir.resolve(apiJar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
         }
         if (harnessJar != null && Files.isRegularFile(harnessJar)) {
             Files.copy(harnessJar, modsDir.resolve(harnessJar.getFileName()), StandardCopyOption.REPLACE_EXISTING);
         }
 
         spec.environment.headless = headlessOverride;
-        writeFmlConfig(configDir.resolve("fml.toml"), headlessOverride);
+        boolean writeFml = "neoforge".equalsIgnoreCase(spec.loader)
+                || ("forge".equalsIgnoreCase(spec.loader) && spec.mcVersion != null && spec.mcVersion.startsWith("1.20"));
+        if (writeFml) {
+            writeFmlConfig(configDir.resolve("fml.toml"), headlessOverride);
+        }
         writeOptionsTxt(runDir.resolve("options.txt"), spec);
         if (spec.environment.files != null) {
             for (var entry : spec.environment.files.entrySet()) {
@@ -107,14 +138,16 @@ public final class RunWorkspacePreparer {
         return runDir;
     }
 
-    private static List<String> checkNeoForgeVersionConstraints(
+    private static List<String> checkLoaderVersionConstraints(
             List<ModResolver.ResolvedMod> mods,
-            String activeNeoVersion
+            String activeLoaderVersion,
+            String tomlEntryPath,
+            String loaderModId
     ) {
         List<String> errors = new ArrayList<>();
         for (ModResolver.ResolvedMod mod : mods) {
             try (ZipFile zip = new ZipFile(mod.localJar().toFile())) {
-                ZipEntry entry = zip.getEntry("META-INF/neoforge.mods.toml");
+                ZipEntry entry = zip.getEntry(tomlEntryPath);
                 if (entry == null) continue;
                 String toml;
                 try (InputStream in = zip.getInputStream(entry)) {
@@ -125,7 +158,7 @@ public final class RunWorkspacePreparer {
                     String owner = block.group(1).trim();
                     String body = block.group(2);
                     Matcher idM = MOD_ID_LINE.matcher(body);
-                    if (!idM.find() || !"neoforge".equalsIgnoreCase(idM.group(1).trim())) {
+                    if (!idM.find() || !loaderModId.equalsIgnoreCase(idM.group(1).trim())) {
                         continue;
                     }
                     Matcher vrM = VERSION_RANGE_LINE.matcher(body);
@@ -134,9 +167,9 @@ public final class RunWorkspacePreparer {
                     Matcher minM = MIN_VERSION_PATTERN.matcher(range);
                     if (minM.find()) {
                         String minVer = minM.group(1);
-                        if (compareSemver(activeNeoVersion, minVer) < 0) {
-                            errors.add("Mod '" + owner + "' (" + mod.fileName() + ") requires neoforge >= "
-                                    + minVer + " (range=" + range + "), but active runtime is " + activeNeoVersion);
+                        if (compareSemver(activeLoaderVersion, minVer) < 0) {
+                            errors.add("Mod '" + owner + "' (" + mod.fileName() + ") requires " + loaderModId + " >= "
+                                    + minVer + " (range=" + range + "), but active runtime is " + activeLoaderVersion);
                         }
                     }
                 }

@@ -34,6 +34,7 @@ public final class SuiteMatrixRunner {
             "Loading errors encountered:",
             "ErrorLoadingScreen",
             "requires neoforge",
+            "requires forge",
             "Mod loading failed",
             "Incompatible mods found!",
             "ModResolutionException",
@@ -62,6 +63,8 @@ public final class SuiteMatrixRunner {
         public List<String> jvmArgs = new ArrayList<>();
         public List<String> programArgs = new ArrayList<>();
         public String defaultFabricApiJar;
+        public List<String> defaultFabricApiJars = new ArrayList<>();
+        public String harnessModJar;
     }
 
     public static final class SuiteExecutionResult {
@@ -150,9 +153,17 @@ public final class SuiteMatrixRunner {
             }
             try {
                 List<ModResolver.ResolvedMod> mods = resolver.resolveAll(spec);
-                Path fabricApi = (launchSpec.defaultFabricApiJar != null && !launchSpec.defaultFabricApiJar.isBlank())
-                        ? Path.of(launchSpec.defaultFabricApiJar) : null;
-                Path runDir = RunWorkspacePreparer.prepare(spec, runsDir, null, mods, headless, activeNeoVersion, fabricApi);
+                List<Path> fabricApiJars = new ArrayList<>();
+                if (launchSpec.defaultFabricApiJars != null && !launchSpec.defaultFabricApiJars.isEmpty()) {
+                    for (String p : launchSpec.defaultFabricApiJars) {
+                        if (p != null && !p.isBlank()) fabricApiJars.add(Path.of(p));
+                    }
+                } else if (launchSpec.defaultFabricApiJar != null && !launchSpec.defaultFabricApiJar.isBlank()) {
+                    fabricApiJars.add(Path.of(launchSpec.defaultFabricApiJar));
+                }
+                Path harnessJar = (launchSpec.harnessModJar != null && !launchSpec.harnessModJar.isBlank())
+                        ? Path.of(launchSpec.harnessModJar) : null;
+                Path runDir = RunWorkspacePreparer.prepare(spec, runsDir, harnessJar, mods, headless, activeNeoVersion, fabricApiJars);
                 prepared.add(new PreparedSuite(spec, runDir));
                 System.out.printf("[jech-compat] Prepared [%s] -> %s (%d mod(s), %d scenario(s))%n",
                         spec.id, runDir, mods.size(), spec.scenarios.size());
@@ -465,7 +476,8 @@ public final class SuiteMatrixRunner {
             cmd.add("--graphicsBackend");
             cmd.add(graphicsBackendOverride);
         }
-        if ("fabric".equalsIgnoreCase(spec.loader)) {
+        if (("fabric".equalsIgnoreCase(spec.loader) || "forge".equalsIgnoreCase(spec.loader))
+                && (spec.programArgs == null || !spec.programArgs.contains("--gameDir"))) {
             cmd.add("--gameDir");
             cmd.add(runDir.toAbsolutePath().normalize().toString());
         }

@@ -1,0 +1,11 @@
+modLoader="javafml"
+loaderVersion="[36,)"
+license="MIT"
+
+[[mods]]
+modId="jechcompat"
+version="${version}"
+displayName="JECh Compat Harness Runtime"
+description='''
+In-client real Minecraft compatibility verification runtime for JustEnoughCharacters (1.16.5 Forge).
+'''

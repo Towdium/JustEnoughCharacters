@@ -1,0 +1,30 @@
+plugins {
+    id 'java-gradle-plugin'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly gradleApi()
+    implementation 'com.google.code.gson:gson:2.10.1'
+    implementation 'org.ow2.asm:asm:9.7'
+}
+
+gradlePlugin {
+    plugins {
+        fg7Proxy {
+            id = 'dev.vfyjxf.gradle.fg7-proxy'
+            displayName = 'ForgeGradle 7 Proxy Forwarding Plugin'
+            description = 'Forwards Gradle and environment proxy settings into ForgeGradle 7 Mavenizer.'
+            implementationClass = 'dev.vfyjxf.gradle.ForgeGradleProxyPlugin'
+        }
+    }
+}

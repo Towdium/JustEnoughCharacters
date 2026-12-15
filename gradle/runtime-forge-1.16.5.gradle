@@ -1,0 +1,162 @@
+import dev.vfyjxf.gradle.ForgeClientProvisioner
+
+evaluationDependsOn(':runtime-api')
+
+def mcVer = ext.mcVer.toString()
+def forgeVer = ext.forgeVer.toString()
+def needsMacArm64Lwjgl = System.getProperty('os.name', '').toLowerCase(Locale.ROOT).contains('mac') &&
+        (System.getProperty('os.arch', '').toLowerCase(Locale.ROOT).contains('aarch64') ||
+                System.getProperty('os.arch', '').toLowerCase(Locale.ROOT).contains('arm64'))
+
+base {
+    archivesName = "jech-compat-runtime-${mcVer}-forge"
+}
+
+minecraft {
+    mappings channel: 'official', version: mcVer
+}
+
+repositories {
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    minecraft.mavenizer(it)
+}
+
+configurations {
+    lwjglArm64Override
+}
+
+dependencies {
+    implementation minecraft.dependency("net.minecraftforge:forge:${mcVer}-${forgeVer}")
+    implementation project(':runtime-api')
+    compileOnly 'org.lwjgl:lwjgl-glfw:3.2.2'
+    compileOnly 'org.lwjgl:lwjgl-opengl:3.2.2'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+
+    if (needsMacArm64Lwjgl) {
+        ['lwjgl', 'lwjgl-glfw', 'lwjgl-jemalloc', 'lwjgl-openal', 'lwjgl-opengl', 'lwjgl-stb', 'lwjgl-tinyfd'].each { mod ->
+            lwjglArm64Override "org.lwjgl:${mod}:3.3.1"
+            lwjglArm64Override "org.lwjgl:${mod}:3.3.1:natives-macos-arm64"
+        }
+    }
+}
+
+def refmapFile = layout.buildDirectory.file('tmp/mixin/jechcompat.refmap.json')
+def refmapSrgOut = layout.buildDirectory.file('tmp/mixin/jechcompat.srg')
+def plainSrgFile = layout.buildDirectory.file('tmp/mixin/official-to-srg.srg')
+
+tasks.named('compileJava', JavaCompile).configure {
+    doFirst {
+        def rawSrg = minecraft.dependency.toSrgFile.get()
+        def srgFile = (rawSrg instanceof File) ? rawSrg : rawSrg.asFile
+        def outSrg = plainSrgFile.get().asFile
+        outSrg.parentFile.mkdirs()
+        def isGz = srgFile.name.endsWith('.gz')
+        def reader = isGz
+                ? new BufferedReader(new InputStreamReader(new java.util.zip.GZIPInputStream(new FileInputStream(srgFile)), 'UTF-8'))
+                : new BufferedReader(new InputStreamReader(new FileInputStream(srgFile), 'UTF-8'))
+        try {
+            outSrg.withWriter('UTF-8') { w ->
+                String curLeft = null
+                String curRight = null
+                String line
+                while ((line = reader.readLine()) != null) {
+                    if (line.isEmpty() || line.startsWith('tsrg2 ') || line.startsWith('\t\t')) continue
+                    if (!line.startsWith('\t')) {
+                        def parts = line.split(' ')
+                        if (parts.length >= 2) {
+                            curLeft = parts[0]
+                            curRight = parts[1]
+                            w.write("CL: ${curLeft} ${curRight}\n")
+                        }
+                    } else if (curLeft != null) {
+                        def parts = line.substring(1).split(' ')
+                        if (parts.length == 2) {
+                            w.write("FD: ${curLeft}/${parts[0]} ${curRight}/${parts[1]}\n")
+                        } else if (parts.length >= 3) {
+                            w.write("MD: ${curLeft}/${parts[0]} ${parts[1]} ${curRight}/${parts[2]} ${parts[1]}\n")
+                        }
+                    }
+                }
+            }
+        } finally {
+            reader.close()
+        }
+        options.compilerArgs.addAll([
+                "-AreobfSrgFile=${outSrg.absolutePath}".toString(),
+                "-AoutRefMapFile=${refmapFile.get().asFile.absolutePath}".toString(),
+                "-AoutSrgFile=${refmapSrgOut.get().asFile.absolutePath}".toString(),
+                '-AdefaultObfuscationEnv=searge'
+        ])
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    filesMatching('META-INF/mods.toml') {
+        expand 'version': project.version
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    destinationDirectory = layout.buildDirectory.dir('devlibs')
+    from(project(':runtime-api').sourceSets.main.output)
+    from(refmapFile)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes(
+                'MixinConfigs': 'jechcompat.mixins.json'
+        )
+    }
+}
+
+renamer {
+    mappings.from minecraft.dependency.toSrgFile
+}
+
+def reobfJar = renamer.classes('reobfJar', tasks.named('jar', Jar)) {
+    map.from minecraft.dependency.toSrgFile
+}
+
+def reobfJarName = "${base.archivesName.get()}-${project.version}.jar"
+tasks.named('reobfJar').configure { t ->
+    t.archiveClassifier.set('')
+    t.output.set(layout.buildDirectory.file("libs/${reobfJarName}"))
+}
+
+tasks.named('assemble').configure {
+    dependsOn reobfJar
+}
+
+tasks.register('exportCompatLaunchSpec') {
+    group = 'verification'
+    description = "Provisions a production-SRG Forge ${mcVer} client and exports compat-launch-spec.json."
+    dependsOn 'reobfJar'
+
+    def outFile = layout.buildDirectory.file('compat-launch-spec.json')
+    inputs.property('mcVer', mcVer)
+    inputs.property('forgeVer', forgeVer)
+    outputs.file(outFile)
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def harnessJar = layout.buildDirectory.file("libs/${reobfJarName}").get().asFile
+        def lwjglJars = needsMacArm64Lwjgl
+                ? configurations.lwjglArm64Override.files.findAll { it.name.endsWith('.jar') }.toList()
+                : Collections.emptyList()
+        def launcher = project.javaToolchains.launcherFor(project.java.toolchain).get()
+        def javaExec = launcher.executablePath.asFile.absolutePath
+
+        ForgeClientProvisioner.exportLaunchSpec(
+                mcVer,
+                forgeVer,
+                null,
+                gradle.gradleUserHomeDir,
+                javaExec,
+                harnessJar,
+                lwjglJars,
+                outFile.get().asFile
+        )
+    }
+}

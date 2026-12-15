@@ -3,6 +3,14 @@ set -uo pipefail
 
 REPO_DIR="/Users/vfyjxf/ModdingGround/Project/JechGround/jech-compat-harness"
 JAVA_HOME_LOCAL="/Users/vfyjxf/Library/Java/JavaVirtualMachines/graalvm-21.0.12/Contents/Home"
+JECH_1_16_5_FORGE="/Users/vfyjxf/ModdingGround/Project/JechGround/multiple-version/1.16.5/forge/build/libs/jecharacters-1.16.5-forge-5.0.0.jar"
+JECH_1_16_5_FABRIC="/Users/vfyjxf/ModdingGround/Project/JechGround/multiple-version/1.16.5/fabric/build/libs/jecharacters-1.16.5-fabric-5.0.0.jar"
+JECH_1_18_2_FORGE="/Users/vfyjxf/ModdingGround/Project/JechGround/multiple-version/1.18.2/forge/build/libs/jecharacters-1.18.2-forge-5.0.0.jar"
+JECH_1_18_2_FABRIC="/Users/vfyjxf/ModdingGround/Project/JechGround/multiple-version/1.18.2/fabric/build/libs/jecharacters-1.18.2-fabric-5.0.0.jar"
+JECH_1_19_2_FORGE="/Users/vfyjxf/ModdingGround/Project/JechGround/multiple-version/1.19.2/forge/build/libs/jecharacters-1.19.2-forge-5.0.0.jar"
+JECH_1_19_2_FABRIC="/Users/vfyjxf/ModdingGround/Project/JechGround/multiple-version/1.19.2/fabric/build/libs/jecharacters-1.19.2-fabric-5.0.0.jar"
+JECH_1_20_1_FORGE="/Users/vfyjxf/ModdingGround/Project/JechGround/multiple-version/1.20.1/forge/build/libs/jecharacters-1.20.1-forge-5.0.0.jar"
+JECH_1_20_1_FABRIC="/Users/vfyjxf/ModdingGround/Project/JechGround/multiple-version/1.20.1/fabric/build/libs/jecharacters-1.20.1-fabric-5.0.0.jar"
 JECH_1_21_1_NEOFORGE="/Users/vfyjxf/ModdingGround/Project/JechGround/1.21.1-phonin/neoforge/build/libs/jecharacters-1.21.1-neoforge-5.0.1.jar"
 JECH_1_21_1_FABRIC="/Users/vfyjxf/ModdingGround/Project/JechGround/1.21.1-phonin/fabric/build/libs/jecharacters-1.21.1-fabric-5.0.1.jar"
 JECH_1_21_10_NEOFORGE="/Users/vfyjxf/ModdingGround/Project/JechGround/moderner/neoforge/build/libs/jecharacters-1.21.10-neoforge-4.6.9.jar"
@@ -33,6 +41,14 @@ resolve_jech_jar() {
     return
   fi
   case "${mc}:${loader}" in
+    1.16.5:fabric)    echo "$JECH_1_16_5_FABRIC" ;;
+    1.16.5:forge)     echo "$JECH_1_16_5_FORGE" ;;
+    1.18.2:fabric)    echo "$JECH_1_18_2_FABRIC" ;;
+    1.18.2:forge)     echo "$JECH_1_18_2_FORGE" ;;
+    1.19.2:fabric)    echo "$JECH_1_19_2_FABRIC" ;;
+    1.19.2:forge)     echo "$JECH_1_19_2_FORGE" ;;
+    1.20.1:fabric)    echo "$JECH_1_20_1_FABRIC" ;;
+    1.20.1:forge)     echo "$JECH_1_20_1_FORGE" ;;
     1.21.1:fabric)    echo "$JECH_1_21_1_FABRIC" ;;
     1.21.1:neoforge)  echo "$JECH_1_21_1_NEOFORGE" ;;
     1.21.10:fabric)   echo "$JECH_1_21_10_FABRIC" ;;
@@ -50,7 +66,7 @@ resolve_jech_jar() {
 }
 
 echo "[compat-watch] Watching: $TRIGGER_FILE"
-echo "[compat-watch] Supported MC versions: 1.21.1, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3"
+echo "[compat-watch] Supported MC versions: 1.16.5, 1.18.2, 1.19.2, 1.20.1, 1.21.1, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3"
 echo "[compat-watch] Press Ctrl+C to stop."
 
 cleanup() {

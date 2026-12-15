@@ -1,5 +1,6 @@
 plugins {
-    id 'net.neoforged.moddev' version '2.0.148' apply false
+    id 'net.neoforged.moddev' version '2.0.150' apply false
+    id 'net.neoforged.moddev.legacyforge' version '2.0.150' apply false
     id 'fabric-loom' version '1.14-SNAPSHOT' apply false
     id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT' apply false
 }
@@ -12,12 +13,20 @@ allprojects {
         mavenCentral()
         maven { url = 'https://maven.neoforged.net/releases' }
         maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.minecraftforge.net/' }
         maven { url = 'https://maven.parchmentmc.org' }
     }
 }
 
 subprojects {
-    def targetJava = project.name.startsWith('runtime-26.') ? 25 : 21
+    def targetJava = 21
+    if (project.name == 'runtime-api' || project.name.startsWith('runtime-1.16.5-')) {
+        targetJava = 8
+    } else if (project.name.startsWith('runtime-1.18.') || project.name.startsWith('runtime-1.19.') || project.name.startsWith('runtime-1.20.')) {
+        targetJava = 17
+    } else if (project.name.startsWith('runtime-26.')) {
+        targetJava = 25
+    }
     plugins.withType(JavaPlugin).configureEach {
         java {
             toolchain {
@@ -26,7 +35,12 @@ subprojects {
         }
         tasks.withType(JavaCompile).configureEach {
             options.encoding = 'UTF-8'
-            options.release = targetJava
+            if (targetJava >= 9) {
+                options.release = targetJava
+            } else {
+                sourceCompatibility = JavaVersion.VERSION_1_8
+                targetCompatibility = JavaVersion.VERSION_1_8
+            }
         }
     }
 }
@@ -50,8 +64,10 @@ def compatHeadlessProp = providers.gradleProperty('compatHeadless').orElse('true
 def compatOfflineProp = providers.gradleProperty('compatOffline').orElse('false')
 
 def mcKeyPrefix = "mc_${compatMcVersion.replace('.', '_')}_"
-def defaultNeoVersion = findProperty("${mcKeyPrefix}neo_version")?.toString()
-        ?: (compatMcVersion == '1.21.1' ? property('neo_version').toString() : '')
+def defaultNeoVersion = compatLoader == 'forge'
+        ? (findProperty("${mcKeyPrefix}forge_version")?.toString() ?: '')
+        : (findProperty("${mcKeyPrefix}neo_version")?.toString()
+                ?: (compatMcVersion == '1.21.1' ? property('neo_version').toString() : ''))
 def neoVersionProp = providers.gradleProperty('neoVersion').orElse(defaultNeoVersion)
 
 def defaultJechJarPropName = compatMcVersion == '1.21.1'

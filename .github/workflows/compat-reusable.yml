@@ -4,12 +4,12 @@ on:
   workflow_call:
     inputs:
       mc_version:
-        description: "Target Minecraft version (e.g. 1.21.1, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3)"
+        description: "Target Minecraft version (e.g. 1.16.5, 1.18.2, 1.19.2, 1.20.1, 1.21.1, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3)"
         required: false
         type: string
         default: "1.21.1"
       loader:
-        description: "Target mod loader: neoforge or fabric"
+        description: "Target mod loader: neoforge, forge, or fabric"
         required: false
         type: string
         default: "neoforge"
@@ -59,6 +59,10 @@ on:
         required: true
         type: choice
         options:
+          - "1.16.5"
+          - "1.18.2"
+          - "1.19.2"
+          - "1.20.1"
           - "1.21.1"
           - "1.21.10"
           - "1.21.11"
@@ -72,6 +76,7 @@ on:
         type: choice
         options:
           - neoforge
+          - forge
           - fabric
         default: "neoforge"
       suites:
@@ -130,36 +135,56 @@ jobs:
           MC="${{ inputs.mc_version || '1.21.1' }}"
           LOADER="${{ inputs.loader || 'neoforge' }}"
           JAVA_VER="21"
-          if [[ "$MC" == 26.* ]]; then
-            JAVA_VER="25"
-          fi
+          case "$MC" in
+            1.16.5)               JAVA_VER="8" ;;
+            1.18.*|1.19.*|1.20.*) JAVA_VER="17" ;;
+            26.*)                 JAVA_VER="25" ;;
+          esac
           case "${MC}:${LOADER}" in
-            1.21.1:neoforge)                MOD="neoforge" ;;
-            1.21.1:fabric)                  MOD="fabric" ;;
-            1.21.10:neoforge)               MOD="neoforge" ;;
-            1.21.10:fabric)                 MOD="fabric-legacy" ;;
-            1.21.11:neoforge)               MOD="neoforge-1.21.11" ;;
-            1.21.11:fabric)                 MOD="fabric-1.21.11" ;;
-            26.1.2:neoforge)                MOD="neoforge-unobfuscated" ;;
-            26.1.2:fabric)                  MOD="fabric-unobfuscated" ;;
-            26.2:neoforge)                  MOD="neoforge-26.2" ;;
-            26.2:fabric)                    MOD="fabric-26.2" ;;
-            26.3:neoforge)                  MOD="neoforge-26.3" ;;
-            26.3:fabric)                    MOD="fabric-26.3" ;;
-            *)                              MOD="$LOADER" ;;
+            1.16.5:*|1.18.2:*|1.19.2:*|1.20.1:*)
+                                            MOD="${MC}:${LOADER}"
+                                            MOD_DIR="${MC}/${LOADER}" ;;
+            1.21.1:neoforge)                MOD="neoforge";              MOD_DIR="neoforge" ;;
+            1.21.1:fabric)                  MOD="fabric";                MOD_DIR="fabric" ;;
+            1.21.10:neoforge)               MOD="neoforge";              MOD_DIR="neoforge" ;;
+            1.21.10:fabric)                 MOD="fabric-legacy";         MOD_DIR="fabric-legacy" ;;
+            1.21.11:neoforge)               MOD="neoforge-1.21.11";      MOD_DIR="neoforge-1.21.11" ;;
+            1.21.11:fabric)                 MOD="fabric-1.21.11";        MOD_DIR="fabric-1.21.11" ;;
+            26.1.2:neoforge)                MOD="neoforge-unobfuscated"; MOD_DIR="neoforge-unobfuscated" ;;
+            26.1.2:fabric)                  MOD="fabric-unobfuscated";   MOD_DIR="fabric-unobfuscated" ;;
+            26.2:neoforge)                  MOD="neoforge-26.2";         MOD_DIR="neoforge-26.2" ;;
+            26.2:fabric)                    MOD="fabric-26.2";           MOD_DIR="fabric-26.2" ;;
+            26.3:neoforge)                  MOD="neoforge-26.3";         MOD_DIR="neoforge-26.3" ;;
+            26.3:fabric)                    MOD="fabric-26.3";           MOD_DIR="fabric-26.3" ;;
+            *)                              MOD="$LOADER";               MOD_DIR="$LOADER" ;;
           esac
           echo "mc_version=$MC" >> "$GITHUB_OUTPUT"
           echo "loader=$LOADER" >> "$GITHUB_OUTPUT"
           echo "java_version=$JAVA_VER" >> "$GITHUB_OUTPUT"
           echo "jech_module=$MOD" >> "$GITHUB_OUTPUT"
+          echo "jech_module_dir=$MOD_DIR" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Setup Java 25 for MC 26.x
-        if: ${{ steps.meta.outputs.java_version == '25' }}
+      - name: Setup Java 8 for MC 1.16.5
+        if: ${{ steps.meta.outputs.java_version == '8' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 8
+
+      - name: Setup Java 17 for MC 1.18.2 - 1.20.1
+        if: ${{ steps.meta.outputs.java_version == '17' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Java 25 for MC 26.x and ForgeGradle 7 Mavenizer
+        if: ${{ steps.meta.outputs.java_version == '25' || (steps.meta.outputs.mc_version == '1.16.5' && steps.meta.outputs.loader == 'forge') }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -197,6 +222,9 @@ jobs:
           path: |
             ~/.gradle/caches/neoformruntime
             ~/.gradle/caches/fabric-loom
+            ~/.gradle/caches/minecraftforge
+            ~/.jech-compat/forge-client
+            ~/.jech-compat/assets
           key: jech-mc-${{ steps.meta.outputs.mc_version }}-loader-caches-${{ steps.meta.outputs.loader }}-v1
           restore-keys: |
             jech-mc-${{ steps.meta.outputs.mc_version }}-loader-caches-${{ steps.meta.outputs.loader }}-
@@ -210,8 +238,8 @@ jobs:
             harness/runtime-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}/.gradle/loom-cache
             harness/runtime-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}/build/moddev
             jech-src/.gradle/loom-cache
-            jech-src/${{ steps.meta.outputs.jech_module }}/.gradle/loom-cache
-            jech-src/${{ steps.meta.outputs.jech_module }}/build/moddev
+            jech-src/${{ steps.meta.outputs.jech_module_dir }}/.gradle/loom-cache
+            jech-src/${{ steps.meta.outputs.jech_module_dir }}/build/moddev
           key: jech-compat-toolchain-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}-${{ hashFiles('harness/gradle.properties', 'harness/gradle/*.gradle', 'harness/runtime-*/build.gradle*') }}
           restore-keys: |
             jech-compat-toolchain-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}-
@@ -228,7 +256,7 @@ jobs:
         run: |
           MC="${{ steps.meta.outputs.mc_version }}"
           LOADER="${{ steps.meta.outputs.loader }}"
-          MOD="${{ steps.meta.outputs.jech_module }}"
+          MOD="${{ steps.meta.outputs.jech_module_dir }}"
           JAR=""
           if [ -d jech-prebuilt ]; then
             JAR=$(find jech-prebuilt -maxdepth 4 -name "*${MC}*${LOADER}*.jar" ! -name "*-sources.jar" ! -name "*-dev.jar" | head -n 1)
@@ -293,7 +321,7 @@ jobs:
           MC_VER="${{ steps.meta.outputs.mc_version }}"
           sudo apt-get update
           case "$MC_VER" in
-            1.21.*|26.1.*|26.2|26.2.*)
+            1.16.*|1.18.*|1.19.*|1.20.*|1.21.*|26.1.*|26.2|26.2.*)
               sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
               ;;
             26.3|26.3.*)
@@ -315,7 +343,7 @@ jobs:
           CONCURRENCY="${{ inputs.concurrency || '2' }}"
           MODE="parallel"
           case "$MC_VER" in
-            1.21.*|26.1.*|26.2|26.2.*)
+            1.16.*|1.18.*|1.19.*|1.20.*|1.21.*|26.1.*|26.2|26.2.*)
               export LIBGL_ALWAYS_SOFTWARE=1
               export MESA_GL_VERSION_OVERRIDE=3.3
               ;;

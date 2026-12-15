@@ -1,0 +1,112 @@
+id: jei
+mc_version: "1.16.5"
+loader: forge
+description: "Verifies JEI 1.16.5 Forge ingredient & tooltip pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: jei
+      slug: jei
+      version: "cdOvD10v" # jei-1.16.5-7.8.1.1019.jar
+      version_strategy: latest_any
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, 4, 0]
+  settle_ticks: 20
+
+scenarios:
+  - name: jei_overlay_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: open_inventory
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "jei_inventory.json"
+
+      - action: type_into
+        locator: { type: editbox, strategy: rightmost }
+        text: "钻石"
+      - action: wait_ms
+        ms: 500
+      - action: assert_results
+        label: "jei_chinese_baseline"
+        extractor: { type: rendered_items, region: [0.7, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      - action: probe_window_start
+        window_id: jei_py
+      - action: type_into
+        locator: { type: editbox, strategy: rightmost }
+        text: "zuanshi"
+      - action: wait_ms
+        ms: 500
+      - action: assert_jech_triggered
+        label: "jei_jech_hook_triggered"
+        window_id: jei_py
+        hooks: ["FakeTree.getSearchResults", "Match.contains"]
+        min_calls: 1
+      - action: assert_results
+        label: "jei_pinyin_results"
+        extractor: { type: rendered_items, region: [0.7, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石"]
+      - action: screenshot
+        save_as: "jei_pinyin_pass"
+
+      - action: type_into
+        locator: { type: editbox, strategy: rightmost }
+        text: "zs"
+      - action: wait_ms
+        ms: 500
+      - action: assert_results
+        label: "jei_pinyin_initials"
+        extractor: { type: rendered_items, region: [0.7, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      - action: probe_window_start
+        window_id: jei_tooltip
+      - action: type_into
+        locator: { type: editbox, strategy: rightmost }
+        text: "#gongjishanghai"
+      - action: wait_ms
+        ms: 500
+      - action: assert_jech_triggered
+        label: "jei_tooltip_jech_hook"
+        window_id: jei_tooltip
+        hooks: ["FakeTree.getSearchResults", "Match.contains"]
+        min_calls: 1
+      - action: assert_results
+        label: "jei_tooltip_results"
+        extractor: { type: rendered_items, region: [0.7, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石剑"]
+
+      - action: type_into
+        locator: { type: editbox, strategy: rightmost }
+        text: "zzzznotfound999"
+      - action: wait_ms
+        ms: 500
+      - action: assert_results
+        label: "jei_negative_control"
+        extractor: { type: rendered_items, region: [0.7, 0.0, 1.0, 1.0] }
+        max_count: 0
+      - action: screenshot
+        save_as: "jei_neg_pass"
+
+      - action: close_screen

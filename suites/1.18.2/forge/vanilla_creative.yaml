@@ -1,0 +1,68 @@
+id: vanilla_creative
+mc_version: "1.18.2"
+loader: forge
+description: "Forge 1.18.2 smoke test: verifies JECh 5.0.0 pinyin search in vanilla Creative Mode inventory."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: forge_1_18_2_vanilla_creative_pinyin
+    timeout_ms: 60000
+    steps:
+      - action: open_creative_search
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: probe_window_start
+        window_id: "forge_1_18_2_creative_pinyin"
+      - action: type_into
+        locator:
+          type: editbox
+          strategy: first
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_results
+        label: "forge_creative_pinyin_hit"
+        extractor:
+          type: rendered_items
+          region: [0.25, 0.22, 0.75, 0.65]
+        min_count: 1
+        expect_contains: ["钻石"]
+        expect_not_contains: ["泥土", "圆石"]
+      - action: assert_jech_triggered
+        window_id: "forge_1_18_2_creative_pinyin"
+        min_calls: 1
+      - action: screenshot
+        save_as: "forge_1_18_2_creative_pinyin_pass"
+      - action: type_into
+        locator:
+          type: editbox
+          strategy: first
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_results
+        label: "forge_creative_neg_empty"
+        extractor:
+          type: rendered_items
+          region: [0.25, 0.22, 0.75, 0.65]
+        expect_not_contains: ["钻石", "泥土"]
+      - action: screenshot
+        save_as: "forge_1_18_2_creative_neg_pass"
+      - action: close_screen

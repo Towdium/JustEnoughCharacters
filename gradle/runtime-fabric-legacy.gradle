@@ -1,0 +1,168 @@
+import dev.vfyjxf.gradle.ForgeClientProvisioner
+import groovy.json.JsonOutput
+
+evaluationDependsOn(':runtime-api')
+
+def mcVer = ext.mcVer.toString()
+def fabricLoaderVer = ext.fabricLoaderVer.toString()
+def fabricApiVer = ext.fabricApiVer.toString()
+def needsMacArm64Lwjgl = (mcVer == '1.16.5' || mcVer == '1.18.2') &&
+        System.getProperty('os.name', '').toLowerCase(Locale.ROOT).contains('mac') &&
+        (System.getProperty('os.arch', '').toLowerCase(Locale.ROOT).contains('aarch64') ||
+                System.getProperty('os.arch', '').toLowerCase(Locale.ROOT).contains('arm64'))
+
+base {
+    archivesName = "jech-compat-runtime-${mcVer}-fabric"
+}
+
+repositories {
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+configurations {
+    fabricIntermediary
+    fabricApiJar
+    fabricApiModules
+    lwjglArm64Override
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mcVer}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabricLoaderVer}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVer}"
+
+    fabricIntermediary "net.fabricmc:intermediary:${mcVer}:v2"
+    fabricApiJar("net.fabricmc.fabric-api:fabric-api:${fabricApiVer}") {
+        transitive = false
+    }
+    fabricApiModules("net.fabricmc.fabric-api:fabric-api:${fabricApiVer}") {
+        exclude group: 'net.fabricmc', module: 'fabric-loader'
+    }
+
+    implementation project(':runtime-api')
+
+    if (needsMacArm64Lwjgl) {
+        ['lwjgl', 'lwjgl-glfw', 'lwjgl-jemalloc', 'lwjgl-openal', 'lwjgl-opengl', 'lwjgl-stb', 'lwjgl-tinyfd'].each { mod ->
+            lwjglArm64Override "org.lwjgl:${mod}:3.3.1"
+            lwjglArm64Override "org.lwjgl:${mod}:3.3.1:natives-macos-arm64"
+        }
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    from(project(':runtime-api').sourceSets.main.output)
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.register('exportCompatLaunchSpec') {
+    group = 'verification'
+    description = "Exports a production-intermediary Fabric ${mcVer} client launch spec for SuiteMatrixRunner."
+    dependsOn 'remapJar'
+
+    def outFile = layout.buildDirectory.file('compat-launch-spec.json')
+    inputs.property('fabricLoaderVersion', fabricLoaderVer)
+    inputs.property('fabricVersion', fabricApiVer)
+    outputs.file(outFile)
+    outputs.upToDateWhen { false }
+
+    doLast {
+        def remappedHarnessJar = tasks.named('remapJar').get().archiveFile.get().asFile.absolutePath
+
+        def loomCacheMcDir = new File(gradle.gradleUserHomeDir, "caches/fabric-loom/${mcVer}")
+        def mcClientJar = new File(loomCacheMcDir, 'minecraft-client.jar')
+        if (!mcClientJar.exists()) {
+            throw new GradleException("Could not locate Loom cached minecraft-client.jar at ${mcClientJar}")
+        }
+
+        def assetsInfo = ForgeClientProvisioner.ensureAssetsForMc(mcVer, gradle.gradleUserHomeDir)
+        def assetsDir = new File(assetsInfo.assetsDir)
+        def idxId = assetsInfo.assetIndex
+
+        def cpSet = new LinkedHashSet<String>()
+        ['minecraftRuntimeLibraries', 'loaderLibraries', 'minecraftLibraries'].each { cfgName ->
+            def cfg = configurations.findByName(cfgName)
+            if (cfg != null && cfg.canBeResolved) {
+                cfg.files.each { f ->
+                    if (!f.name.endsWith('.jar')) return
+                    if (needsMacArm64Lwjgl && f.name.startsWith('lwjgl')) return
+                    cpSet.add(f.absolutePath)
+                }
+            }
+        }
+        configurations.runtimeClasspath.files.each { f ->
+            def n = f.name
+            if (!n.endsWith('.jar')) return
+            if (needsMacArm64Lwjgl && n.startsWith('lwjgl')) return
+            if (n.contains('minecraft-merged') || n.contains('minecraft-client-named')
+                    || n.contains('minecraft-mapped')
+                    || n.contains('fabric-api') || n.contains('jecharacters')
+                    || n.contains('jech-compat') || n.contains('dev-launch-injector')
+                    || f.absolutePath.contains('loom-cache/remapped_mods')
+                    || f.absolutePath.contains('loom-cache/minecraftMaven')) {
+                return
+            }
+            cpSet.add(f.absolutePath)
+        }
+        if (needsMacArm64Lwjgl) {
+            configurations.lwjglArm64Override.files.each { f ->
+                if (f.name.endsWith('.jar')) cpSet.add(f.absolutePath)
+            }
+        }
+        configurations.fabricIntermediary.files.each { f -> cpSet.add(f.absolutePath) }
+        cpSet.add(mcClientJar.absolutePath)
+
+        def fabricApiFile = configurations.fabricApiJar.files.find { it.name.endsWith('.jar') }
+        def fabricApiJarsList = []
+        if (fabricApiFile != null && fabricApiFile.length() >= 100_000L) {
+            fabricApiJarsList.add(fabricApiFile.absolutePath)
+        } else {
+            // Older Fabric API (1.16.5 / 1.18.2) publishes modular sub-jars as transitive Maven deps instead of a single fat JiJ
+            configurations.fabricApiModules.resolvedConfiguration.resolvedArtifacts.each { art ->
+                def grp = art.moduleVersion.id.group
+                if (grp == 'net.fabricmc.fabric-api' && art.file.name.endsWith('.jar')) {
+                    fabricApiJarsList.add(art.file.absolutePath)
+                }
+            }
+        }
+
+        def jvmArgsAll = [
+                '-Xmx2G',
+                "-Dfabric.addMods=${remappedHarnessJar}".toString()
+        ]
+        if (System.getProperty('os.name', '').toLowerCase(Locale.ROOT).contains('mac')) {
+            jvmArgsAll.add('-XstartOnFirstThread')
+        }
+
+        def progArgsAll = [
+                '--version', mcVer,
+                '--assetIndex', idxId,
+                '--assetsDir', assetsDir.absolutePath,
+                '--accessToken', '0'
+        ]
+
+        def launcher = project.javaToolchains.launcherFor(project.java.toolchain).get()
+        def javaExec = launcher.executablePath.asFile.absolutePath
+        def specMap = [
+                loader             : 'fabric',
+                javaExecutable     : javaExec,
+                mainClass          : 'net.fabricmc.loader.impl.launch.knot.KnotClient',
+                classpath          : cpSet.toList(),
+                jvmArgs            : jvmArgsAll,
+                programArgs        : progArgsAll,
+                defaultFabricApiJar : fabricApiFile != null ? fabricApiFile.absolutePath : '',
+                defaultFabricApiJars: fabricApiJarsList
+        ]
+        def target = outFile.get().asFile
+        target.parentFile.mkdirs()
+        target.text = JsonOutput.prettyPrint(JsonOutput.toJson(specMap))
+    }
+}

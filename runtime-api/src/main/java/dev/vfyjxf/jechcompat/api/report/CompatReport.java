@@ -33,13 +33,20 @@ public final class CompatReport {
         }
 
         private static int rank(CompatStatus s) {
-            return switch (s) {
-                case PASS -> 0;
-                case SKIPPED -> 1;
-                case FAIL -> 2;
-                case ERROR -> 3;
-                case HUNG -> 4;
-            };
+            switch (s) {
+                case PASS:
+                    return 0;
+                case SKIPPED:
+                    return 1;
+                case FAIL:
+                    return 2;
+                case ERROR:
+                    return 3;
+                case HUNG:
+                    return 4;
+                default:
+                    return 4;
+            }
         }
     }
 

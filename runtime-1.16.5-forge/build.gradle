@@ -1,0 +1,21 @@
+plugins {
+    id 'java-library'
+    id 'net.minecraftforge.gradle'
+    id 'net.minecraftforge.renamer'
+    id 'dev.vfyjxf.gradle.fg7-proxy'
+}
+
+ext {
+    mcVer = property('mc_1_16_5_minecraft_version')
+    forgeVer = property('mc_1_16_5_forge_version')
+}
+
+sourceSets {
+    main {
+        java.srcDirs(
+                rootProject.file('runtime-shared/legacy-core/java')
+        )
+    }
+}
+
+apply from: rootProject.file('gradle/runtime-forge-1.16.5.gradle')

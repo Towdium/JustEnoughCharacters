@@ -63,7 +63,7 @@ def parse_suite_mods(suite_path: Path, suites_root: Path) -> dict[str, Any]:
 
     suite_id = suite_path.stem
     mc_version = "1.21.1"
-    loader = "fabric" if "/fabric/" in rel else "neoforge"
+    loader = "fabric" if "/fabric/" in rel else ("forge" if "/forge/" in rel else "neoforge")
     status = "active"
 
     for line in lines[:40]:

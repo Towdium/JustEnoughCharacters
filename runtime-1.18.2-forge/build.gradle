@@ -1,0 +1,27 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev.legacyforge'
+}
+
+ext {
+    mcVer = property('mc_1_18_2_minecraft_version')
+    forgeVer = property('mc_1_18_2_forge_version')
+}
+
+sourceSets {
+    main {
+        java.srcDirs(
+                rootProject.file('runtime-shared/legacy-core/java'),
+                rootProject.file('runtime-shared/legacy-mojang/java'),
+                rootProject.file('runtime-shared/legacy-mojang-forge/java'),
+                rootProject.file('runtime-shared/legacy-gui-1.18-1.19/java'),
+                rootProject.file('runtime-shared/1.18.2/java')
+        )
+        resources.srcDirs(
+                rootProject.file('runtime-shared/legacy-mojang-forge/resources'),
+                rootProject.file('runtime-shared/legacy-gui-1.18-1.19/resources')
+        )
+    }
+}
+
+apply from: rootProject.file('gradle/runtime-forge-mdg.gradle')

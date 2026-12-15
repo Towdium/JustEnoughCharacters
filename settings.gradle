@@ -4,6 +4,13 @@ pluginManagement {
         gradlePluginPortal()
         maven { url = 'https://maven.neoforged.net/releases' }
         maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.minecraftforge.net/' }
+    }
+    plugins {
+        id 'net.neoforged.moddev' version '2.0.150'
+        id 'net.neoforged.moddev.legacyforge' version '2.0.150'
+        id 'net.minecraftforge.gradle' version '7.0.42'
+        id 'net.minecraftforge.renamer' version '1.2.0'
     }
 }
 
@@ -11,11 +18,47 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
+// Propagate HTTP(S)/ALL_PROXY environment variables into JVM system properties when not already set.
+def configureProxyFromEnv = {
+    def applyProxy = { String rawUrl, String scheme ->
+        if (!rawUrl) return
+        try {
+            def normalized = rawUrl.contains('://') ? rawUrl : "http://${rawUrl}"
+            def uri = new URI(normalized)
+            def host = uri.host
+            if (!host) return
+            def uriScheme = (uri.scheme ?: 'http').toLowerCase(Locale.ROOT)
+            if (uriScheme.startsWith('socks')) {
+                if (!System.getProperty('socksProxyHost')) {
+                    System.setProperty('socksProxyHost', host)
+                    if (uri.port > 0) System.setProperty('socksProxyPort', String.valueOf(uri.port))
+                }
+            } else if (!System.getProperty("${scheme}.proxyHost")) {
+                System.setProperty("${scheme}.proxyHost", host)
+                def port = uri.port > 0 ? uri.port : (uriScheme == 'https' ? 443 : 80)
+                System.setProperty("${scheme}.proxyPort", String.valueOf(port))
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+    }
+    applyProxy(System.getenv('HTTP_PROXY') ?: System.getenv('http_proxy') ?: System.getenv('ALL_PROXY') ?: System.getenv('all_proxy'), 'http')
+    applyProxy(System.getenv('HTTPS_PROXY') ?: System.getenv('https_proxy') ?: System.getenv('ALL_PROXY') ?: System.getenv('all_proxy'), 'https')
+}
+configureProxyFromEnv()
+
 rootProject.name = 'jech-compat-harness'
 
 include('runtime-api', 'core')
 
 def allRuntimes = [
+    'runtime-1.16.5-forge',
+    'runtime-1.16.5-fabric',
+    'runtime-1.18.2-forge',
+    'runtime-1.18.2-fabric',
+    'runtime-1.19.2-forge',
+    'runtime-1.19.2-fabric',
+    'runtime-1.20.1-forge',
+    'runtime-1.20.1-fabric',
     'runtime-1.21.1-neoforge',
     'runtime-1.21.1-fabric',
     'runtime-1.21.10-neoforge',

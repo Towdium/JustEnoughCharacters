@@ -18,6 +18,8 @@
 
 按 `suites/<mc_version>/<loader>/` 隔离各 MC 版本套件（`suites/scenes/` 存放公共场景预设），并通过 `settings.gradle` 懒加载按需激活单个目标版本 runtime：
 
+- **MC 1.16.5** (`runtime-1.16.5-{forge,fabric}`, Java 8, ForgeGradle 7 + Fabric Loom, 生产 SRG / Intermediary 启动)
+- **MC 1.18.2 / 1.19.2 / 1.20.1** (`runtime-1.{18.2,19.2,20.1}-{forge,fabric}`, Java 17, MDG Legacy + Fabric Loom, 生产 SRG / Intermediary 启动)
 - **MC 1.21.1** (`runtime-1.21.1-{neoforge,fabric}`, Java 21):
   - `suites/1.21.1/neoforge/`: 109 PASS + 1 `incompatible` (`anvilcraft.yaml`)
   - `suites/1.21.1/fabric/`: 15 PASS
@@ -26,6 +28,9 @@
 - **MC 26.1.2 / 26.2 / 26.3** (`runtime-26.*-{neoforge,fabric}`, Java 25, 去混淆 / Loom 1.17 / `GuiGraphicsExtractor` / `Gui#screen()`)
 
 各版本源码共享架构：
+- `runtime-shared/legacy-core`：1.16.5–1.20.1 Java 8 共享纯逻辑、虚拟输入与 JECh L2 探针（覆盖 Mojang / Intermediary / SRG 方法名，编译期零 JECh JAR 依赖）。
+- `runtime-shared/legacy-mojang{,-fabric,-forge}` + `legacy-gui-1.18-1.19` / `legacy-gui-1.20` + `runtime-shared/{1.18.2,1.19.2,1.20.1}`：1.18.2–1.20.1 跨版本共享运行时与 `LegacyMcCompat` 适配层。
+- `buildSrc`：`ForgeGradleProxyPlugin` / `MavenizerProxyAgent`（解决 FG7 代理与超时问题）+ `ForgeClientProvisioner`（通过官方 Forge Installer 缓存生产 SRG 客户端并导出 `compat-launch-spec.json`）。
 - `runtime-shared/1.21.9plus/{common,neoforge,fabric}`：1.21.9+ 跨版本共享核心引擎与探针（全部 JECh 探针使用 `@Pseudo @Mixin(targets = ...)`，编译期零 JECh JAR 依赖）。
 - `runtime-shared/gui-1.21.9` vs `runtime-shared/gui-26.2`：隔离 `GuiGraphics` 与 26.2+ `GuiGraphicsExtractor` 渲染捕获层。
 - `runtime-shared/{1.21.10,1.21.11,26.2}`：`McVersionCompat` 版本适配桥接层。
