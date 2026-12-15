@@ -21,7 +21,7 @@ environment:
     - source: modrinth
       name: fusion-connected-textures
       slug: fusion-connected-textures
-      version: "pj1Dpuk8" # fusion-1.3.17-neoforge-mc26.1.jar
+      version: "HlcAm2bE" # fusion-1.3.17.1-neoforge-mc26.1.jar
       version_strategy: latest_release
       resolve_dependencies: false
     - source: modrinth
