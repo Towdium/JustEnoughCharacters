@@ -13,16 +13,28 @@ public final class PlatformHooks {
     private PlatformHooks() {}
 
     public static void dispatchMouseClick(Screen screen, float xGui, float yGui, int button) {
+        if (ArchitecturyScreenInputBridge.available()) {
+            ArchitecturyScreenInputBridge.dispatchMouseClick(screen, xGui, yGui, button);
+            return;
+        }
         screen.mouseClicked(xGui, yGui, button);
         screen.mouseReleased(xGui, yGui, button);
     }
 
     public static void dispatchKeyPress(Screen screen, int keyCode, int mods) {
+        if (ArchitecturyScreenInputBridge.available()) {
+            ArchitecturyScreenInputBridge.dispatchKeyPress(screen, keyCode, mods);
+            return;
+        }
         screen.keyPressed(keyCode, 0, mods);
         screen.keyReleased(keyCode, 0, mods);
     }
 
     public static void dispatchCharTyped(Screen screen, char c, int mods) {
+        if (ArchitecturyScreenInputBridge.available()) {
+            ArchitecturyScreenInputBridge.dispatchCharTyped(screen, c, mods);
+            return;
+        }
         screen.charTyped(c, mods);
     }
 
