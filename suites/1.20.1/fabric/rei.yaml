@@ -1,0 +1,167 @@
+id: rei
+mc_version: "1.20.1"
+loader: fabric
+description: "Verifies REI (Roughly Enough Items) 12.1.785 Fabric 1.20.1 DefaultInputMethod pinyin & bracketed tooltip search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  # REI 1.20.1 first-run IME hint overlay polls real GLFW mouse state, so pre-seed inputMethod to keep the search field usable.
+  files:
+    "config/roughlyenoughitems/config.json5": |
+      {
+        "functionality": {
+          "inputMethod": "rei:default"
+        }
+      }
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: rei
+      slug: rei
+      version: "nYcMSS03" # RoughlyEnoughItems-12.1.785-fabric.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 25
+
+scenarios:
+  - name: rei_overlay_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: open_inventory
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 15
+      - action: dump_ui_tree
+        save_as: "rei_inventory.json"
+
+      # REI item stacks are drawn through a scaled pose, so they are captured at rx~0.03/ry~0.00;
+      # that band isolates the REI result list from the vanilla creative grid (rx 0.4-0.6).
+      # Baseline: unfiltered list shows 3 pages and none of the first entries are diamonds
+      - action: assert_results
+        label: "rei_unfiltered_baseline"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.06], exclude_editbox: false }
+        expect_contains: ["1/3"]
+      - action: assert_results
+        label: "rei_unfiltered_items"
+        extractor: { type: rendered_items, region: [0.0, -0.01, 0.2, 0.01] }
+        min_count: 50
+
+      # 1. Chinese baseline ("钻石") -> covers DefaultInputMethod:contains (passthrough for CJK)
+      - action: type_into
+        locator: { type: coord, x_percent: 0.47, y_percent: 0.965 }
+        text: "钻石"
+      - action: wait_ms
+        ms: 500
+      - action: assert_results
+        label: "rei_chinese_filtered_page"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.06], exclude_editbox: false }
+        expect_contains: ["1/1"]
+        expect_not_contains: ["1/3"]
+      - action: assert_results
+        label: "rei_chinese_results"
+        extractor: { type: rendered_items, region: [0.0, -0.01, 0.2, 0.01] }
+        min_count: 1
+        max_count: 130
+        expect_contains: ["钻石"]
+        expect_not_contains: ["花岗岩", "泥土"]
+      - action: screenshot
+        save_as: "rei_chinese_pass"
+
+      # 2. Pinyin full query ("zuanshi") -> JECh matches 钻石 and (fuzzy zh->z) 砖石 items
+      - action: probe_window_start
+        window_id: rei_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.47, y_percent: 0.965 }
+        text: "zuanshi"
+      - action: wait_ms
+        ms: 500
+      - action: dump_ui_tree
+        save_as: "rei_search_zuanshi.json"
+      - action: assert_jech_triggered
+        label: "rei_jech_hook"
+        window_id: rei_py
+        hooks: ["Match.contains", "Match.searcher", "Match.matches", "Match.matcher"]
+        caller_prefix: "me.shedaniel.rei."
+        min_calls: 1
+      - action: assert_results
+        label: "rei_pinyin_page"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.06], exclude_editbox: false }
+        expect_contains: ["1/1"]
+        expect_not_contains: ["1/3"]
+      - action: assert_results
+        label: "rei_pinyin_results"
+        extractor: { type: rendered_items, region: [0.0, -0.01, 0.2, 0.01] }
+        min_count: 1
+        max_count: 130
+        expect_contains: ["钻石剑"]
+        expect_not_contains: ["花岗岩", "泥土"]
+      - action: screenshot
+        save_as: "rei_pinyin_pass"
+
+      # 3. Pinyin initials ("zs")
+      - action: type_into
+        locator: { type: coord, x_percent: 0.47, y_percent: 0.965 }
+        text: "zs"
+      - action: wait_ms
+        ms: 500
+      - action: assert_results
+        label: "rei_pinyin_initials_results"
+        extractor: { type: rendered_items, region: [0.0, -0.01, 0.2, 0.01] }
+        min_count: 1
+        max_count: 130
+        expect_contains: ["钻石"]
+
+      # 4. Bracketed tooltip search ("#xiajiehejin" -> 下界合金)
+      - action: probe_window_start
+        window_id: rei_tooltip
+      - action: type_into
+        locator: { type: coord, x_percent: 0.47, y_percent: 0.965 }
+        text: "#xiajiehejin"
+      - action: wait_ms
+        ms: 900
+      - action: dump_ui_tree
+        save_as: "rei_search_tooltip.json"
+      - action: assert_jech_triggered
+        label: "rei_tooltip_jech_hook"
+        window_id: rei_tooltip
+        hooks: ["Match.contains", "Match.searcher", "Match.matches", "Match.matcher"]
+        caller_prefix: "me.shedaniel.rei."
+        min_calls: 1
+      - action: assert_results
+        label: "rei_tooltip_results"
+        extractor: { type: rendered_items, region: [0.0, -0.01, 0.2, 0.01] }
+        min_count: 1
+        max_count: 130
+        expect_contains: ["下界合金"]
+
+      # 5. Negative control: nonsense query empties the item list
+      - action: type_into
+        locator: { type: coord, x_percent: 0.47, y_percent: 0.965 }
+        text: "zzzznotfound999"
+      - action: wait_ms
+        ms: 500
+      - action: wait_ticks
+        ticks: 15
+      - action: assert_results
+        label: "rei_negative_control"
+        extractor: { type: rendered_items, region: [0.0, -0.01, 0.2, 0.01] }
+        max_count: 0
+      - action: assert_results
+        label: "rei_negative_page"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.06], exclude_editbox: false }
+        expect_not_contains: ["1/3"]
+      - action: screenshot
+        save_as: "rei_neg_pass"
+
+      - action: close_screen

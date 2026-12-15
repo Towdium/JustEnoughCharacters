@@ -1,0 +1,130 @@
+id: toms_storage
+mc_version: "1.18.2"
+loader: forge
+description: "Verifies Tom's Simple Storage toms_storage-1.18.2-1.4.5 terminal pinyin & tooltip search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 300
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: toms-storage
+      slug: toms-storage
+      version: "dETfeMGK" # toms_storage-1.18.2-1.4.5.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: toms_storage_terminal_pinyin_search
+    timeout_ms: 120000
+    scene:
+      preset: toms_storage_terminal_1182
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "GuiStorageTerminal"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 15
+      - action: dump_ui_tree
+        save_as: "toms_storage_open.json"
+
+      # 1. Chinese baseline
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "钻石"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "toms_search_chinese.json"
+      - action: assert_results
+        label: "toms_chinese_baseline"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.62] }
+        min_count: 1
+        expect_contains: ["钻石"]
+      - action: screenshot
+        save_as: "toms_chinese_pass"
+
+      # 2. Pinyin full query (zuanshi -> 钻石) covers GuiStorageTerminalBase:updateSearch -> Match.matcher
+      - action: probe_window_start
+        window_id: toms_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "toms_search_pinyin.json"
+      - action: assert_jech_triggered
+        label: "toms_jech_hook"
+        window_id: toms_py
+        hooks: ["Match.matcher", "Match.matches"]
+        caller_prefix: "com.tom.storagemod.gui.GuiStorageTerminalBase"
+        min_calls: 1
+      - action: assert_results
+        label: "toms_pinyin_results"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.62] }
+        min_count: 1
+        expect_contains: ["钻石"]
+        expect_not_contains: ["红石"]
+      - action: screenshot
+        save_as: "toms_pinyin_pass"
+
+      # 3. Pinyin initials
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zs"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "toms_pinyin_initials"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.62] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 4. Tooltip search (gongjishanghai -> 攻击伤害 -> 钻石剑)
+      - action: probe_window_start
+        window_id: toms_tooltip
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "gongjishanghai"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "toms_search_tooltip.json"
+      - action: assert_jech_triggered
+        label: "toms_tooltip_jech_hook"
+        window_id: toms_tooltip
+        hooks: ["Match.matcher", "Match.matches"]
+        caller_prefix: "com.tom.storagemod.gui.GuiStorageTerminalBase"
+        min_calls: 1
+      - action: assert_results
+        label: "toms_tooltip_results"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.62] }
+        min_count: 1
+        expect_contains: ["钻石剑"]
+      - action: screenshot
+        save_as: "toms_tooltip_pass"
+
+      # 5. Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "toms_negative_control"
+        extractor: { type: rendered_items, region: [0.35, 0.25, 0.65, 0.62] }
+        max_count: 0
+      - action: screenshot
+        save_as: "toms_negative_control"
+
+      - action: close_screen

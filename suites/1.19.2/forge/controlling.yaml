@@ -1,0 +1,118 @@
+id: controlling
+mc_version: "1.19.2"
+loader: forge
+description: "Verifies Controlling 1.19.2 forge KeyBindsScreen pinyin search (full pinyin + initials + negative control) with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: controlling
+      slug: controlling
+      version: "cV6fmL90" # Controlling-forge-1.19.2-10.0+7.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: controlling_keybinds_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # Open Pause -> Options -> Controls -> Key Binds
+      - action: press_key
+        key: "escape"
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: click_widget
+        locator: { type: widget_text, value: "选项" }
+      - action: await_screen
+        class_contains: "OptionsScreen"
+        timeout_ms: 10000
+      - action: click_widget
+        locator: { type: widget_text, value: "控制" }
+      - action: await_screen
+        class_contains: "ControlsScreen"
+        timeout_ms: 10000
+      - action: click_widget
+        locator: { type: widget_text, value: "按键绑定" }
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "controlling_keybinds_open.json"
+
+      # 1. Chinese baseline ("跳" matches 跳跃; avoids editbox-value exclusion of identical text)
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "跳"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "controlling_chinese_baseline"
+        extractor: { type: rendered_texts, region: [0.0, 0.03, 1.0, 0.80], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["跳跃"]
+
+      # 2. Full pinyin ("tiaoyue" -> 跳跃)
+      - action: probe_window_start
+        window_id: ctrl_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "tiaoyue"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "controlling_keybinds_search.json"
+      - action: assert_jech_triggered
+        label: "controlling_jech_hook"
+        window_id: ctrl_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.blamejared.controlling.client.NewKeyBindsScreen"
+        min_calls: 1
+      - action: assert_results
+        label: "controlling_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.0, 0.03, 1.0, 0.80], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["跳跃"]
+      - action: screenshot
+        save_as: "controlling_pinyin_pass"
+
+      # 3. Pinyin initials ("ty")
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "ty"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "controlling_pinyin_initials"
+        extractor: { type: rendered_texts, region: [0.0, 0.03, 1.0, 0.80], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["跳跃"]
+
+      # 4. Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "controlling_negative_control"
+        extractor: { type: rendered_texts, region: [0.0, 0.03, 1.0, 0.80], exclude_editbox: true }
+        expect_not_contains: ["跳跃"]
+      - action: screenshot
+        save_as: "controlling_negative_pass"
+
+      - action: close_screen

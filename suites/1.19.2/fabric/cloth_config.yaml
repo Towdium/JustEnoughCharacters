@@ -1,0 +1,145 @@
+id: cloth_config
+mc_version: "1.19.2"
+loader: fabric
+description: "Verifies Cloth Config 1.19.2 Fabric SearchFieldEntry pinyin search via BetterF3 general settings with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: cloth-config
+      slug: cloth-config
+      version: "pn4Do3Ik" # cloth-config-8.3.164-fabric.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: betterf3
+      slug: betterf3
+      version: "h7DgRLng" # BetterF3-4.0.1-Fabric-1.19.2.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: modmenu
+      slug: modmenu
+      version: "V4hnfgRO" # modmenu-4.1.2.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: cloth_config_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: dump_ui_tree
+        save_as: "cloth_config_pause.json"
+      - action: click_widget
+        locator: { type: widget_text, value: "模组" }
+      - action: await_screen
+        class_contains: "ModsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cloth_config_mods_screen.json"
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "betterf3"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cloth_config_mods_filtered.json"
+      - action: click_widget
+        locator: { type: widget_text, value: "配置" }
+      - action: await_screen
+        class_contains: "ModConfigScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cloth_config_betterf3_screen.json"
+      # BetterF3 ModConfigScreen "general settings" button sits at center x, height/4-24 (0.5, 0.22).
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.5, y_percent: 0.22 }
+      - action: await_screen
+        class_contains: "ClothConfigScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cloth_config_open.json"
+      # 1. Chinese baseline ("背景" substring -> 背景颜色)
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "背景"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cloth_config_search_zh.json"
+      - action: assert_results
+        label: "cloth_config_chinese_baseline"
+        extractor: { type: rendered_texts, region: [0.0, 0.12, 0.40, 0.88], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["背景颜色"]
+
+      # 2. Full pinyin ("beijingyanse")
+      - action: probe_window_start
+        window_id: "cloth_config_pinyin"
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "beijingyanse"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cloth_config_search.json"
+      - action: assert_results
+        label: "cloth_config_pinyin_hit"
+        extractor: { type: rendered_texts, region: [0.0, 0.12, 0.40, 0.88], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["背景颜色"]
+      - action: assert_jech_triggered
+        window_id: "cloth_config_pinyin"
+        caller_prefix: "me.shedaniel.clothconfig2."
+        min_calls: 1
+      - action: screenshot
+        save_as: "cloth_config_pinyin_pass"
+      # 3. Pinyin initials ("bjys")
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "bjys"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "cloth_config_pinyin_initials"
+        extractor: { type: rendered_texts, region: [0.0, 0.12, 0.40, 0.88], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["背景颜色"]
+      # 4. Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "cloth_config_neg_empty"
+        extractor: { type: rendered_texts, region: [0.0, 0.12, 0.40, 0.88], exclude_editbox: true }
+        expect_not_contains: ["背景颜色"]
+      - action: screenshot
+        save_as: "cloth_config_neg_pass"
+      - action: close_screen

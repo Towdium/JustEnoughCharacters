@@ -1,0 +1,45 @@
+# Reusable 1.16.5 scene preset: Tom's Simple Storage terminal connected to a populated vanilla chest.
+world_type: superflat
+gamemode: creative
+origin: [0, 4, 0]
+
+clear_box:
+  from: [-3, 0, -4]
+  to: [3, 4, 3]
+
+blocks:
+  - pos: [0, 0, -2]
+    block: "minecraft:chest"
+  - pos: [0, 0, -1]
+    block: "toms_storage:ts.inventory_connector"
+  - pos: [0, 0, 0]
+    block: "toms_storage:ts.storage_terminal[facing=north]"
+
+containers:
+  - pos: [0, 0, -2]
+    after_settle: false
+    items:
+      - item: "minecraft:diamond"
+        count: 16
+      - item: "minecraft:redstone"
+        count: 16
+      - item: "minecraft:enchanting_table"
+        count: 1
+      - item: "minecraft:diamond_sword"
+        count: 1
+
+player:
+  pos: [0.5, 0.0, 2.2]
+  look_at: [0.5, 0.8, 0.5]
+  gamemode: creative
+  hotbar_slot: 0
+
+settle_ticks: 30
+
+ready_checks:
+  - type: block_entity_exists
+    pos: [0, 0, 0]
+  - type: block_entity_exists
+    pos: [0, 0, -1]
+  - type: block_entity_exists
+    pos: [0, 0, -2]

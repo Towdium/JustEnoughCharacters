@@ -1,0 +1,115 @@
+id: wthit
+mc_version: "1.20.1"
+loader: fabric
+description: "Verifies WTHIT 8.21.1 1.20.1 Fabric config list pinyin search (ConfigListWidget.Entry.match) with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: wthit
+      slug: wthit
+      version: "ot3ZTp9V" # wthit-1.20.1-fabric-8.21.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: modmenu
+      slug: modmenu
+      version: "lEkperf6" # modmenu-7.2.2.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: wthit_config_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: "escape"
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "模组" }
+      - action: await_screen
+        class_contains: "ModsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "WTHIT"
+      - action: wait_ticks
+        ticks: 6
+      - action: hover_widget
+        locator: { type: coord, x_percent: 0.02, y_percent: 0.178 }
+      - action: wait_ticks
+        ticks: 3
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.02, y_percent: 0.178 }
+      - action: await_screen
+        class_contains: "ConfigScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "wthit_config_open.json"
+      - action: await_screen
+        class_contains: "waila"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "wthit_config_open.json"
+
+      # Pinyin search ("xianshitishikuang" -> 显示提示框) -> covers ConfigListWidget.Entry.match
+      - action: probe_window_start
+        window_id: wthit_cfg_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "xianshitishikuang"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "wthit_config_search.json"
+      - action: assert_jech_triggered
+        label: "wthit_config_jech_hook"
+        window_id: wthit_cfg_py
+        hooks: ["Match.contains", "Match.searcher", "Match.matches", "Match.startsWith"]
+        caller_prefix: "mcp.mobius.waila."
+        min_calls: 1
+      - action: assert_results
+        label: "wthit_config_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.15, 0.10, 0.75, 0.95], exclude_editbox: false }
+        min_count: 1
+        expect_contains: ["显示提示框"]
+      - action: screenshot
+        save_as: "wthit_config_pinyin_pass"
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "wthit_config_negative_control"
+        extractor: { type: rendered_texts, region: [0.15, 0.10, 0.75, 0.95], exclude_editbox: false }
+        expect_not_contains: ["显示提示框", "显示模式"]
+      - action: screenshot
+        save_as: "wthit_config_neg_pass"
+
+      - action: close_screen
+

@@ -1,0 +1,139 @@
+id: controlling
+mc_version: "1.16.5"
+loader: forge
+description: "Verifies Controlling 1.16.5 Forge GuiNewControls key binding pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: controlling
+      slug: controlling
+      version: "Z7UMwzSN" # Controlling-7.0.0.29.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, 4, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: controlling_keybinds_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: "escape"
+      - action: await_screen
+        class_contains: "IngameMenuScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: widget_text, value: "选项" }
+      - action: await_screen
+        class_contains: "OptionsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: widget_text, value: "控制" }
+      - action: await_screen
+        class_contains: "GuiNewControls"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "controlling_keybinds_open.json"
+
+      # 1. Chinese baseline ("向前" -> 向前移动 row: name + key + reset)
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "向前"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "controlling_chinese_baseline"
+        extractor: { type: rendered_texts, region: [0.30, 0.08, 0.75, 0.80], exclude_editbox: true }
+        min_count: 3
+        expect_contains: ["向前移动", "w", "重置"]
+        expect_not_contains: ["跳跃", "潜行"]
+
+      # 2. Pinyin full query ("tiaoyue" -> 跳跃) -> covers GuiNewControls:filterKeys
+      - action: probe_window_start
+        window_id: controlling_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "tiaoyue"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "controlling_search_tiaoyue.json"
+      - action: assert_jech_triggered
+        label: "controlling_jech_hook"
+        window_id: controlling_py
+        hooks: ["Match.contains", "Match.matches", "Match.searcher"]
+        caller_prefix: "com.blamejared.controlling."
+        min_calls: 1
+      - action: assert_results
+        label: "controlling_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.30, 0.08, 0.75, 0.80], exclude_editbox: true }
+        min_count: 3
+        expect_contains: ["跳跃", "空格"]
+        expect_not_contains: ["潜行", "向前移动"]
+      - action: screenshot
+        save_as: "controlling_pinyin_pass"
+
+      # 3. Pinyin initials ("ty")
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "ty"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "controlling_pinyin_initials"
+        extractor: { type: rendered_texts, region: [0.30, 0.08, 0.75, 0.80], exclude_editbox: true }
+        min_count: 3
+        expect_contains: ["跳跃", "空格"]
+
+      # 4. Second pinyin query ("qianxing" -> 潜行)
+      - action: probe_window_start
+        window_id: controlling_qx
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "qianxing"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "controlling_second_pinyin_hook"
+        window_id: controlling_qx
+        hooks: ["Match.contains", "Match.matches", "Match.searcher"]
+        caller_prefix: "com.blamejared.controlling."
+        min_calls: 1
+      - action: assert_results
+        label: "controlling_second_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.30, 0.08, 0.75, 0.80], exclude_editbox: true }
+        min_count: 3
+        expect_contains: ["潜行"]
+        expect_not_contains: ["跳跃"]
+
+      # 5. Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "controlling_negative_control"
+        extractor: { type: rendered_texts, region: [0.30, 0.08, 0.75, 0.80], exclude_editbox: true }
+        max_count: 0
+      - action: screenshot
+        save_as: "controlling_neg_pass"
+      - action: close_screen

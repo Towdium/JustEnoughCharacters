@@ -1,0 +1,162 @@
+id: emi
+mc_version: "1.19.2"
+loader: fabric
+description: "Verifies EMI 1.19.2 fabric ingredient name/regex/tooltip pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: emi
+      slug: emi
+      version: "fgTjvcl1" # emi-1.1.24+1.19.2+fabric.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 20
+
+scenarios:
+  - name: emi_overlay_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: open_inventory
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 20
+      - action: dump_ui_tree
+        save_as: "emi_inventory.json"
+
+      # 1. Chinese baseline ("钻石" filters the sidebar from 5 pages down to 1)
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "钻石"
+      - action: wait_ms
+        ms: 600
+      - action: dump_ui_tree
+        save_as: "emi_search_zh.json"
+      - action: assert_results
+        label: "emi_chinese_baseline"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.05] }
+        min_count: 1
+        expect_contains: ["第 1 页，共 1 页"]
+        expect_not_contains: ["共 5 页"]
+
+      # 2. Full pinyin ("zuanshi") -> covers EmiSearch baked SuffixArray (FakeArray.search)
+      - action: probe_window_start
+        window_id: emi_py
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "zuanshi"
+      - action: wait_ms
+        ms: 600
+      - action: dump_ui_tree
+        save_as: "emi_search_zuanshi.json"
+      - action: assert_jech_triggered
+        label: "emi_name_jech_hook"
+        window_id: emi_py
+        hooks: ["FakeArray.search", "Match.contains", "Match.searcher", "Match.matches"]
+        min_calls: 1
+      - action: assert_results
+        label: "emi_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.05] }
+        min_count: 1
+        expect_contains: ["第 1 页，共 1 页"]
+      - action: screenshot
+        save_as: "emi_pinyin_pass"
+
+      # 3. Pinyin initials ("zs")
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "zs"
+      - action: wait_ms
+        ms: 600
+      - action: assert_results
+        label: "emi_pinyin_initials"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.05] }
+        min_count: 1
+        expect_contains: ["第 1 页，共 1 页"]
+
+      # 4. Regex name search ("/zuanshi/") -> covers RegexNameQuery:matches
+      - action: probe_window_start
+        window_id: emi_regex
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "/zuanshi/"
+      - action: wait_ms
+        ms: 600
+      - action: assert_jech_triggered
+        label: "emi_regex_jech_hook"
+        window_id: emi_regex
+        hooks: ["Match.matches", "Match.contains", "Match.searcher"]
+        caller_prefix: "dev.emi.emi.search.RegexNameQuery"
+        min_calls: 1
+      - action: assert_results
+        label: "emi_regex_name_results"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.05] }
+        min_count: 1
+        expect_contains: ["第 1 页，共 1 页"]
+
+      # 5. Tooltip search ("$gongjishanghai" -> 攻击伤害) -> covers TooltipQuery
+      - action: probe_window_start
+        window_id: emi_tooltip
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "$gongjishanghai"
+      - action: wait_ms
+        ms: 600
+      - action: assert_jech_triggered
+        label: "emi_tooltip_jech_hook"
+        window_id: emi_tooltip
+        hooks: ["FakeArray.search", "Match.contains", "Match.searcher", "Match.matches"]
+        min_calls: 1
+      - action: assert_results
+        label: "emi_tooltip_results"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.05] }
+        min_count: 1
+        expect_contains: ["第 1 页，共 1 页"]
+
+      # 6. Regex tooltip search ("$/gongjishanghai/") -> covers RegexTooltipQuery:matches
+      - action: probe_window_start
+        window_id: emi_regex_tooltip
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "$/gongjishanghai/"
+      - action: wait_ms
+        ms: 600
+      - action: assert_jech_triggered
+        label: "emi_regex_tooltip_jech_hook"
+        window_id: emi_regex_tooltip
+        hooks: ["Match.matches", "Match.matcher", "Match.contains", "Match.searcher"]
+        caller_prefix: "dev.emi.emi.search.RegexTooltipQuery"
+        min_calls: 1
+      - action: assert_results
+        label: "emi_regex_tooltip_results"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.05] }
+        min_count: 1
+        expect_contains: ["第 1 页，共 1 页"]
+
+      # 7. Negative control (EMI still renders the page label when 0 items match)
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "zzzznotfound999"
+      - action: wait_ms
+        ms: 600
+      - action: assert_results
+        label: "emi_negative_control"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.05] }
+        expect_not_contains: ["共 5 页", "共 4 页", "共 3 页", "共 2 页"]
+      - action: screenshot
+        save_as: "emi_negative_control"
+
+      - action: close_screen

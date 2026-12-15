@@ -1,0 +1,149 @@
+id: emi
+mc_version: "1.20.1"
+loader: fabric
+description: "Verifies EMI 1.1.24 1.20.1 Fabric ingredient, regex and tooltip search compatibility with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: emi
+      slug: emi
+      version: "YbXDHf8W" # emi-1.1.24+1.20.1+fabric.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 20
+
+scenarios:
+  - name: emi_overlay_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: open_inventory
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 60
+      - action: dump_ui_tree
+        save_as: "emi_inventory.json"
+
+      # Baseline: unfiltered EMI right sidebar spans 6 pages
+      - action: assert_results
+        label: "emi_unfiltered_baseline"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.04], exclude_editbox: false }
+        expect_contains: ["共 6 页"]
+
+      # 1. Chinese baseline ("钻石") -> item sidebar collapses from 6 pages to 1
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "钻石"
+      - action: wait_ms
+        ms: 600
+      - action: assert_results
+        label: "emi_chinese_filtered"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.04], exclude_editbox: false }
+        expect_contains: ["共 1 页"]
+        expect_not_contains: ["共 6 页"]
+      - action: screenshot
+        save_as: "emi_chinese_pass"
+
+      # 2. Pinyin full query ("zuanshi") -> covers NameQuery; also fuzzy zh->z matches 砖石 items
+      - action: probe_window_start
+        window_id: emi_py
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "zuanshi"
+      - action: wait_ms
+        ms: 600
+      - action: assert_results
+        label: "emi_pinyin_filtered"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.04], exclude_editbox: false }
+        expect_contains: ["共 1 页"]
+        expect_not_contains: ["共 6 页"]
+      - action: assert_jech_triggered
+        label: "emi_name_jech_hook"
+        window_id: emi_py
+        hooks: ["Match.contains", "Match.matches", "Match.matcher", "Match.searcher", "Match.startsWith", "FakeArray.search", "Match.equals"]
+        caller_prefix: "dev.emi.emi."
+        min_calls: 1
+      - action: screenshot
+        save_as: "emi_pinyin_pass"
+
+      # 3. Pinyin initials ("zs")
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "zs"
+      - action: wait_ms
+        ms: 600
+      - action: assert_results
+        label: "emi_pinyin_initials"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.04], exclude_editbox: false }
+        expect_contains: ["共 1 页"]
+        expect_not_contains: ["共 6 页"]
+
+      # 4. Regex name search ("/zuanshi/") -> covers RegexNameQuery
+      - action: probe_window_start
+        window_id: emi_regex
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "/zuanshi/"
+      - action: wait_ms
+        ms: 600
+      - action: assert_results
+        label: "emi_regex_filtered"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.04], exclude_editbox: false }
+        expect_contains: ["共 1 页"]
+        expect_not_contains: ["共 6 页"]
+      - action: assert_jech_triggered
+        label: "emi_regex_jech_hook"
+        window_id: emi_regex
+        hooks: ["Match.matches", "Match.contains", "Match.searcher", "Match.matcher"]
+        caller_prefix: "dev.emi.emi.search.RegexNameQuery"
+        min_calls: 1
+
+      # 5. Tooltip search ("$xiajiehejin" -> 下界合金) -> covers TooltipQuery
+      - action: probe_window_start
+        window_id: emi_tooltip
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "$xiajiehejin"
+      - action: wait_ms
+        ms: 600
+      - action: assert_results
+        label: "emi_tooltip_filtered"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.04], exclude_editbox: false }
+        expect_contains: ["共 1 页"]
+        expect_not_contains: ["共 6 页"]
+      - action: assert_jech_triggered
+        label: "emi_tooltip_jech_hook"
+        window_id: emi_tooltip
+        hooks: ["Match.contains", "Match.matches", "Match.matcher", "Match.searcher", "Match.startsWith", "FakeArray.search"]
+        caller_prefix: "dev.emi.emi."
+        min_calls: 1
+
+      # 6. Negative control: nonsense query keeps the sidebar single-page (filtered) and never 6 pages
+      - action: type_into
+        locator: { type: widget_class, value: "EmiSearchWidget" }
+        text: "zzzznotfound999"
+      - action: wait_ms
+        ms: 600
+      - action: assert_results
+        label: "emi_negative_control"
+        extractor: { type: rendered_texts, region: [0.70, 0.0, 1.0, 0.04], exclude_editbox: false }
+        expect_contains: ["共 1 页"]
+        expect_not_contains: ["共 6 页"]
+      - action: screenshot
+        save_as: "emi_neg_pass"
+
+      - action: close_screen
+

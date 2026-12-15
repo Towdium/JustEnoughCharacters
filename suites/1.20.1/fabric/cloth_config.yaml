@@ -1,0 +1,125 @@
+id: cloth_config
+mc_version: "1.20.1"
+loader: fabric
+description: "Verifies Cloth Config 11.1.136 1.20.1 Fabric SearchFieldEntry pinyin search through BetterF3 general settings with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: cloth-config
+      slug: cloth-config
+      version: "2xQdCMyG" # cloth-config-11.1.136-fabric.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: betterf3
+      slug: betterf3
+      version: "7WkFnw9F" # BetterF3-7.0.2-Fabric-1.20.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: modmenu
+      slug: modmenu
+      version: "lEkperf6" # modmenu-7.2.2.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: cloth_config_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # Open Pause -> Mods (ModMenu) -> search BetterF3 -> click its icon to quick-configure
+      - action: press_key
+        key: "escape"
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "模组" }
+      - action: await_screen
+        class_contains: "ModsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "BetterF3"
+      - action: wait_ticks
+        ticks: 6
+      - action: hover_widget
+        locator: { type: coord, x_percent: 0.02, y_percent: 0.178 }
+      - action: wait_ticks
+        ticks: 3
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.02, y_percent: 0.178 }
+      - action: await_screen
+        class_contains: "ConfigScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cloth_config_open.json"
+      # BetterF3 ModConfigScreen -> "general settings" button -> ClothConfigScreen
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.500, y_percent: 0.220 }
+      - action: await_screen
+        class_contains: "ClothConfigScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cloth_config_open.json"
+
+      # Pinyin search ("beijingyanse" -> 背景颜色) -> covers SearchFieldEntry.matchesSearch
+      - action: probe_window_start
+        window_id: cloth_cfg_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "beijingyanse"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cloth_config_search.json"
+      - action: assert_jech_triggered
+        label: "cloth_config_jech_hook"
+        window_id: cloth_cfg_py
+        hooks: ["Match.contains", "Match.searcher", "Match.matches", "Match.startsWith"]
+        caller_prefix: "me.shedaniel.clothconfig2."
+        min_calls: 1
+      - action: assert_results
+        label: "cloth_config_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.0, 0.12, 0.40, 0.90], exclude_editbox: false }
+        min_count: 1
+        expect_contains: ["背景颜色"]
+      - action: screenshot
+        save_as: "cloth_config_pinyin_pass"
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "cloth_config_negative_control"
+        extractor: { type: rendered_texts, region: [0.0, 0.12, 0.40, 0.90], exclude_editbox: false }
+        expect_not_contains: ["背景颜色", "显示所有警告"]
+      - action: screenshot
+        save_as: "cloth_config_neg_pass"
+
+      - action: close_screen
+
