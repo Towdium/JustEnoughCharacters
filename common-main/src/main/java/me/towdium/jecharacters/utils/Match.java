@@ -94,6 +94,13 @@ public class Match {
         return b;
     }
 
+    public static int indexOf(String s, String sub) {
+        if (s == null || sub == null) return -1;
+        int idx = s.indexOf(sub);
+        if (idx >= 0) return idx;
+        return contains(s, sub) ? 0 : -1;
+    }
+
     public static boolean contains(CharSequence a, CharSequence b, boolean c) {
         if (a == null || b == null) return false;
         if (c) return contains(a.toString().toLowerCase(), b.toString().toLowerCase());

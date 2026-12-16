@@ -99,7 +99,27 @@ var transContains = function (method) {
         'me/towdium/jecharacters/utils/Match',
         'contains',
         '(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z'
-    )
+    );
+    transInvoke(method,
+        'java/lang/String',
+        'indexOf',
+        '(Ljava/lang/String;)I',
+        'me/towdium/jecharacters/utils/Match',
+        'indexOf',
+        '(Ljava/lang/String;Ljava/lang/String;)I'
+    );
+    if (method.name === 'scanQueryStringTier') {
+        var it = method.instructions.iterator();
+        while (it.hasNext()) {
+            var insn = it.next();
+            if (insn.getOpcode() === Ops.IF_ICMPEQ) {
+                var prev = insn.getPrevious();
+                if (prev instanceof InsnMethod && prev.owner === 'java/lang/String' && prev.name === 'length' && prev.desc === '()I') {
+                    insn.setOpcode(Ops.IF_ICMPGE);
+                }
+            }
+        }
+    }
     return method;
 };
 

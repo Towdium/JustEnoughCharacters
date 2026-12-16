@@ -187,7 +187,7 @@ function buildLuceneFieldsSpec(fields) {
 
 function getTransformerFunc(type, suffixClass) {
     type = type.toLowerCase()
-    if (type === 'contains')
+    if (type === 'contains' || type === 'containsdefault')
         return transContains
     if (type === "equals")
         return transEquals

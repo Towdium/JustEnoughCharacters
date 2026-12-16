@@ -9,3 +9,9 @@
 "Lnet/minecraft/client/searchtree/SuffixArray;":
   - mcp: "Lnet/minecraft/client/util/SuffixArray;"
   - intermediary: "Lnet/minecraft/class_1128;"
+"Lnet/minecraft/util/Unit;":
+  - mcp: "Lnet/minecraft/util/Unit;"
+  - intermediary: "Lnet/minecraft/class_3902;"
+"Lnet/minecraft/client/KeyMapping;":
+  - mcp: "Lnet/minecraft/client/settings/KeyBinding;"
+  - intermediary: "Lnet/minecraft/class_304;"

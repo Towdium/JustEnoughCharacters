@@ -137,6 +137,27 @@ public interface ITransformer {
                 "contains",
                 "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z"
         );
+        transformInvoke(method,
+                "java/lang/String",
+                "indexOf",
+                "(Ljava/lang/String;)I",
+                "me/towdium/jecharacters/utils/Match",
+                "indexOf",
+                "(Ljava/lang/String;Ljava/lang/String;)I"
+        );
+        if ("scanQueryStringTier".equals(method.name)) {
+            for (AbstractInsnNode node : method.instructions) {
+                if (node.getOpcode() == Opcodes.IF_ICMPEQ
+                        && node.getPrevious() instanceof MethodInsnNode) {
+                    MethodInsnNode m = (MethodInsnNode) node.getPrevious();
+                    if ("java/lang/String".equals(m.owner)
+                            && "length".equals(m.name)
+                            && "()I".equals(m.desc)) {
+                        ((JumpInsnNode) node).setOpcode(Opcodes.IF_ICMPGE);
+                    }
+                }
+            }
+        }
         return method;
     }
 
