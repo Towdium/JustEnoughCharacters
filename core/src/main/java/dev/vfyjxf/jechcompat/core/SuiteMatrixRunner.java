@@ -458,6 +458,7 @@ public final class SuiteMatrixRunner {
         cmd.add("-Djech.compat.out=" + outDir);
         cmd.add("-Djech.compat.headless=" + headless);
         cmd.add("-Djava.awt.headless=" + headless);
+        cmd.add("-Dsodium.checks.issue2561=false");
         if (headless) {
             cmd.add("-Dapple.awt.UIElement=true");
         }

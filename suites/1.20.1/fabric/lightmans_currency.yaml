@@ -1,0 +1,74 @@
+id: lightmans_currency
+mc_version: "1.20.1"
+loader: fabric
+description: "Verifies Lightman's Currency 1.21.1 Trading Terminal pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: lightmans-currency
+      slug: lightmans-currency
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: lightmans_currency_terminal_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: lightmans_currency_terminal
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "TerminalScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "lightmans_terminal_open.json"
+
+      # Search ("auction" -> built-in trader "Auction House") -> covers io.github.lightman314.lightmanscurrency search filters
+      - action: probe_window_start
+        window_id: lc_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "auction"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "lightmans_terminal_search_paimai.json"
+      - action: assert_jech_triggered
+        label: "lightmans_currency_jech_hook"
+        window_id: lc_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "io.github.lightman314."
+        min_calls: 1
+      - action: assert_results
+        label: "lightmans_currency_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.38, 0.32, 0.62, 0.65], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["Auction House"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "lightmans_currency_negative_control"
+        extractor: { type: rendered_texts, region: [0.38, 0.32, 0.62, 0.65], exclude_editbox: true }
+        expect_not_contains: ["Auction House"]
+
+      - action: close_screen
+
+# Note: Scenario 2 (ItemEditWidget) omitted on 1.20.1/fabric because lightmanscurrency_fabric 1.0.2.4 registers ItemEditWidget.initItemList() on ClientPlayConnectionEvents.INIT when mc.player == null, leaving allItems empty.

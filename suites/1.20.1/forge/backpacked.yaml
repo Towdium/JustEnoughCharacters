@@ -1,0 +1,120 @@
+id: backpacked
+mc_version: "1.20.1"
+loader: forge
+description: "Verifies Backpacked 1.21.1 FunnellingMenu ItemGrid pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: backpacked
+      project_id: 352835
+      file_id: 7866682 # backpacked-forge-1.20.1-3.0.9.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "backpacked:backpack"
+        count: 1
+      - slot: 1
+        item: "backpacked:unlock_token"
+        count: 16
+  settle_ticks: 15
+
+scenarios:
+  - name: backpacked_itemgrid_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_keybind
+        keybind: "key.backpacked.open_management"
+      - action: await_screen
+        class_contains: "BackpackManagementScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: quick_move_item
+        item: "backpacked:backpack"
+      - action: wait_ticks
+        ticks: 8
+      - action: close_screen
+      - action: wait_ticks
+        ticks: 6
+      - action: press_keybind
+        keybind: "key.backpack"
+      - action: await_screen
+        class_contains: "BackpackScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      # Click Augment Bay 1 padlock at (0.365, 0.354) to unlock, then click again to open Augment picker
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.365, y_percent: 0.354 }
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.365, y_percent: 0.354 }
+      - action: wait_ticks
+        ticks: 8
+      # Select Funnelling augment (Row 1, Slot 3 -> rx=0.450, ry=0.383)
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.450, y_percent: 0.383 }
+      - action: wait_ticks
+        ticks: 15
+      # Click Bay 1 bottom-right wrench mini-button (rx=0.384, ry=0.365) to open FunnellingMenu with ItemGrid search
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.384, y_percent: 0.365 }
+      - action: wait_ticks
+        ticks: 10
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.384, y_percent: 0.365 }
+      - action: wait_ticks
+        ticks: 12
+
+      # Pinyin search ("zuanshijian" -> "钻石剑") -> covers com.mrcrayfish.backpacked.client.gui.screen.widget.ItemGrid:lambda$updateList$0
+      - action: probe_window_start
+        window_id: bp_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshijian"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "backpacked_search.json"
+      - action: assert_jech_triggered
+        label: "backpacked_jech_hook"
+        window_id: bp_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.mrcrayfish.backpacked."
+        min_calls: 1
+      - action: assert_results
+        label: "backpacked_pinyin_results"
+        extractor: { type: rendered_items, region: [0.395, 0.420, 0.590, 0.625] }
+        min_count: 1
+        expect_contains: ["钻石剑"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "backpacked_negative_control"
+        extractor: { type: rendered_items, region: [0.395, 0.420, 0.590, 0.625] }
+        max_count: 0
+
+      - action: close_screen

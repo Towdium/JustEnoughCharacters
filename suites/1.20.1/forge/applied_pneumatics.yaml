@@ -1,0 +1,126 @@
+id: applied_pneumatics
+mc_version: "1.20.1"
+loader: forge
+description: "Verifies Applied Pneumatics 1.21.1 AmadronWirelessTerminalGUI pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: ae2
+      project_id: 223794
+      file_id: 9357405 # appliedenergistics2-forge-15.4.12.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: pneumaticcraft-repressurized
+      slug: pneumaticcraft-repressurized
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: applied-pneumatics
+      slug: applied-pneumatics
+      version_strategy: latest_release
+      resolve_dependencies: false
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [1.5, 0.0, 2.5]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 1, 0]
+      block: "ae2:creative_energy_cell"
+    - pos: [1, 1, 0]
+      block: "ae2:controller"
+    - pos: [1, 2, 0]
+      block: "ae2:wireless_access_point[facing=up]"
+  commands:
+    - "item replace entity @p hotbar.0 with appliedpneumatics:amadron_wireless_terminal{internalCurrentPower:1600000.0d} 1"
+  settle_ticks: 25
+
+scenarios:
+  - name: applied_pneumatics_pinyin_search
+    timeout_ms: 90000
+    steps:
+      # Link terminal to powered wireless access point at [1,2,0]
+      - action: hotbar_select
+        slot: 1
+      - action: interact_block
+        pos: [1, 2, 0]
+        face: south
+        hand: main
+      - action: await_screen
+        class_contains: "WirelessAccessPointScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: quick_move_item
+        item: "appliedpneumatics:amadron_wireless_terminal"
+      - action: wait_ticks
+        ticks: 6
+      - action: quick_move_item
+        item: "appliedpneumatics:amadron_wireless_terminal"
+      - action: wait_ticks
+        ticks: 4
+      - action: close_screen
+      - action: wait_ticks
+        ticks: 6
+      # Open AmadronWirelessTerminalGUI
+      - action: hotbar_select
+        slot: 0
+      - action: use_item
+        hand: main
+      - action: await_screen
+        class_contains: "AmadronWirelessTerminalGUI"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("kongbaiyangban" -> "空白样板", filters out "装配程序：钻头" & "福鲁伊克斯水晶")
+      - action: probe_window_start
+        window_id: ap_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "kongbaiyangban"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "applied_pneumatics_jech_hook"
+        window_id: ap_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.wintercogs.appliedpneumatics."
+        min_calls: 1
+      - action: assert_results
+        label: "applied_pneumatics_pinyin_results"
+        extractor: { type: rendered_items, region: [0.39, 0.28, 0.59, 0.43] }
+        min_count: 1
+        expect_contains: ["空白样板"]
+        expect_not_contains: ["装配程序：钻头", "福鲁伊克斯水晶"]
+      - action: screenshot
+        name: "applied_pneumatics_pinyin"
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "applied_pneumatics_negative_control"
+        extractor: { type: rendered_items, region: [0.39, 0.28, 0.59, 0.43] }
+        max_count: 0
+      - action: screenshot
+        name: "applied_pneumatics_negative"
+
+      - action: close_screen

@@ -1,0 +1,53 @@
+id: advanced_xray
+mc_version: "1.19.2"
+loader: forge
+description: "Verifies Advanced XRay 1.19.2 GuiSelectionScreen pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: advanced-xray
+      project_id: 256256
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: advanced_xray_selection_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_keybind
+        keybind: "xray.config.open"
+      - action: await_screen
+        class_contains: "xray"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "xray_open.json"
+      - action: probe_window_start
+        window_id: xray_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "xray_jech_hook"
+        window_id: xray_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "pro.mikey.xray."
+        min_calls: 1
+      - action: close_screen

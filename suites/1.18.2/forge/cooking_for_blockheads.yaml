@@ -1,0 +1,72 @@
+id: cooking_for_blockheads
+mc_version: "1.18.2"
+loader: forge
+description: "Verifies Cooking for Blockheads 1.18.2 KitchenMenu recipe pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: cooking-for-blockheads
+      slug: cooking-for-blockheads
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: cooking_table_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: cooking_for_blockheads_kitchen_legacy
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "RecipeBookScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cooking_table_open.json"
+
+      # Pinyin search ("mianbao" -> 面包) -> covers KitchenMenu:searchMatches
+      - action: probe_window_start
+        window_id: cfb_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "mianbao"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "cooking_table_search_mianbao.json"
+      - action: assert_jech_triggered
+        label: "cooking_table_jech_hook"
+        window_id: cfb_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "net.blay09.mods.cookingforblockheads.menu.RecipeBookMenu"
+        min_calls: 1
+      - action: assert_results
+        label: "cooking_table_pinyin_results"
+        extractor: { type: rendered_items, region: [0.15, 0.10, 0.85, 0.65] }
+        min_count: 1
+        expect_contains: ["面包"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "cooking_table_negative_control"
+        extractor: { type: rendered_items, region: [0.15, 0.10, 0.85, 0.65] }
+        expect_not_contains: ["面包"]
+
+      - action: close_screen

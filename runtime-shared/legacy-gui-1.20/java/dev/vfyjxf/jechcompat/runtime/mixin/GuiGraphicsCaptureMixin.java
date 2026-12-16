@@ -43,7 +43,27 @@ public abstract class GuiGraphicsCaptureMixin {
     ) {
         if (!RenderedUiCapture.isEnabled() || text == null || text.isBlank()) return;
         Matrix4f m = pose.last().pose();
-        RenderedUiCapture.recordText(text, x + m.m30(), y + m.m31());
+        RenderedUiCapture.recordText(text, x * m.m00() + m.m30(), y * m.m11() + m.m31());
+    }
+
+    @Inject(
+            method = "drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;FFIZ)I",
+            at = @At("HEAD"),
+            require = 0,
+            remap = false
+    )
+    private void jechcompatCaptureStringFloat(
+            Font font,
+            String text,
+            float x,
+            float y,
+            int color,
+            boolean dropShadow,
+            CallbackInfoReturnable<Integer> cir
+    ) {
+        if (!RenderedUiCapture.isEnabled() || text == null || text.isBlank()) return;
+        Matrix4f m = pose.last().pose();
+        RenderedUiCapture.recordText(text, x * m.m00() + m.m30(), y * m.m11() + m.m31());
     }
 
     @Inject(

@@ -23,7 +23,6 @@ environment:
     - source: modrinth
       name: rei
       slug: rei
-      version: "nYcMSS03" # RoughlyEnoughItems-12.1.785-fabric.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

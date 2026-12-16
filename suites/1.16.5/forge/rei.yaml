@@ -1,0 +1,131 @@
+id: rei
+mc_version: "1.16.5"
+loader: forge
+description: "Verifies REI 8.4.778 forge 1.18.2 search-field pinyin & tooltip search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 300
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: rei
+      slug: rei
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: survival
+  origin: [0, 4, 0]
+  player:
+    gamemode: survival
+  settle_ticks: 25
+
+scenarios:
+  - name: rei_overlay_pinyin_search
+    timeout_ms: 120000
+    steps:
+      - action: open_inventory
+      - action: await_screen
+        class_contains: "InventoryScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 20
+      - action: dump_ui_tree
+        save_as: "rei_inventory.json"
+
+      # 1. Chinese baseline
+      - action: type_into
+        locator: { type: coord, x_percent: 0.45, y_percent: 0.965 }
+        text: "钻石"
+      - action: wait_ms
+        ms: 900
+      - action: dump_ui_tree
+        save_as: "rei_search_chinese.json"
+      - action: assert_results
+        label: "rei_chinese_baseline"
+        extractor: { type: rendered_items, region: [0.65, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石"]
+      - action: screenshot
+        save_as: "rei_chinese_pass"
+
+      # 2. Pinyin full query (zuanshi -> 钻石) covers DefaultInputMethod:contains -> Match.contains
+      - action: probe_window_start
+        window_id: rei_py
+      - action: type_into
+        locator: { type: coord, x_percent: 0.45, y_percent: 0.965 }
+        text: "zuanshi"
+      - action: wait_ms
+        ms: 900
+      - action: dump_ui_tree
+        save_as: "rei_search_pinyin.json"
+      - action: assert_jech_triggered
+        label: "rei_jech_hook"
+        window_id: rei_py
+        hooks: ["Match.contains"]
+        caller_prefix: "me.shedaniel.rei.impl.client.search.argument.type."
+        min_calls: 1
+      - action: assert_results
+        label: "rei_pinyin_results"
+        extractor: { type: rendered_items, region: [0.65, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石"]
+      - action: screenshot
+        save_as: "rei_pinyin_pass"
+
+      # 3. Pinyin initials
+      - action: type_into
+        locator: { type: coord, x_percent: 0.45, y_percent: 0.965 }
+        text: "zs"
+      - action: wait_ms
+        ms: 900
+      - action: assert_results
+        label: "rei_pinyin_initials"
+        extractor: { type: rendered_items, region: [0.65, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 4. Tooltip prefix search (#gongjishanghai -> 攻击伤害 -> 钻石剑)
+      - action: probe_window_start
+        window_id: rei_tooltip
+      - action: type_into
+        locator: { type: coord, x_percent: 0.45, y_percent: 0.965 }
+        text: "#gongjishanghai"
+      - action: wait_ms
+        ms: 900
+      - action: dump_ui_tree
+        save_as: "rei_search_tooltip.json"
+      - action: assert_jech_triggered
+        label: "rei_tooltip_jech_hook"
+        window_id: rei_tooltip
+        hooks: ["Match.contains"]
+        caller_prefix: "me.shedaniel.rei.impl.client.search.argument.type."
+        min_calls: 1
+      - action: assert_results
+        label: "rei_tooltip_results"
+        extractor: { type: rendered_items, region: [0.65, 0.0, 1.0, 1.0] }
+        min_count: 1
+        expect_contains: ["钻石剑"]
+      - action: screenshot
+        save_as: "rei_tooltip_pass"
+
+      # 5. Negative control
+      - action: type_into
+        locator: { type: coord, x_percent: 0.45, y_percent: 0.965 }
+        text: "zzzznotfound999"
+      - action: wait_ms
+        ms: 900
+      - action: assert_results
+        label: "rei_negative_control"
+        extractor: { type: rendered_items, region: [0.65, 0.0, 1.0, 1.0] }
+        max_count: 0
+      - action: screenshot
+        save_as: "rei_negative_control"
+
+      - action: close_screen

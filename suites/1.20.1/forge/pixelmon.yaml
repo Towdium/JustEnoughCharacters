@@ -1,0 +1,99 @@
+id: pixelmon
+mc_version: "1.20.1"
+loader: forge
+description: "Verifies Pixelmon 1.20.1 (9.2.3) PCScreen / ServerQueryPCPacket pinyin search hook with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 300
+  files:
+    "config/pixelmon/config.yml": |
+      starter-on-join: false
+      use-discord-rich-presence: false
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: pixelmon
+      project_id: 389487
+      file_id: 4782028 # Pixelmon-1.20.1-9.2.3-universal.jar
+      version_strategy: latest_any
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    yaw: 180.0
+    pitch: 15.0
+  blocks:
+    - pos: [0, 0, 0]
+      block: "pixelmon:red_pc"
+  settle_ticks: 20
+
+scenarios:
+  - name: pixelmon_pc_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: run_command
+        command: "pokegive JechCompat magikarp"
+      - action: run_command
+        command: "pokegive JechCompat magikarp"
+      - action: run_command
+        command: "pokegive JechCompat magikarp"
+      - action: run_command
+        command: "pokegive JechCompat magikarp"
+      - action: run_command
+        command: "pokegive JechCompat magikarp"
+      - action: run_command
+        command: "pokegive JechCompat magikarp"
+      - action: run_command
+        command: "pokegive JechCompat pikachu nickname:皮卡丘"
+      - action: run_command
+        command: "pokegive JechCompat bulbasaur nickname:妙蛙种子"
+      - action: wait_ticks
+        ticks: 20
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "PCScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: press_key
+        key: s
+      - action: wait_ticks
+        ticks: 8
+      - action: probe_window_start
+        window_id: "pixelmon_pinyin"
+      - action: type_into
+        locator: { type: editbox, strategy: last }
+        text: "pikaqiu"
+      - action: wait_ticks
+        ticks: 15
+      - action: assert_jech_triggered
+        label: "pixelmon_jech_hook_pinyin"
+        window_id: "pixelmon_pinyin"
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.pixelmonmod.pixelmon."
+        min_calls: 1
+      - action: probe_window_start
+        window_id: "pixelmon_neg"
+      - action: type_into
+        locator: { type: editbox, strategy: last }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 15
+      - action: assert_jech_triggered
+        label: "pixelmon_jech_hook_neg"
+        window_id: "pixelmon_neg"
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.pixelmonmod.pixelmon."
+        min_calls: 1
+      - action: close_screen

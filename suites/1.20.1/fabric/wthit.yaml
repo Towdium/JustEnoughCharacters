@@ -15,13 +15,11 @@ environment:
     - source: modrinth
       name: wthit
       slug: wthit
-      version: "ot3ZTp9V" # wthit-1.20.1-fabric-8.21.1.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
       name: modmenu
       slug: modmenu
-      version: "lEkperf6" # modmenu-7.2.2.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

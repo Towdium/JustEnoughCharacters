@@ -112,7 +112,7 @@ def index_suites(suites_dir: Path) -> list[dict[str, Any]]:
         m_mc = re.search(r"^mc_version:\s*(\S+)", content, re.MULTILINE)
         mc_version = m_mc.group(1).strip("'\"") if m_mc else "1.21.1"
         m_loader = re.search(r"^loader:\s*(\S+)", content, re.MULTILINE)
-        loader = m_loader.group(1).strip("'\"") if m_loader else ("fabric" if "/fabric/" in f"/{rel}" else "neoforge")
+        loader = m_loader.group(1).strip("'\"") if m_loader else ("fabric" if "/fabric/" in f"/{rel}" else ("forge" if "/forge/" in f"/{rel}" else "neoforge"))
         m_status = re.search(r"^status:\s*(\S+)", content, re.MULTILINE)
         status = m_status.group(1).strip("'\"") if m_status else "active"
 

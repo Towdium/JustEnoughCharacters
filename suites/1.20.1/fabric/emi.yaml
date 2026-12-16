@@ -15,7 +15,6 @@ environment:
     - source: modrinth
       name: emi
       slug: emi
-      version: "YbXDHf8W" # emi-1.1.24+1.20.1+fabric.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

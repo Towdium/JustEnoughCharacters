@@ -15,7 +15,6 @@ environment:
     - source: modrinth
       name: jei
       slug: jei
-      version: "XgC44Ayp" # jei-1.20.1-fabric-15.75.0.244.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

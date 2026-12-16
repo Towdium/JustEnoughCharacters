@@ -1,0 +1,165 @@
+id: occultism
+mc_version: "1.20.1"
+loader: forge
+description: "Verifies Occultism (StorageControllerGuiBase) & Modonomicon (Dictionary of Spirits book search) 1.21.1 pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 300
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: occultism
+      slug: occultism
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  # Scenario 1: Dictionary of Spirits -> covers Modonomicon BookEntry/BookPage:matchesQuery
+  - name: occultism_modonomicon_book_pinyin_search
+    timeout_ms: 90000
+    scene:
+      world_type: superflat
+      gamemode: creative
+      origin: [0, -60, 0]
+      player:
+        pos: [0.5, 0.0, 2.0]
+        hotbar_slot: 0
+        give_items:
+          - slot: 0
+            item: "occultism:dictionary_of_spirits"
+            count: 1
+      settle_ticks: 20
+    steps:
+      - action: run_command
+        command: "advancement grant @p everything"
+      - action: wait_ticks
+        ticks: 10
+      - action: hotbar_select
+        slot: 0
+      - action: use_item
+      - action: await_screen
+        class_contains: "modonomicon"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "occultism_modonomicon_open.json"
+
+      # Click Modonomicon's SearchButton to open the book search screen
+      - action: click_widget
+        locator: { type: widget_class, value: "SearchButton" }
+      - action: await_screen
+        class_contains: "Search"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+
+      # 1. Pinyin full-text search ("yishi" -> matches "仪式" inside "关于" entry body via BookTextPage:matchesQuery)
+      - action: probe_window_start
+        window_id: modonomicon_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "yishix"
+      - action: press_key
+        key: backspace
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "occultism_modonomicon_search_yishi.json"
+      - action: assert_jech_triggered
+        label: "modonomicon_jech_hook"
+        window_id: modonomicon_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.klikli_dev.modonomicon."
+        min_calls: 1
+      - action: assert_results
+        label: "modonomicon_body_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.45, 0.25, 0.70, 0.65], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["关于"]
+
+      # 2. Pinyin title search ("guanyu" -> matches entry title "关于" via BookEntry:matchesQuery)
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "guanyux"
+      - action: press_key
+        key: backspace
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "modonomicon_title_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.45, 0.25, 0.70, 0.65], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["关于"]
+
+      # 3. Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999x"
+      - action: press_key
+        key: backspace
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "modonomicon_negative_control"
+        extractor: { type: rendered_texts, region: [0.45, 0.25, 0.70, 0.65], exclude_editbox: true }
+        expect_not_contains: ["关于"]
+
+      - action: close_screen
+
+  # Scenario 2: Dimensional Storage Actuator -> covers Occultism StorageControllerGuiBase
+  - name: occultism_storage_controller_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: occultism_storage
+      origin: [16, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "StorageController"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "occultism_storage_open.json"
+
+      - action: probe_window_start
+        window_id: occ_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "occultism_storage_search_zuanshi.json"
+      - action: assert_jech_triggered
+        label: "occultism_storage_jech_hook"
+        window_id: occ_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.klikli_dev.occultism."
+        min_calls: 1
+      - action: assert_results
+        label: "occultism_storage_pinyin_results"
+        extractor: { type: rendered_items, region: [0.30, 0.20, 0.70, 0.55] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "occultism_storage_negative_control"
+        extractor: { type: rendered_items, region: [0.30, 0.20, 0.70, 0.55] }
+        max_count: 0
+
+      - action: close_screen

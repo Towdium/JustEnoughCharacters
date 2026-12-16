@@ -1,0 +1,107 @@
+id: tempad
+mc_version: "1.20.1"
+loader: forge
+description: "Verifies Tempad 1.20.1 ConsolidatedScreen location pinyin search with a saved Chinese-named location."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: tempad
+      slug: tempad
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+    give_items:
+      - slot: 0
+        item: "tempad:tempad"
+        count: 1
+  settle_ticks: 15
+
+scenarios:
+  - name: tempad_teleport_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: hotbar_select
+        slot: 0
+      - action: use_item
+      - action: await_screen
+        class_contains: "ConsolidatedScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "tempad_open.json"
+
+      # 1. Click "+" add_location button (rx=0.604, ry=0.398) to open inline location name input
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.604, y_percent: 0.398 }
+      - action: wait_ticks
+        ticks: 8
+      - action: dump_ui_tree
+        save_as: "tempad_new_location.json"
+      - action: type_into
+        locator: { type: editbox, strategy: last }
+        text: "测试地点"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.535, y_percent: 0.517 }
+      - action: wait_ticks
+        ticks: 10
+
+      # 2. Pressing enter saves the location and closes ConsolidatedScreen; re-open Tempad
+      - action: use_item
+      - action: await_screen
+        class_contains: "ConsolidatedScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+
+      # 3. Search saved location by pinyin ("csdd" -> "测试地点")
+      - action: probe_window_start
+        window_id: tempad_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "csdd"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "tempad_search.json"
+      - action: assert_jech_triggered
+        label: "tempad_jech_hook"
+        window_id: tempad_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "me.codexadrian.tempad."
+        min_calls: 1
+      - action: assert_results
+        label: "tempad_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.48, 0.40, 0.64, 0.65], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["测试地点"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "tempad_negative_control"
+        extractor: { type: rendered_texts, region: [0.48, 0.40, 0.64, 0.65], exclude_editbox: true }
+        expect_not_contains: ["测试地点"]
+
+      - action: close_screen

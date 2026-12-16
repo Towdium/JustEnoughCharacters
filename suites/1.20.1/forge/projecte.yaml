@@ -1,0 +1,73 @@
+id: projecte
+mc_version: "1.20.1"
+loader: forge
+description: "Verifies ProjectE 1.20.1 Transmutation Table pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: projecte
+      project_id: 226410
+      file_id: 4901949 # ProjectE-1.20.1-PE1.0.1.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: projecte_transmutation_pinyin_search
+    timeout_ms: 90000
+    scene:
+      preset: projecte_transmutation
+      origin: [0, -60, 0]
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: up
+      - action: await_screen
+        class_contains: "GUITransmutation"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "projecte_open.json"
+
+      # 1. Pinyin name search ("zuanshi" -> 钻石)
+      - action: probe_window_start
+        window_id: pe_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "projecte_search_zuanshi.json"
+      - action: assert_jech_triggered
+        label: "projecte_jech_hook"
+        window_id: pe_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "moze_intel.projecte."
+        min_calls: 1
+      - action: assert_results
+        label: "projecte_pinyin_results"
+        extractor: { type: rendered_items, region: [0.40, 0.10, 0.90, 0.70] }
+        min_count: 1
+        expect_contains: ["钻石"]
+
+      # 2. Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "projecte_negative_control"
+        extractor: { type: rendered_items, region: [0.40, 0.10, 0.90, 0.70] }
+        expect_not_contains: ["钻石"]
+
+      - action: close_screen

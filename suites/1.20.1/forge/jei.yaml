@@ -15,7 +15,6 @@ environment:
     - source: modrinth
       name: jei
       slug: jei
-      version: "8v3RFqan" # jei-1.20.1-forge-15.75.0.244.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

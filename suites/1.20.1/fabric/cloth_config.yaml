@@ -15,19 +15,16 @@ environment:
     - source: modrinth
       name: cloth-config
       slug: cloth-config
-      version: "2xQdCMyG" # cloth-config-11.1.136-fabric.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
       name: betterf3
       slug: betterf3
-      version: "7WkFnw9F" # BetterF3-7.0.2-Fabric-1.20.1.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
       name: modmenu
       slug: modmenu
-      version: "lEkperf6" # modmenu-7.2.2.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

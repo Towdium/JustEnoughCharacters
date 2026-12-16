@@ -44,13 +44,40 @@
       ]
     },
     {
-      "id": "1.20",
-      "label": "1.20",
-      "branch": "1.20",
+      "id": "1.20.1",
+      "label": "1.20.1",
+      "branch": "multiple-version",
       "mc_versions": [
         "1.20.1",
         "1.20.4",
         "1.20"
+      ]
+    },
+    {
+      "id": "1.19.2",
+      "label": "1.19.2",
+      "branch": "multiple-version",
+      "mc_versions": [
+        "1.19.2",
+        "1.19"
+      ]
+    },
+    {
+      "id": "1.18.2",
+      "label": "1.18.2",
+      "branch": "multiple-version",
+      "mc_versions": [
+        "1.18.2",
+        "1.18"
+      ]
+    },
+    {
+      "id": "1.16.5",
+      "label": "1.16.5",
+      "branch": "multiple-version",
+      "mc_versions": [
+        "1.16.5",
+        "1.16"
       ]
     },
     {
@@ -83,8 +110,11 @@
         "26.1.2": "Y",
         "1.21.11": "Y",
         "1.21.1": "Y",
-        "1.20": "Y",
-        "1.12.2": "Y"
+        "1.12.2": "Y",
+        "1.20.1": "Y",
+        "1.19.2": "Y",
+        "1.18.2": "Y",
+        "1.16.5": "Y"
       }
     },
     "jei": {
@@ -99,8 +129,11 @@
         "mezz.jei."
       ],
       "overrides": {
-        "1.20": "Y",
-        "1.12.2": "Y"
+        "1.12.2": "Y",
+        "1.20.1": "Y",
+        "1.19.2": "Y",
+        "1.18.2": "Y",
+        "1.16.5": "Y"
       }
     },
     "emi": {
@@ -271,8 +304,11 @@
         "dev.shadowsoffire.apotheosis."
       ],
       "overrides": {
-        "1.20": "NA",
-        "1.12.2": "NA"
+        "1.12.2": "NA",
+        "1.20.1": "NA",
+        "1.19.2": "NA",
+        "1.18.2": "NA",
+        "1.16.5": "NA"
       }
     },
     "apothic_enchanting": {
@@ -425,7 +461,11 @@
       "curseforge": 32274,
       "package_prefixes": [
         "journeymap."
-      ]
+      ],
+      "overrides": {
+        "1.19.2": "NA",
+        "1.18.2": "NA"
+      }
     },
     "jade": {
       "name": "Jade",
@@ -436,7 +476,12 @@
       "curseforge": 324717,
       "package_prefixes": [
         "snownee.jade."
-      ]
+      ],
+      "overrides": {
+        "1.19.2": "NA",
+        "1.18.2": "NA",
+        "1.16.5": "NA"
+      }
     },
     "wthit": {
       "name": "WTHIT",
@@ -447,7 +492,11 @@
       "curseforge": 440979,
       "package_prefixes": [
         "mcp.mobius.waila."
-      ]
+      ],
+      "overrides": {
+        "1.18.2": "NA",
+        "1.16.5": "NA"
+      }
     },
     "waystones": {
       "name": "Waystones",
@@ -458,7 +507,11 @@
       "curseforge": 245755,
       "package_prefixes": [
         "net.blay09.mods.waystones."
-      ]
+      ],
+      "overrides": {
+        "1.18.2": "NA",
+        "1.16.5": "NA"
+      }
     },
     "fwaystones": {
       "name": "Wraith Waystones",
@@ -515,7 +568,11 @@
       "curseforge": 556861,
       "package_prefixes": [
         "com.buuz135.functionalstorage."
-      ]
+      ],
+      "overrides": {
+        "1.20.1": "NA",
+        "1.19.2": "NA"
+      }
     },
     "toms_storage": {
       "name": "Tom's Simple Storage Mod",
@@ -746,7 +803,10 @@
       "curseforge": 303119,
       "package_prefixes": [
         "fi.dy.masa.malilib."
-      ]
+      ],
+      "overrides": {
+        "1.12.2": "Y"
+      }
     },
     "owo": {
       "name": "oωo (owo-lib)",
@@ -839,8 +899,11 @@
       ],
       "overrides": {
         "1.21.1": "Y",
-        "1.20": "Y",
-        "1.12.2": "Y"
+        "1.12.2": "Y",
+        "1.20.1": "Y",
+        "1.19.2": "Y",
+        "1.18.2": "Y",
+        "1.16.5": "Y"
       }
     },
     "iris_search": {
@@ -863,7 +926,11 @@
       "curseforge": 714059,
       "package_prefixes": [
         "com.teamresourceful.resourcefulconfig."
-      ]
+      ],
+      "overrides": {
+        "1.20.1": "NA",
+        "1.19.2": "NA"
+      }
     },
     "mna": {
       "name": "Mana and Artifice",
@@ -897,8 +964,8 @@
       ],
       "overrides": {
         "1.21.1": "NA",
-        "1.20": "NA",
-        "1.12.2": "NA"
+        "1.12.2": "NA",
+        "1.20.1": "NA"
       },
       "url": "https://www.curseforge.com/minecraft/mc-mods/beyond-dimensions"
     },
@@ -1016,7 +1083,8 @@
       "modrinth": "enderio",
       "overrides": {
         "1.21.1": "NA",
-        "26.1.2": "NA"
+        "26.1.2": "NA",
+        "1.20.1": "NA"
       }
     },
     "jecalculation": {
@@ -1183,7 +1251,10 @@
       ],
       "suite_ids": [
         "immersive_enchanting"
-      ]
+      ],
+      "overrides": {
+        "1.20.1": "N"
+      }
     },
     "noobs_container_searcher": {
       "name": "Noob's Container Searcher",
@@ -1203,7 +1274,8 @@
         "io.github.toomanyshortcuts."
       ],
       "overrides": {
-        "1.21.11": "N"
+        "1.21.11": "N",
+        "1.20.1": "NA"
       },
       "suite_ids": [
         "too_many_shortcuts"
@@ -1219,6 +1291,30 @@
       "suite_ids": [
         "lucid_advancements"
       ]
+    },
+    "cobblemon": {
+      "name": "Cobblemon",
+      "modrinth": "cobblemon",
+      "overrides": {
+        "1.20.1": "NA",
+        "1.19.2": "NA"
+      }
+    },
+    "embeddium": {
+      "name": "Embeddium",
+      "modrinth": "embeddium",
+      "overrides": {
+        "1.19.2": "Y",
+        "1.18.2": "Y",
+        "1.16.5": "Y"
+      }
+    },
+    "mbtool": {
+      "name": "Multi Builder Tool",
+      "modrinth": "multi-builder-tool",
+      "overrides": {
+        "1.12.2": "-"
+      }
     }
   }
 }

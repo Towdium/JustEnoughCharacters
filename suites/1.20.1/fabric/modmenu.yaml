@@ -15,7 +15,6 @@ environment:
     - source: modrinth
       name: modmenu
       slug: modmenu
-      version: "lEkperf6" # modmenu-7.2.2.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

@@ -23,7 +23,6 @@ environment:
     - source: modrinth
       name: rei
       slug: rei
-      version: "IoS2AjPk" # RoughlyEnoughItems-12.1.785-forge.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

@@ -1,0 +1,203 @@
+id: extendedae
+mc_version: "1.20.1"
+loader: forge
+description: "Verifies ExtendedAE 1.20.1 Extended Pattern Access Terminal & Assembler Matrix pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 280
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: applied-energistics-2
+      project_id: 223794
+      file_id: 9357405 # appliedenergistics2-forge-15.4.12.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: curseforge
+      name: extendedae
+      project_id: 892005
+      file_id: 9304849 # ExtendedAE-1.20-1.4.22-forge.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scenarios:
+  - name: extendedae_pattern_access_pinyin_search
+    timeout_ms: 90000
+    scene:
+      world_type: superflat
+      gamemode: creative
+      origin: [0, -60, 0]
+      clear_box:
+        from: [-4, 0, -4]
+        to: [4, 4, 4]
+      blocks:
+        - pos: [-2, 0, -1]
+          block: "ae2:creative_energy_cell"
+        - pos: [-1, 0, -1]
+          block: "ae2:controller"
+        - pos: [0, 0, -1]
+          block: "expatternprovider:ex_pattern_provider"
+        - pos: [0, 0, 0]
+          block: "ae2:cable_bus"
+          nbt: '{cable:{id:"ae2:fluix_glass_cable"},south:{id:"expatternprovider:ex_pattern_access_part"}}'
+      containers:
+        - pos: [0, 0, -1]
+          after_settle: true
+          items:
+            - slot: 0
+              item: "ae2:crafting_pattern"
+              count: 1
+              components: '{in:[{id:"minecraft:iron_block",Count:1b},{},{},{},{},{},{},{},{}],out:{id:"minecraft:iron_ingot",Count:9b},recipe:"minecraft:iron_ingot_from_iron_block",substitute:0b,substituteFluids:0b}'
+      player:
+        pos: [0.5, 0.0, 2.2]
+        look_at: [0.5, 0.5, 0.5]
+        gamemode: creative
+        hotbar_slot: 0
+      settle_ticks: 45
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        face: south
+      - action: await_screen
+        class_contains: "GuiExPatternTerminal"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "extendedae_terminal_open.json"
+
+      # Search provider name ("kuozhanyangban" -> ME扩展样板供应器) -> covers FCUtil:compareTokens / GuiExPatternTerminal
+      - action: probe_window_start
+        window_id: eae_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "kuozhanyangban"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "extendedae_search_tieding.json"
+      - action: assert_jech_triggered
+        label: "extendedae_jech_hook"
+        window_id: eae_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.glodblock.github.extendedae."
+        min_calls: 1
+      - action: assert_results
+        label: "extendedae_pinyin_results"
+        extractor: { type: rendered_items, region: [0.35, 0.30, 0.65, 0.55] }
+        min_count: 1
+        expect_contains: ["ME扩展样板供应器"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "extendedae_negative_control"
+        extractor: { type: rendered_items, region: [0.35, 0.30, 0.65, 0.55] }
+        expect_not_contains: ["ME扩展样板供应器"]
+
+      - action: close_screen
+
+  # Scenario 2: Assembler Matrix multiblock -> covers GuiAssemblerMatrix:itemStackMatchesSearchTerm
+  - name: extendedae_assembler_matrix_pinyin_search
+    timeout_ms: 90000
+    scene:
+      world_type: superflat
+      gamemode: creative
+      origin: [16, -60, 0]
+      clear_box:
+        from: [-4, 0, -4]
+        to: [5, 5, 4]
+      fills:
+        # Outer 4x3x3 frame shell
+        - from: [-1, 0, -2]
+          to: [2, 2, 0]
+          block: "expatternprovider:assembler_matrix_frame"
+        # Hollow walls on front/back/top/bottom/left/right faces
+        - from: [0, 1, -2]
+          to: [1, 1, 0]
+          block: "expatternprovider:assembler_matrix_wall"
+        - from: [0, 0, -1]
+          to: [1, 2, -1]
+          block: "expatternprovider:assembler_matrix_wall"
+        - from: [-1, 1, -1]
+          to: [2, 1, -1]
+          block: "expatternprovider:assembler_matrix_wall"
+      blocks:
+        # Interior cores: 1 Pattern Core + 1 Craft Core
+        - pos: [0, 1, -1]
+          block: "expatternprovider:assembler_matrix_pattern"
+        - pos: [1, 1, -1]
+          block: "expatternprovider:assembler_matrix_crafter"
+        # Power the multiblock via adjacent Creative Energy Cell
+        - pos: [-2, 1, -1]
+          block: "ae2:creative_energy_cell"
+      player:
+        pos: [0.5, 0.0, 2.2]
+        look_at: [0.5, 1.5, 0.5]
+        gamemode: creative
+        hotbar_slot: 0
+        give_items:
+          - slot: 0
+            item: "ae2:crafting_pattern"
+            count: 1
+            components: '{in:[{id:"minecraft:diamond",Count:1b},{id:"minecraft:diamond",Count:1b},{id:"minecraft:diamond",Count:1b},{id:"minecraft:diamond",Count:1b},{id:"minecraft:diamond",Count:1b},{id:"minecraft:diamond",Count:1b},{id:"minecraft:diamond",Count:1b},{id:"minecraft:diamond",Count:1b},{id:"minecraft:diamond",Count:1b}],out:{id:"minecraft:diamond_block",Count:1b},recipe:"minecraft:diamond_block",substitute:0b,substituteFluids:0b}'
+      settle_ticks: 45
+    steps:
+      - action: interact_block
+        pos: [0, 1, 0]
+        face: south
+      - action: await_screen
+        class_contains: "GuiAssemblerMatrix"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: quick_move_item
+        item: "ae2:crafting_pattern"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "extendedae_matrix_open.json"
+
+      # Search encoded crafting pattern ("zuanshi" -> 钻石块) -> covers GuiAssemblerMatrix:itemStackMatchesSearchTerm
+      - action: probe_window_start
+        window_id: eae_matrix_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "extendedae_matrix_search.json"
+      - action: assert_jech_triggered
+        label: "extendedae_matrix_jech_hook"
+        window_id: eae_matrix_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.glodblock.github.extendedae."
+        min_calls: 1
+      - action: assert_results
+        label: "extendedae_matrix_pinyin_results"
+        extractor: { type: rendered_items, region: [0.30, 0.20, 0.70, 0.60] }
+        min_count: 1
+        expect_contains: ["钻石块"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "extendedae_matrix_negative_control"
+        extractor: { type: rendered_items, region: [0.30, 0.20, 0.70, 0.60] }
+        expect_not_contains: ["钻石块"]
+
+      - action: close_screen

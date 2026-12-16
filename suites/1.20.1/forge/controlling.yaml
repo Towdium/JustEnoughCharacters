@@ -15,7 +15,6 @@ environment:
     - source: modrinth
       name: controlling
       slug: controlling
-      version: "LH6Bi6Am" # Controlling-forge-1.20.1-12.0.2.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

@@ -15,7 +15,6 @@ environment:
     - source: modrinth
       name: toms-storage
       slug: toms-storage
-      version: "nvqkBIsD" # toms_storage_fabric-1.20-1.7.1.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

@@ -236,6 +236,7 @@ def check_updates(
 
     updated_suites: dict[str, dict[str, Any]] = {}
     neoforge_list: list[str] = []
+    forge_list: list[str] = []
     fabric_list: list[str] = []
     checked_count = 0
     skipped_incompatible = 0
@@ -294,26 +295,16 @@ def check_updates(
         if changes:
             rel = parsed["path"]
             loader = parsed["loader"]
-            if loader == "fabric":
-                if max_suites_per_loader <= 0 or len(fabric_list) < max_suites_per_loader:
-                    fabric_list.append(rel)
-                    updated_suites[rel] = {
-                        "path": rel,
-                        "suite_id": parsed["suite_id"],
-                        "mc_version": parsed["mc_version"],
-                        "loader": loader,
-                        "changes": changes,
-                    }
-            else:
-                if max_suites_per_loader <= 0 or len(neoforge_list) < max_suites_per_loader:
-                    neoforge_list.append(rel)
-                    updated_suites[rel] = {
-                        "path": rel,
-                        "suite_id": parsed["suite_id"],
-                        "mc_version": parsed["mc_version"],
-                        "loader": loader,
-                        "changes": changes,
-                    }
+            target_list = fabric_list if loader == "fabric" else (forge_list if loader == "forge" else neoforge_list)
+            if max_suites_per_loader <= 0 or len(target_list) < max_suites_per_loader:
+                target_list.append(rel)
+                updated_suites[rel] = {
+                    "path": rel,
+                    "suite_id": parsed["suite_id"],
+                    "mc_version": parsed["mc_version"],
+                    "loader": loader,
+                    "changes": changes,
+                }
 
     return {
         "mc_version": mc_version_filter or "all",
@@ -321,8 +312,9 @@ def check_updates(
         "skipped_incompatible": skipped_incompatible,
         "unique_mod_lookups": len(cache),
         "neoforge_suites": neoforge_list,
+        "forge_suites": forge_list,
         "fabric_suites": fabric_list,
-        "has_updates": bool(neoforge_list or fabric_list),
+        "has_updates": bool(neoforge_list or forge_list or fabric_list),
         "suites": updated_suites,
     }
 

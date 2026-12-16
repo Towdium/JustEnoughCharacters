@@ -15,7 +15,6 @@ environment:
     - source: modrinth
       name: emi
       slug: emi
-      version: "Axuu9I9R" # emi-1.1.24+1.20.1+forge.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

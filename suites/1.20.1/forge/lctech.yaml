@@ -1,0 +1,108 @@
+id: lctech
+mc_version: "1.20.1"
+loader: forge
+description: "Verifies Lightman's Currency Tech (LCTech) 1.21.1 FluidEditWidget pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 200
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: lightmans-currency
+      slug: lightmans-currency
+      version_strategy: latest_release
+      resolve_dependencies: false
+    - source: modrinth
+      name: lc-tech
+      slug: lc-tech
+      version_strategy: latest_release
+      resolve_dependencies: false
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 1, 0]
+      block: "lctech:fluid_tap"
+  settle_ticks: 20
+
+scenarios:
+  - name: lctech_fluid_edit_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 1, 0]
+        face: south
+        hand: main
+      - action: await_screen
+        class_contains: "TraderScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      # Click Storage button (chest icon at rx=0.632, ry=0.275)
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.632, y_percent: 0.275 }
+      - action: await_screen
+        class_contains: "TraderStorageScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      # Click trade slot to enter FluidTradeEditClientTab
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.470, y_percent: 0.308 }
+      - action: wait_ticks
+        ticks: 10
+      # Click fluid slot ("点击以设置流体") to open FluidEditWidget
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.470, y_percent: 0.308 }
+      - action: wait_ticks
+        ticks: 10
+
+      # Pinyin search ("rongyan" -> "熔岩桶", filters out "水桶")
+      - action: probe_window_start
+        window_id: lctech_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "rongyan"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_jech_triggered
+        label: "lctech_jech_hook"
+        window_id: lctech_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "io.github.lightman314.lctech."
+        min_calls: 1
+      - action: assert_results
+        label: "lctech_pinyin_results"
+        extractor: { type: rendered_items, region: [0.39, 0.40, 0.61, 0.48] }
+        min_count: 1
+        expect_contains: ["熔岩桶"]
+        expect_not_contains: ["水桶"]
+      - action: screenshot
+        name: "lctech_pinyin"
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "lctech_negative_control"
+        extractor: { type: rendered_items, region: [0.39, 0.40, 0.61, 0.48] }
+        expect_not_contains: ["熔岩桶", "水桶"]
+      - action: screenshot
+        name: "lctech_negative"
+
+      - action: close_screen

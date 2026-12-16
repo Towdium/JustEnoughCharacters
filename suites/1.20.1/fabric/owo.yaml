@@ -1,0 +1,120 @@
+id: owo
+mc_version: "1.20.1"
+loader: fabric
+description: "Verifies owo-lib 1.20.1 ConfigScreen pinyin search via Wraith Waystones with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: modmenu
+      slug: modmenu
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: owo-lib
+      slug: owo-lib
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: fwaystones
+      slug: fwaystones
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: owo_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "模组" }
+      - action: await_screen
+        class_contains: "ModsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "Waystones"
+      - action: wait_ticks
+        ticks: 6
+      - action: hover_widget
+        locator: { type: coord, x_percent: 0.02, y_percent: 0.178 }
+      - action: wait_ticks
+        ticks: 3
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.02, y_percent: 0.178 }
+      - action: await_screen
+        class_contains: "ConfigScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 10
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.250, y_percent: 0.945 }
+      - action: wait_ticks
+        ticks: 4
+      - action: probe_window_start
+        window_id: "owo_pinyin"
+      - action: type_into
+        locator: { type: coord, x_percent: 0.250, y_percent: 0.945 }
+        text: "jubuxukong"
+      - action: wait_ticks
+        ticks: 4
+      - action: press_key
+        key: enter
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "owo_pinyin_hit"
+        extractor:
+          type: rendered_texts
+          region: [0.45, 0.90, 0.70, 1.00]
+          exclude_editbox: true
+        min_count: 1
+        expect_contains: ["1 of"]
+        expect_not_contains: ["No matches"]
+      - action: assert_jech_triggered
+        window_id: "owo_pinyin"
+        caller_prefix: "io.wispforest.owo."
+        min_calls: 1
+      - action: screenshot
+        save_as: "owo_pinyin_pass"
+      - action: type_into
+        locator: { type: coord, x_percent: 0.250, y_percent: 0.945 }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 4
+      - action: press_key
+        key: enter
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "owo_neg_empty"
+        extractor:
+          type: rendered_texts
+          region: [0.45, 0.90, 0.70, 1.00]
+          exclude_editbox: true
+        min_count: 1
+        expect_contains: ["No matches"]
+        expect_not_contains: ["1 of"]
+      - action: screenshot
+        save_as: "owo_neg_pass"
+      - action: close_screen

@@ -285,7 +285,7 @@ def version_supported_by_mod(available_versions: list, target_mc_versions: list)
         if tv in avail:
             return True
         # Match minor series like "1.20" -> "1.20.1", "1.12" -> "1.12.2"
-        if tv in ("1.20", "1.21", "1.12", "26.1"):
+        if tv in ("1.20", "1.21", "1.19", "1.18", "1.16", "1.12", "26.1"):
             prefix = tv + "."
             if any(v.startswith(prefix) for v in avail):
                 return True
@@ -319,15 +319,26 @@ def main():
     meta_mods = meta["mods"]
 
     # Auto-discover sibling repos if paths not explicitly provided
+    mv_dir = os.path.join(parent_dir, "multiple-version")
     branch_files = {
         "1.21.9+": [args.branch_26 or os.path.join(parent_dir, "moderner", "generate.yaml")],
         "1.21.1": [args.branch_21 or os.path.join(parent_dir, "1.21.1-phonin", "generate.yaml")],
+        "multiple-version": args.branch_20 if args.branch_20 is not None else [
+            os.path.join(mv_dir, "generate.yaml"),
+        ],
         "1.20": args.branch_20 if args.branch_20 is not None else [
-            os.path.join(parent_dir, "multiple-version", "generate.yaml"),
-            os.path.join(parent_dir, "multiple-version", "1.20.1", "version_generate.yaml"),
+            os.path.join(mv_dir, "generate.yaml"),
+            os.path.join(mv_dir, "1.20.1", "version_generate.yaml"),
         ],
         "1.12.0": [args.branch_12 or os.path.join(parent_dir, "1.12.0", "src", "main", "java", "me", "towdium", "jecharacters", "JechConfig.java")],
     }
+    col_specific_files = {}
+    for mv_ver in ("1.20.1", "1.19.2", "1.18.2", "1.16.5"):
+        col_specific_files[mv_ver] = [
+            os.path.join(mv_dir, mv_ver, "version_generate.yaml"),
+            os.path.join(mv_dir, mv_ver, "forge", "platform_generate.yaml"),
+            os.path.join(mv_dir, mv_ver, "fabric", "platform_generate.yaml"),
+        ]
 
     # Build lookup indexes from meta_mods
     prefix_rules = []
@@ -345,6 +356,7 @@ def main():
             "url": cfg.get("url"),
             "overrides": dict(cfg.get("overrides", {})),
             "branches": set(),
+            "col_targets": set(),
             "suites": collections.defaultdict(list),  # col_id -> list of suite dicts
             "target_count": collections.Counter(),
         }
@@ -376,6 +388,7 @@ def main():
                 "url": None,
                 "overrides": {},
                 "branches": set(),
+            "col_targets": set(),
                 "suites": collections.defaultdict(list),
                 "target_count": collections.Counter(),
             }
@@ -393,16 +406,30 @@ def main():
             mods[mod_key]["branches"].add(branch_name)
             mods[mod_key]["target_count"][branch_name] += 1
             observed_classes.append((cls_name, mod_key))
+    for col_id, paths in col_specific_files.items():
+        existing = [p for p in paths if p and os.path.exists(p)]
+        for cls_name, comment in extract_branch_targets(existing):
+            mod_key = resolve_mod_by_class(cls_name, comment)
+            mods[mod_key]["col_targets"].add(col_id)
+            mods[mod_key]["target_count"][col_id] += 1
+            observed_classes.append((cls_name, mod_key))
 
     # 2. Scan all compat-harness suites
-    col_ids = {c["id"] for c in columns}
+    mc_to_col_id = {}
+    for c in columns:
+        mc_to_col_id[c["id"]] = c["id"]
+        for mv in c.get("mc_versions", []):
+            mc_to_col_id.setdefault(mv, c["id"])
     suites_root = os.path.join(harness_dir, "suites")
     for suite_path in sorted(glob.glob(os.path.join(suites_root, "*", "*", "*.yaml"))):
         rel = os.path.relpath(suite_path, suites_root).split(os.sep)
         if len(rel) != 3:
             continue
         mc_ver, loader, _ = rel
-        if mc_ver not in col_ids:
+        if loader == "scenes":
+            continue
+        col_id = mc_to_col_id.get(mc_ver)
+        if not col_id:
             continue
         s = parse_suite_yaml(suite_path)
         sid = s["id"].lower()
@@ -449,6 +476,7 @@ def main():
                 "url": None,
                 "overrides": {},
                 "branches": set(),
+            "col_targets": set(),
                 "suites": collections.defaultdict(list),
                 "target_count": collections.Counter(),
             }
@@ -471,7 +499,7 @@ def main():
                     pass
 
         m_entry = mods[mod_key]
-        m_entry["suites"][mc_ver].append({
+        m_entry["suites"][col_id].append({
             "id": s["id"],
             "loader": loader,
             "status": s["status"],
@@ -555,7 +583,7 @@ def main():
             suites_here = m_entry["suites"].get(cid, [])
             active_suites = [s for s in suites_here if s["status"] != "incompatible"]
             incompat_suites = [s for s in suites_here if s["status"] == "incompatible"]
-            has_branch_target = branch in m_entry["branches"]
+            has_branch_target = (branch in m_entry["branches"]) or (cid in m_entry["col_targets"])
 
             passed_suites = [s for s in active_suites if s.get("report_status") == "PASS"]
             failed_suites = [s for s in active_suites if s.get("report_status") == "FAIL"]
@@ -588,9 +616,9 @@ def main():
                 elif has_branch_target:
                     if avail_vers is not None:
                         st = STATUS_SUPPORTED if version_supported_by_mod(avail_vers, target_mcs) else STATUS_NO_VERSION
-                    elif branch in ("1.21.9+", "1.21.1"):
-                        # Shared/modern branches inherit many legacy targets in generate.yaml;
-                        # do not claim 'Y' for a specific MC version without suite or API proof.
+                    elif branch in ("1.21.9+", "1.21.1") or (branch == "multiple-version" and cid != "1.20.1" and cid not in m_entry["col_targets"]):
+                        # Shared branches inherit targets across versions in generate.yaml;
+                        # do not claim 'Y' for a specific MC version without suite, version-specific config, or API proof.
                         st = STATUS_NO_VERSION
                     else:
                         st = STATUS_SUPPORTED

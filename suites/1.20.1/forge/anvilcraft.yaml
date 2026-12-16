@@ -1,0 +1,51 @@
+id: anvilcraft
+mc_version: "1.20.1"
+loader: forge
+status: incompatible
+skip_reason: "macOS headless 环境下 AnvilCraft 启动阶段触发 AWT 字体初始化与 AppKit 主线程死锁，当前无法在 headless 兼容测试框架中自动化运行。"
+description: "AnvilCraft 1.21.1 ActiveSilencerScreen (marked incompatible in macOS headless harness)."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: anvilcraft
+      project_id: 986251
+      file_id: 5516253 # anvilcraft-forge-1.20.1-1.4.0.jar
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 0, 0]
+      block: "anvilcraft:active_silencer"
+  settle_ticks: 20
+
+scenarios:
+  - name: anvilcraft_active_silencer_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: interact_block
+        pos: [0, 0, 0]
+        hand: main
+      - action: await_screen
+        class_contains: "ActiveSilencer"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "anvilcraft_silencer_open.json"
+      - action: screenshot
+        save_as: "anvilcraft_silencer_open"

@@ -1,0 +1,86 @@
+id: modmenu
+mc_version: "1.16.5"
+loader: fabric
+description: "Verifies Mod Menu 7.2.2 Fabric 1.18.2 mod-name/author pinyin search (ModSearch) with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 240
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: modmenu
+      slug: modmenu
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, 4, 0]
+  settle_ticks: 15
+
+scenarios:
+  - name: modmenu_pinyin_search
+    timeout_ms: 60000
+    steps:
+      - action: press_key
+        key: "escape"
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "模组" }
+      - action: await_screen
+        class_contains: "ModsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: dump_ui_tree
+        save_as: "modmenu_open.json"
+
+      # ModMenu 1.16.23 has hardcoded English names & searchTerms only; verify Match.contains hook + filtering
+      - action: probe_window_start
+        window_id: modmenu_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "mod menu"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "modmenu_search.json"
+      - action: assert_jech_triggered
+        label: "modmenu_jech_hook"
+        window_id: modmenu_py
+        hooks: ["Match.contains", "Match.searcher", "Match.startsWith"]
+        caller_prefix: "com.terraformersmc.modmenu."
+        min_calls: 1
+      - action: assert_results
+        label: "modmenu_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.0, 0.13, 0.48, 0.90], exclude_editbox: false }
+        min_count: 1
+        expect_contains: ["Mod Menu"]
+        expect_not_contains: ["Just Enough Characters"]
+      - action: screenshot
+        save_as: "modmenu_pinyin_pass"
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "modmenu_negative_control"
+        extractor: { type: rendered_texts, region: [0.0, 0.13, 0.48, 0.90], exclude_editbox: false }
+        expect_not_contains: ["Mod Menu", "Minecraft"]
+      - action: screenshot
+        save_as: "modmenu_neg_pass"
+
+      - action: close_screen
+

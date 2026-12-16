@@ -1,0 +1,157 @@
+id: malilib
+mc_version: "1.19.2"
+loader: fabric
+description: "Verifies MaLiLib 1.19.2 Fabric WidgetListBase pinyin search via MiniHUD with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  files:
+    "options.txt": |
+      lang:zh_cn
+      guiScale:2
+      advancedItemTooltips:true
+      pauseOnLostFocus:false
+      tutorialStep:none
+      onboardAccessibility:false
+      skipMultiplayerWarning:true
+      renderDistance:4
+      simulationDistance:5
+      soundCategory_master:0.0
+      maxFps:60
+      resourcePacks:["vanilla","mod_resources","file/jech_zh_cn"]
+    "resourcepacks/jech_zh_cn/pack.mcmeta": |
+      {"pack":{"pack_format":9,"description":"JECh Compat ZH_CN"}}
+    "resourcepacks/jech_zh_cn/assets/minihud/lang/zh_cn.json": |
+      {
+        "config.name.infomemoryusage": "内存占用",
+        "minihud.config.name.infomemoryusage": "内存占用",
+        "minihud.config.info_toggle.name.infomemoryusage": "内存占用",
+        "minihud.config.comment.infomemoryusage": "显示内存占用与分配情况"
+      }
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: modrinth
+      name: malilib
+      slug: malilib
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: minihud
+      slug: minihud
+      version_strategy: latest_release
+      resolve_dependencies: true
+    - source: modrinth
+      name: modmenu
+      slug: modmenu
+      version_strategy: latest_release
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  settle_ticks: 10
+
+scenarios:
+  - name: malilib_pinyin_search
+    timeout_ms: 60000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: widget_text, value: "模组" }
+      - action: await_screen
+        class_contains: "ModsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: type_into
+        locator:
+          type: editbox
+          strategy: first
+        text: "MiniHUD"
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator:
+          type: coord
+          x_percent: 0.150
+          y_percent: 0.178
+      - action: wait_ticks
+        ticks: 4
+      - action: hover_widget
+        locator:
+          type: coord
+          x_percent: 0.983
+          y_percent: 0.120
+      - action: wait_ticks
+        ticks: 3
+      - action: click_widget
+        locator:
+          type: coord
+          x_percent: 0.983
+          y_percent: 0.120
+      - action: await_screen
+        class_contains: "GuiConfigs"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator:
+          type: coord
+          x_percent: 0.040
+          y_percent: 0.125
+      - action: wait_ticks
+        ticks: 4
+      - action: probe_window_start
+        window_id: "malilib_pinyin"
+      - action: type_into
+        locator:
+          type: coord
+          x_percent: 0.120
+          y_percent: 0.125
+        text: "neicunzhanyong"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_results
+        label: "malilib_pinyin_hit"
+        extractor:
+          type: rendered_texts
+          region: [0.0, 0.15, 0.30, 0.90]
+          exclude_editbox: true
+        min_count: 1
+        expect_contains: ["内存占用"]
+        expect_not_contains: ["infoBeeCount", "infoBiome"]
+      - action: assert_jech_triggered
+        window_id: "malilib_pinyin"
+        caller_prefix: "fi.dy.masa.malilib."
+        min_calls: 1
+      - action: screenshot
+        save_as: "malilib_pinyin_pass"
+      - action: type_into
+        locator:
+          type: coord
+          x_percent: 0.120
+          y_percent: 0.125
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 8
+      - action: assert_results
+        label: "malilib_neg_empty"
+        extractor:
+          type: rendered_texts
+          region: [0.0, 0.15, 0.30, 0.90]
+          exclude_editbox: true
+        expect_not_contains: ["内存占用", "infoBeeCount", "infoBiome"]
+      - action: screenshot
+        save_as: "malilib_neg_pass"
+      - action: close_screen

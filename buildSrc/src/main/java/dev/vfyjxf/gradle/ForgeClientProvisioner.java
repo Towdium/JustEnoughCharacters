@@ -184,7 +184,7 @@ public final class ForgeClientProvisioner {
 
             // 6. Build JVM args from Forge version.json
             List<String> jvmArgs = new ArrayList<>();
-            jvmArgs.add("-Xmx2G");
+            jvmArgs.add("-Xmx4G");
             jvmArgs.add("-Djava.library.path=" + nativesDir.toAbsolutePath());
 
             Map<String, String> tokens = new LinkedHashMap<>();
@@ -215,7 +215,7 @@ public final class ForgeClientProvisioner {
             programArgs.add("--assetIndex");
             programArgs.add(assetIndexId);
             programArgs.add("--uuid");
-            programArgs.add("00000000000000000000000000000000");
+            programArgs.add("cf52f430c8023747ad37158983ca18c7");
             programArgs.add("--accessToken");
             programArgs.add("0");
             programArgs.add("--userType");

@@ -1,0 +1,79 @@
+id: quark
+mc_version: "1.20.1"
+loader: forge
+description: "Verifies Quark 1.21.1 ChestSearchingModule pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 200
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: quark
+      project_id: 243121
+      file_id: 6427817 # Quark-4.0-462.jar
+      version_strategy: latest_any
+      resolve_dependencies: true
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    yaw: 180.0
+    pitch: 0.0
+    hotbar_slot: 0
+  blocks:
+    - pos: [0, 1, 0]
+      block: "minecraft:chest"
+  settle_ticks: 20
+
+scenarios:
+  - name: quark_chest_search_pinyin
+    timeout_ms: 90000
+    steps:
+      - action: run_command
+        command: "item replace block 0 -59 0 container.0 with minecraft:diamond 16"
+      - action: run_command
+        command: "item replace block 0 -59 0 container.1 with minecraft:gold_ingot 16"
+      - action: wait_ticks
+        ticks: 6
+      - action: interact_block
+        pos: [0, 1, 0]
+        face: south
+        hand: main
+      - action: await_screen
+        class_contains: "ContainerScreen"
+        timeout_ms: 15000
+      - action: wait_ticks
+        ticks: 8
+      # Click Quark chest search filter button (rx=0.573, ry=0.345)
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.573, y_percent: 0.345 }
+      - action: wait_ticks
+        ticks: 6
+
+      # Pinyin search ("zuanshi" -> highlights "钻石", dims "金锭")
+      - action: probe_window_start
+        window_id: quark_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zuanshi"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "quark_search.json"
+      - action: assert_jech_triggered
+        label: "quark_jech_hook"
+        window_id: quark_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "org.violetmoon.quark."
+        min_calls: 1
+      - action: screenshot
+        name: "quark_search"
+      - action: close_screen

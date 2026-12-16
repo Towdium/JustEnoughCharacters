@@ -1,0 +1,106 @@
+id: controllable
+mc_version: "1.20.1"
+loader: forge
+description: "Verifies Controllable 1.21.1 ListMenuScreen (SelectKeyBindingScreen) pinyin search with JECh 5.0.0."
+
+environment:
+  language: zh_cn
+  gui_scale: 2
+  headless: true
+  watchdog_sec: 180
+  mods:
+    - source: local
+      name: jecharacters
+      path: "${JECH_JAR}"
+    - source: curseforge
+      name: controllable
+      project_id: 317269
+      file_id: 7943200 # controllable-forge-1.20.1-0.21.9.jar
+      version_strategy: latest_any
+      resolve_dependencies: true
+    - source: modrinth
+      name: jade
+      slug: jade
+      version_strategy: latest_release
+      resolve_dependencies: false
+
+scene:
+  world_type: superflat
+  gamemode: creative
+  origin: [0, -60, 0]
+  player:
+    pos: [0.5, 0.0, 2.0]
+    hotbar_slot: 0
+  settle_ticks: 15
+
+scenarios:
+  - name: controllable_keybind_pinyin_search
+    timeout_ms: 90000
+    steps:
+      - action: press_key
+        key: escape
+      - action: await_screen
+        class_contains: "PauseScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 6
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.438, y_percent: 0.425 }
+      - action: await_screen
+        class_contains: "OptionsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.697, y_percent: 0.320 }
+      - action: await_screen
+        class_contains: "SettingsScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.646, y_percent: 0.025 }
+      - action: wait_ticks
+        ticks: 8
+      - action: click_widget
+        locator: { type: coord, x_percent: 0.417, y_percent: 0.108 }
+      - action: await_screen
+        class_contains: "SelectKeyBindingScreen"
+        timeout_ms: 10000
+      - action: wait_ticks
+        ticks: 8
+
+      # Search ("chat" matches key.chat -> "输入命令") -> covers com.mrcrayfish.controllable.client.gui.screens.ListMenuScreen:lambda$init$0
+      - action: probe_window_start
+        window_id: ctrl_py
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "jade"
+      - action: wait_ticks
+        ticks: 10
+      - action: dump_ui_tree
+        save_as: "controllable_search.json"
+      - action: assert_jech_triggered
+        label: "controllable_jech_hook"
+        window_id: ctrl_py
+        hooks: ["Match.contains", "Match.searcher"]
+        caller_prefix: "com.mrcrayfish.controllable."
+        min_calls: 1
+      - action: assert_results
+        label: "controllable_pinyin_results"
+        extractor: { type: rendered_texts, region: [0.30, 0.13, 0.70, 0.92], exclude_editbox: true }
+        min_count: 1
+        expect_contains: ["显示叠加层"]
+
+      # Negative control
+      - action: type_into
+        locator: { type: editbox, strategy: first }
+        text: "zzzznotfound999"
+      - action: wait_ticks
+        ticks: 10
+      - action: assert_results
+        label: "controllable_negative_control"
+        extractor: { type: rendered_texts, region: [0.30, 0.13, 0.70, 0.92], exclude_editbox: true }
+        expect_not_contains: ["显示叠加层"]
+
+      - action: close_screen
