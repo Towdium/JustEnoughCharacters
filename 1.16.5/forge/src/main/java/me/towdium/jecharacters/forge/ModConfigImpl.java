@@ -3,6 +3,7 @@ package me.towdium.jecharacters.forge;
 import com.google.auto.service.AutoService;
 import me.towdium.jecharacters.JechConfig;
 import me.towdium.jecharacters.JechConfig.Spell;
+import me.towdium.jecharacters.JechExtensionStorage;
 import me.towdium.jecharacters.utils.Match;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.common.ForgeConfigSpec.BooleanValue;
@@ -74,6 +75,7 @@ public class ModConfigImpl implements me.towdium.jecharacters.ModConfig {
 
     @Override
     public void register() {
+        JechExtensionStorage.setConfigDir(FMLPaths.CONFIGDIR.get());
         ModLoadingContext.get().registerConfig(COMMON, ModConfigImpl.common, FMLPaths.CONFIGDIR.get().resolve(PATH).toString());
         FMLJavaModLoadingContext.get().getModEventBus().register(ModConfigImpl.class);
     }
@@ -98,6 +100,7 @@ public class ModConfigImpl implements me.towdium.jecharacters.ModConfig {
         JechConfig.enableChat = enableChat.get();
         JechConfig.enableQuote = enableQuote.get();
         JechConfig.enableVerbose = enableVerbose.get();
+        JechExtensionStorage.loadAllIntoConfig();
         Match.onConfigChange();
     }
 

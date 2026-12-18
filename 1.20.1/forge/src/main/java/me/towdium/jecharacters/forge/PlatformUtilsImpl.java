@@ -2,6 +2,7 @@ package me.towdium.jecharacters.forge;
 
 import com.google.auto.service.AutoService;
 import me.towdium.jecharacters.PlatformUtils;
+import me.towdium.jecharacters.ui.mc1201.Mc1201ConfigScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.fml.ModList;
@@ -17,5 +18,22 @@ public class PlatformUtilsImpl implements PlatformUtils {
     @Override
     public boolean isModLoaded(String modid) {
         return ModList.get().isLoaded(modid);
+    }
+
+    @Override
+    public int openConfigScreen() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.execute(() -> mc.setScreen(new Mc1201ConfigScreen(mc.screen)));
+        return 1;
+    }
+
+    @Override
+    public void runOnClientThread(Runnable task) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc != null) {
+            mc.execute(task);
+        } else {
+            task.run();
+        }
     }
 }

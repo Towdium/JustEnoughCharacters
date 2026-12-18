@@ -83,6 +83,16 @@ public class SimpleJsonConfig {
         return true;
     }
 
+    public boolean getBoolValue(String category, String key, boolean defaultValue) {
+        if (jsonObject.has(category)) {
+            JsonObject categoryObject = jsonObject.getAsJsonObject(category);
+            if (categoryObject.has(key)) {
+                return categoryObject.get(key).getAsBoolean();
+            }
+        }
+        return defaultValue;
+    }
+
     public boolean getBoolValue(String category, String key) {
         if (jsonObject.has(category)) {
             JsonObject categoryObject = jsonObject.getAsJsonObject(category);

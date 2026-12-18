@@ -16,7 +16,8 @@ ext {
     phoninDeps = [
             "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}",
             "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}",
-            "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}"
+            "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}",
+            'me.towdium.jecharacters:jech-ui-core:1.0.0'
     ]
 }
 
@@ -192,6 +193,7 @@ subprojects { Project p ->
         // Version :common subprojects depend on :common-main for compilation/IDE navigation.
         p.dependencies {
             compileOnly rootProject.project(':common-main')
+            compileOnly 'com.google.auto.service:auto-service-annotations:1.1.1'
         }
     }
 }

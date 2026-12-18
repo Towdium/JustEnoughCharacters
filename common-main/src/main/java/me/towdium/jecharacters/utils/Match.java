@@ -1,61 +1,139 @@
 package me.towdium.jecharacters.utils;
 
 import dev.vfyjxf.phonin.AbbrevPolicy;
+import dev.vfyjxf.phonin.Keyboard;
 import dev.vfyjxf.phonin.MatchMode;
 import dev.vfyjxf.phonin.PhonInConfig;
 import dev.vfyjxf.phonin.PhonInEngine;
 import dev.vfyjxf.phonin.PhoneticSpec;
+import dev.vfyjxf.phonin.PolyphoneMode;
+import dev.vfyjxf.phonin.dict.CharEntry;
 import dev.vfyjxf.phonin.dict.DictionaryOverlay;
+import dev.vfyjxf.phonin.dict.DictionaryStack;
+import dev.vfyjxf.phonin.dict.PolyphoneTable;
+import dev.vfyjxf.phonin.dict.Reading;
 import dev.vfyjxf.phonin.fuzzy.FuzzyRules;
+import dev.vfyjxf.phonin.mandarin.ShuangpinKeyboard;
 import dev.vfyjxf.phonin.search.TreeSearcher;
+import dev.vfyjxf.phonin.zhuyin.DaqianKeyboard;
+import me.towdium.jecharacters.CustomShuangpinKeyboard;
 import me.towdium.jecharacters.JechConfig;
+import me.towdium.jecharacters.ui.model.DictEntry;
+import me.towdium.jecharacters.ui.model.JechConfigSnapshot;
+import me.towdium.jecharacters.ui.model.PhraseEntry;
+import me.towdium.jecharacters.ui.model.ShuangpinScheme;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class Match {
     private static final Logger LOGGER = LogManager.getLogger("Jech Match");
-    private static final DictionaryOverlay JECH_OVERLAY = DictionaryOverlay.builder(PhoneticSpec.MANDARIN)
-            .put('\u9FCF', "mai4")   // 钅麦
-            .put('\u9FD4', "ge1")    // 钅哥
-            .put('\u9FED', "ni3")    // 钅尔
-            .put('\u9FEC', "tian2")  // 石田
-            .put('\u9FEB', "ao4")    // 奥气
-            .put('\uE900', "lu2")    // 钅卢
-            .put('\uE901', "du4")    // 钅杜
-            .put('\uE902', "xi3")    // 钅喜
-            .put('\uE903', "bo1")    // 钅波
-            .put('\uE904', "hei1")   // 钅黑
-            .put('\uE906', "da2")    // 钅达
-            .put('\uE907', "lun2")   // 钅仑
-            .put('\uE910', "fu1")    // 钅夫
-            .put('\uE912', "li4")    // 钅立
-            .put("𬭛".codePointAt(0), "bo1")
-            .put("𫟼".codePointAt(0), "da2")
-            .put("𬭊".codePointAt(0), "du4")
-            .put("𫓧".codePointAt(0), "fu1")
-            .put("𬭶".codePointAt(0), "hei1")
-            .put("𫟷".codePointAt(0), "li4")
-            .put("𬬭".codePointAt(0), "lun2")
-            .put("𬬻".codePointAt(0), "lu2")
-            .put("𬭳".codePointAt(0), "xi3")
-            .build();
+    private static final List<DictEntry> BUILTIN_OVERLAY_ENTRIES = buildBuiltinEntries();
+    private static final DictionaryOverlay JECH_OVERLAY = buildBuiltinOverlay();
 
     public static final PhonInEngine context = PhonInEngine.builder(buildConfig())
-            .dictionaries(b -> b.loadClasspath(PhoneticSpec.MANDARIN)
-                    .loadClasspath(PhoneticSpec.ZHUYIN)
-                    .overlay(JECH_OVERLAY))
+            .dictionaries(Match::populateDictionaryStack)
             .build();
     static final Pattern p = Pattern.compile("a");
 
+    private static List<DictEntry> buildBuiltinEntries() {
+        List<DictEntry> list = new ArrayList<DictEntry>();
+        list.add(new DictEntry("\u9FCF", Collections.singletonList("mai4"), true));   // 钅麦
+        list.add(new DictEntry("\u9FD4", Collections.singletonList("ge1"), true));    // 钅哥
+        list.add(new DictEntry("\u9FED", Collections.singletonList("ni3"), true));    // 钅尔
+        list.add(new DictEntry("\u9FEC", Collections.singletonList("tian2"), true));  // 石田
+        list.add(new DictEntry("\u9FEB", Collections.singletonList("ao4"), true));    // 奥气
+        list.add(new DictEntry("\uE900", Collections.singletonList("lu2"), true));    // 钅卢
+        list.add(new DictEntry("\uE901", Collections.singletonList("du4"), true));    // 钅杜
+        list.add(new DictEntry("\uE902", Collections.singletonList("xi3"), true));    // 钅喜
+        list.add(new DictEntry("\uE903", Collections.singletonList("bo1"), true));    // 钅波
+        list.add(new DictEntry("\uE904", Collections.singletonList("hei1"), true));   // 钅黑
+        list.add(new DictEntry("\uE906", Collections.singletonList("da2"), true));    // 钅达
+        list.add(new DictEntry("\uE907", Collections.singletonList("lun2"), true));   // 钅仑
+        list.add(new DictEntry("\uE910", Collections.singletonList("fu1"), true));    // 钅夫
+        list.add(new DictEntry("\uE912", Collections.singletonList("li4"), true));    // 钅立
+        list.add(new DictEntry("𬭛", Collections.singletonList("bo1"), true));
+        list.add(new DictEntry("𫟼", Collections.singletonList("da2"), true));
+        list.add(new DictEntry("𬭊", Collections.singletonList("du4"), true));
+        list.add(new DictEntry("𫓧", Collections.singletonList("fu1"), true));
+        list.add(new DictEntry("𬭶", Collections.singletonList("hei1"), true));
+        list.add(new DictEntry("𫟷", Collections.singletonList("li4"), true));
+        list.add(new DictEntry("𬬭", Collections.singletonList("lun2"), true));
+        list.add(new DictEntry("𬬻", Collections.singletonList("lu2"), true));
+        list.add(new DictEntry("𬭳", Collections.singletonList("xi3"), true));
+        return Collections.unmodifiableList(list);
+    }
+
+    private static DictionaryOverlay buildBuiltinOverlay() {
+        DictionaryOverlay.Builder b = DictionaryOverlay.builder(PhoneticSpec.MANDARIN);
+        for (DictEntry entry : BUILTIN_OVERLAY_ENTRIES) {
+            int cp = entry.character().codePointAt(0);
+            b.put(cp, entry.readings().toArray(new String[0]));
+        }
+        return b.build();
+    }
+
+    public static List<DictEntry> builtinOverlayEntries() {
+        return BUILTIN_OVERLAY_ENTRIES;
+    }
+
+    private static void populateDictionaryStack(DictionaryStack.Builder b) {
+        populateDictionaryStack(b, JechConfig.userCharEntries, JechConfig.userPhraseEntries);
+    }
+
+    private static void populateDictionaryStack(
+            DictionaryStack.Builder b,
+            List<DictEntry> userChars,
+            List<PhraseEntry> userPhrases
+    ) {
+        b.loadClasspath(PhoneticSpec.MANDARIN)
+                .loadClasspath(PhoneticSpec.ZHUYIN)
+                .overlay(JECH_OVERLAY);
+
+        if (userChars != null && !userChars.isEmpty()) {
+            DictionaryOverlay.Builder userOverlay = DictionaryOverlay.builder(PhoneticSpec.MANDARIN);
+            boolean hasAny = false;
+            for (DictEntry e : userChars) {
+                if (e.builtin() || e.character().isEmpty() || e.readings().isEmpty()) {
+                    continue;
+                }
+                int cp = e.character().codePointAt(0);
+                userOverlay.put(cp, e.readings().toArray(new String[0]));
+                hasAny = true;
+            }
+            if (hasAny) {
+                b.overlay(userOverlay.build());
+            }
+        }
+
+        if (userPhrases != null && !userPhrases.isEmpty()) {
+            PolyphoneTable.Builder pt = PolyphoneTable.builder(PhoneticSpec.MANDARIN);
+            boolean hasAny = false;
+            for (PhraseEntry e : userPhrases) {
+                if (e.builtin() || e.phrase().isEmpty() || e.readings().size() != e.charCount()) {
+                    continue;
+                }
+                pt.add(e.phrase(), e.readings().toArray(new String[0]));
+                hasAny = true;
+            }
+            if (hasAny) {
+                b.overlayPolyphoneTable(PhoneticSpec.MANDARIN, pt.build());
+            }
+        }
+    }
+
     private static PhonInConfig buildConfig() {
-        JechConfig.Spell spell = JechConfig.enumKeyboard;
-        PhoneticSpec spec = spell.spec();
+        PhoneticSpec spec = JechConfig.resolveActiveSpec();
+        Keyboard keyboard = JechConfig.resolveActiveKeyboard();
         PhonInConfig.Builder builder = PhonInConfig.builder(spec)
-                .keyboard(spell.get())
-                .abbrevPolicy(AbbrevPolicy.INITIALS);
+                .keyboard(keyboard)
+                .abbrevPolicy(AbbrevPolicy.INITIALS)
+                .polyphoneMode(toPhoninPolyphoneMode(JechConfig.polyphoneMode));
         if (spec == PhoneticSpec.MANDARIN) {
             builder.fuzzy(FuzzyRules.ZH_Z, JechConfig.enableFZh2z)
                     .fuzzy(FuzzyRules.SH_S, JechConfig.enableFSh2s)
@@ -63,13 +141,106 @@ public class Match {
                     .fuzzy(FuzzyRules.ANG_AN, JechConfig.enableFAng2an)
                     .fuzzy(FuzzyRules.ING_IN, JechConfig.enableFIng2in)
                     .fuzzy(FuzzyRules.ENG_EN, JechConfig.enableFEng2en)
-                    .fuzzy(FuzzyRules.U_V, JechConfig.enableFU2v);
+                    .fuzzy(FuzzyRules.U_V, JechConfig.enableFU2v)
+                    .fuzzy(FuzzyRules.L_N, JechConfig.enableFL2n)
+                    .fuzzy(FuzzyRules.F_H, JechConfig.enableFF2h)
+                    .fuzzy(FuzzyRules.R_L, JechConfig.enableFR2l)
+                    .fuzzy(FuzzyRules.K_G, JechConfig.enableFK2g)
+                    .fuzzy(FuzzyRules.IANG_IAN, JechConfig.enableFIang2ian)
+                    .fuzzy(FuzzyRules.UANG_UAN, JechConfig.enableFUang2uan);
         } else if (spec == PhoneticSpec.ZHUYIN) {
             builder.fuzzy(FuzzyRules.ZHUYIN_ZH_Z, JechConfig.enableFZh2z)
                     .fuzzy(FuzzyRules.ZHUYIN_SH_S, JechConfig.enableFSh2s)
                     .fuzzy(FuzzyRules.ZHUYIN_CH_C, JechConfig.enableFCh2c);
         }
         return builder.build();
+    }
+
+    public static PhonInEngine createPreviewEngine(JechConfigSnapshot draft) {
+        PhoneticSpec spec = draft.keyboardMode == JechConfigSnapshot.KeyboardMode.DAQIAN
+                ? PhoneticSpec.ZHUYIN
+                : PhoneticSpec.MANDARIN;
+        Keyboard kb = resolveKeyboardForDraft(draft);
+        PhonInConfig.Builder cfg = PhonInConfig.builder(spec)
+                .keyboard(kb)
+                .abbrevPolicy(AbbrevPolicy.INITIALS)
+                .polyphoneMode(toPhoninPolyphoneMode(draft.polyphoneMode));
+        if (spec == PhoneticSpec.MANDARIN) {
+            cfg.fuzzy(FuzzyRules.ZH_Z, draft.fuzzyZh2z)
+                    .fuzzy(FuzzyRules.SH_S, draft.fuzzySh2s)
+                    .fuzzy(FuzzyRules.CH_C, draft.fuzzyCh2c)
+                    .fuzzy(FuzzyRules.ANG_AN, draft.fuzzyAng2an)
+                    .fuzzy(FuzzyRules.ING_IN, draft.fuzzyIng2in)
+                    .fuzzy(FuzzyRules.ENG_EN, draft.fuzzyEng2en)
+                    .fuzzy(FuzzyRules.U_V, draft.fuzzyU2v)
+                    .fuzzy(FuzzyRules.L_N, draft.fuzzyL2n)
+                    .fuzzy(FuzzyRules.F_H, draft.fuzzyF2h)
+                    .fuzzy(FuzzyRules.R_L, draft.fuzzyR2l)
+                    .fuzzy(FuzzyRules.K_G, draft.fuzzyK2g)
+                    .fuzzy(FuzzyRules.IANG_IAN, draft.fuzzyIang2ian)
+                    .fuzzy(FuzzyRules.UANG_UAN, draft.fuzzyUang2uan);
+        } else {
+            cfg.fuzzy(FuzzyRules.ZHUYIN_ZH_Z, draft.fuzzyZh2z)
+                    .fuzzy(FuzzyRules.ZHUYIN_SH_S, draft.fuzzySh2s)
+                    .fuzzy(FuzzyRules.ZHUYIN_CH_C, draft.fuzzyCh2c);
+        }
+        return PhonInEngine.builder(cfg.build())
+                .dictionaries(b -> populateDictionaryStack(b, draft.charEntries, draft.phraseEntries))
+                .build();
+    }
+
+    public static String encodePreview(PhonInEngine engine, String text) {
+        if (text == null || text.isEmpty()) {
+            return "";
+        }
+        PhoneticSpec spec = engine.config().spec();
+        Keyboard kb = engine.config().keyboard();
+        DictionaryStack stack = engine.dictionaries();
+        int[] cps = text.codePoints().toArray();
+
+        String[] segmented = null;
+        PolyphoneTable pt = stack.polyphoneTable(spec);
+        if (pt != null && !pt.isEmpty()) {
+            segmented = pt.segment(cps);
+        }
+
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < cps.length; i++) {
+            String reading = null;
+            if (segmented != null && i < segmented.length && segmented[i] != null) {
+                reading = segmented[i];
+            } else {
+                CharEntry entry = stack.charEntry(spec, cps[i]);
+                if (entry != null && !entry.isEmpty()) {
+                    Reading first = entry.readingsArray()[0];
+                    reading = first.syllable;
+                }
+            }
+            if (reading != null) {
+                sb.append(kb.encode(reading));
+            } else {
+                sb.appendCodePoint(cps[i]);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static Keyboard resolveKeyboardForDraft(JechConfigSnapshot draft) {
+        if (draft.keyboardMode == JechConfigSnapshot.KeyboardMode.QUANPIN) {
+            return Keyboard.IDENTITY;
+        }
+        if (draft.keyboardMode == JechConfigSnapshot.KeyboardMode.DAQIAN) {
+            return DaqianKeyboard.instance();
+        }
+        ShuangpinScheme scheme = draft.resolveActiveShuangpin();
+        if (scheme.builtin()) {
+            return ShuangpinKeyboard.of(scheme.id());
+        }
+        return new CustomShuangpinKeyboard(scheme);
+    }
+
+    private static PolyphoneMode toPhoninPolyphoneMode(JechConfigSnapshot.PolyphoneModeOption opt) {
+        return opt == JechConfigSnapshot.PolyphoneModeOption.PRECISE ? PolyphoneMode.PRECISE : PolyphoneMode.ANY;
     }
 
     public static <T> TreeSearcher<T> searcher() {
@@ -163,6 +334,8 @@ public class Match {
     }
 
     public static void onConfigChange() {
-        context.reloadConfig(buildConfig());
+        DictionaryStack.Builder stackBuilder = DictionaryStack.builder();
+        populateDictionaryStack(stackBuilder);
+        context.reload(buildConfig(), stackBuilder.build());
     }
 }

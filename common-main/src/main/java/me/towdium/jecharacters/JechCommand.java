@@ -25,6 +25,8 @@ public class JechCommand {
                     messageSender.accept("jecharacters.chat.help");
                     return 0;
                 })
+                .then(literal.apply("config").executes(c -> PlatformUtils.INSTANCE.openConfigScreen()))
+                .then(literal.apply("gui").executes(c -> PlatformUtils.INSTANCE.openConfigScreen()))
                 .then(literal.apply("profile").executes(c -> profile(messageSender)))
                 .then(literal.apply("verbose")
                         .then(literal.apply("true").executes(c -> {
@@ -50,7 +52,8 @@ public class JechCommand {
                         .then(literal.apply("guobiao").executes(c -> keyboardSetter.apply(Spell.GUOBIAO)))
                         .then(literal.apply("microsoft").executes(c -> keyboardSetter.apply(Spell.MICROSOFT)))
                         .then(literal.apply("pinyinjiajia").executes(c -> keyboardSetter.apply(Spell.PINYINPP)))
-                        .then(literal.apply("ziguang").executes(c -> keyboardSetter.apply(Spell.ZIGUANG))));
+                        .then(literal.apply("ziguang").executes(c -> keyboardSetter.apply(Spell.ZIGUANG)))
+                        .then(literal.apply("abc").executes(c -> keyboardSetter.apply(Spell.ABC))));
         dispatcher.register(builder);
         return builder;
     }

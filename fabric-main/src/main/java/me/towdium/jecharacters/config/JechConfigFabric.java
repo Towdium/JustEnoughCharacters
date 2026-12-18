@@ -1,7 +1,9 @@
 package me.towdium.jecharacters.config;
 
 import me.towdium.jecharacters.JechConfig;
+import me.towdium.jecharacters.JechExtensionStorage;
 import me.towdium.jecharacters.utils.Match;
+import net.fabricmc.loader.api.FabricLoader;
 
 import static me.towdium.jecharacters.JechConfig.GENERAL;
 import static me.towdium.jecharacters.JechConfig.UTILITIES;
@@ -15,6 +17,7 @@ public class JechConfigFabric {
     }
 
     public static void register() {
+        JechExtensionStorage.setConfigDir(FabricLoader.getInstance().getConfigDir());
         config = new SimpleJsonConfig();
         config.putValue(GENERAL, "EnumKeyboard", JechConfig.Spell.QUANPIN.name());
         config.putValue(GENERAL, "EnableFZh2z", true);
@@ -25,21 +28,24 @@ public class JechConfigFabric {
         config.putValue(GENERAL, "EnableFEng2en", true);
         config.putValue(GENERAL, "EnableFU2v", true);
         config.putValue(GENERAL, "EnableQuote", false);
+        config.putValue(GENERAL, "EnableChat", true);
         config.putValue(UTILITIES, "EnableVerbose", false);
     }
 
     public static void loadConfig() {
         config.load();
         JechConfig.enumKeyboard = config.getEnumValue(GENERAL, "EnumKeyboard", JechConfig.Spell.class);
-        JechConfig.enableFZh2z = config.getBoolValue(GENERAL, "EnableFZh2z");
-        JechConfig.enableFSh2s = config.getBoolValue(GENERAL, "EnableFSh2s");
-        JechConfig.enableFCh2c = config.getBoolValue(GENERAL, "EnableFCh2c");
-        JechConfig.enableFAng2an = config.getBoolValue(GENERAL, "EnableFAng2an");
-        JechConfig.enableFIng2in = config.getBoolValue(GENERAL, "EnableFIng2in");
-        JechConfig.enableFEng2en = config.getBoolValue(GENERAL, "EnableFEng2en");
-        JechConfig.enableFU2v = config.getBoolValue(GENERAL, "EnableFU2v");
-        JechConfig.enableQuote = config.getBoolValue(GENERAL, "EnableQuote");
-        JechConfig.enableVerbose = config.getBoolValue(UTILITIES, "EnableVerbose");
+        JechConfig.enableFZh2z = config.getBoolValue(GENERAL, "EnableFZh2z", true);
+        JechConfig.enableFSh2s = config.getBoolValue(GENERAL, "EnableFSh2s", true);
+        JechConfig.enableFCh2c = config.getBoolValue(GENERAL, "EnableFCh2c", true);
+        JechConfig.enableFAng2an = config.getBoolValue(GENERAL, "EnableFAng2an", true);
+        JechConfig.enableFIng2in = config.getBoolValue(GENERAL, "EnableFIng2in", true);
+        JechConfig.enableFEng2en = config.getBoolValue(GENERAL, "EnableFEng2en", true);
+        JechConfig.enableFU2v = config.getBoolValue(GENERAL, "EnableFU2v", true);
+        JechConfig.enableQuote = config.getBoolValue(GENERAL, "EnableQuote", false);
+        JechConfig.enableChat = config.getBoolValue(GENERAL, "EnableChat", true);
+        JechConfig.enableVerbose = config.getBoolValue(UTILITIES, "EnableVerbose", false);
+        JechExtensionStorage.loadAllIntoConfig();
         Match.onConfigChange();
         config.save();
     }
@@ -54,12 +60,15 @@ public class JechConfigFabric {
         config.setValue(GENERAL, "EnableFEng2en", JechConfig.enableFEng2en);
         config.setValue(GENERAL, "EnableFU2v", JechConfig.enableFU2v);
         config.setValue(GENERAL, "EnableQuote", JechConfig.enableQuote);
+        config.setValue(GENERAL, "EnableChat", JechConfig.enableChat);
         config.setValue(UTILITIES, "EnableVerbose", JechConfig.enableVerbose);
         config.save();
     }
 
     public static void setKeyboard(JechConfig.Spell enumKeyboard) {
+        JechConfig.useCustomShuangpin = false;
         JechConfig.enumKeyboard = enumKeyboard;
+        JechExtensionStorage.saveAllFromConfig();
         config.setValue(GENERAL, "EnumKeyboard", enumKeyboard.name());
         config.save();
     }

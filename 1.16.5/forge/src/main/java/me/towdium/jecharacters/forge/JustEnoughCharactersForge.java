@@ -9,6 +9,7 @@ import com.mojang.brigadier.tree.RootCommandNode;
 import me.towdium.jecharacters.JechConfig;
 import me.towdium.jecharacters.JustEnoughCharacters;
 import me.towdium.jecharacters.PlatformUtils;
+import me.towdium.jecharacters.ui.mc1165.Mc1165ForgeConfigScreen;
 import me.towdium.jecharacters.utils.Profiler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.player.ClientPlayerEntity;
@@ -26,6 +27,8 @@ import net.minecraftforge.client.event.ClientChatEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ExtensionPoint;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 
 import java.util.Objects;
@@ -41,6 +44,10 @@ public class JustEnoughCharactersForge {
 
     public JustEnoughCharactersForge() {
         JustEnoughCharacters.init();
+        ModLoadingContext.get().registerExtensionPoint(
+                ExtensionPoint.CONFIGGUIFACTORY,
+                () -> (mc, parent) -> new Mc1165ForgeConfigScreen(parent)
+        );
         builder = JustEnoughCharacters.registerCommand(dispatcher, LiteralArgumentBuilder::literal);
         Profiler.init(SuffixArray.class.getCanonicalName());
     }

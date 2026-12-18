@@ -1,6 +1,7 @@
 package me.towdium.jecharacters.config;
 
 import me.towdium.jecharacters.JechConfig;
+import me.towdium.jecharacters.JechExtensionStorage;
 import me.towdium.jecharacters.utils.Match;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.fml.ModLoadingContext;
@@ -62,6 +63,7 @@ public class JechConfigForge {
     }
 
     public static void register() {
+        JechExtensionStorage.setConfigDir(FMLPaths.CONFIGDIR.get());
         ModLoadingContext.get().registerConfig(CLIENT, JechConfigForge.common, FMLPaths.CONFIGDIR.get().resolve(PATH).toString());
     }
 
@@ -77,6 +79,7 @@ public class JechConfigForge {
         JechConfig.enableChat = enableChat.get();
         JechConfig.enableQuote = enableQuote.get();
         JechConfig.enableVerbose = enableVerbose.get();
+        JechExtensionStorage.loadAllIntoConfig();
         Match.onConfigChange();
     }
 
@@ -96,7 +99,9 @@ public class JechConfigForge {
     }
 
     public static void setKeyboard(JechConfig.Spell keyboard) {
+        JechConfig.useCustomShuangpin = false;
         JechConfig.enumKeyboard = keyboard;
+        JechExtensionStorage.saveAllFromConfig();
         enumKeyboard.set(keyboard);
     }
 

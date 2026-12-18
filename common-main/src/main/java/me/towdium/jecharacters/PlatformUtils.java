@@ -20,4 +20,12 @@ public interface PlatformUtils {
     void sendMessage(String message);
 
     boolean isModLoaded(String modid);
+
+    default int openConfigScreen() {
+        return 0;
+    }
+
+    default void runOnClientThread(Runnable task) {
+        task.run();
+    }
 }
