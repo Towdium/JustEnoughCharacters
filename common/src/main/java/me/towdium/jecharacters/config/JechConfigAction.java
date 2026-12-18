@@ -6,4 +6,10 @@ public interface JechConfigAction {
 
     int setKeyboard(JechConfig.Spell keyboard);
 
+    default void saveCoreConfig() {
+    }
+
+    default int openConfigScreen() {
+        return 0;
+    }
 }

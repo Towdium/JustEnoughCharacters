@@ -4,9 +4,20 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.148' apply false
 }
 
+ext {
+    phoninDeps = [
+            "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}",
+            "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}",
+            "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}",
+            "com.github.vfyjxf.PhonIn:phonin-lucene:${verphonin}"
+    ]
+    jechUiCoreDep = 'me.towdium.jecharacters:jech-ui-core:1.0.0'
+}
+
 subprojects { Project subproject ->
     repositories {
         mavenCentral()
+        mavenLocal()
         maven { url = 'https://jitpack.io' }
         maven { url = "https://dvs1.progwml6.com/files/maven/" }
         maven { url = "https://maven.blamejared.com/" }

@@ -2,7 +2,7 @@ package me.towdium.jecharacters.utils;
 
 import me.towdium.jecharacters.JustEnoughCharacters;
 import me.towdium.jecharacters.config.JechConfig;
-import me.towdium.pinin.searchers.TreeSearcher;
+import dev.vfyjxf.phonin.search.TreeSearcher;
 import net.mezzdev.suffixtree.GeneralizedSuffixTree;
 import org.jetbrains.annotations.NotNull;
 

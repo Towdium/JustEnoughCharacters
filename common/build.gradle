@@ -18,9 +18,24 @@ neoForge {
 
 
 dependencies {
-    compileOnly "com.github.towdium:PinIn:${verpinin}"
+    rootProject.ext.phoninDeps.each { dep ->
+        compileOnly(dep) { transitive = false }
+        if (dep.contains('phonin-lucene')) {
+            testImplementation(dep) { transitive = false }
+        } else {
+            testImplementation(dep)
+        }
+    }
+    compileOnly rootProject.ext.jechUiCoreDep
+    testImplementation rootProject.ext.jechUiCoreDep
+    compileOnly 'com.google.auto.service:auto-service-annotations:1.1.1'
+    annotationProcessor 'com.google.auto.service:auto-service:1.1.1'
     compileOnly 'org.ow2.asm:asm:9.6'
     compileOnly 'org.ow2.asm:asm-tree:9.6'
+    testImplementation 'org.ow2.asm:asm:9.6'
+    testImplementation 'org.ow2.asm:asm-tree:9.6'
+    testImplementation project(':coremod-common')
+    testImplementation 'com.google.code.gson:gson:2.10.1'
     compileOnly('net.mezzdev:suffixtree:1.1.0') {
         transitive = false
     }
@@ -28,6 +43,13 @@ dependencies {
     compileOnly "mezz.jei:jei-1.21.11-core:27.4.0.24"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly 'org.appliedenergistics:guideme:21.1.12'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'org.apache.logging.log4j:log4j-api:2.24.1'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
 }
 
 idea {

@@ -2,7 +2,7 @@ package me.towdium.jecharacters.mixin.uitest;
 
 import me.towdium.jecharacters.JechSearchStorage;
 import me.towdium.jecharacters.uitest.match.MatchRecorder;
-import me.towdium.pinin.searchers.TreeSearcher;
+import dev.vfyjxf.phonin.search.TreeSearcher;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -57,7 +57,7 @@ public abstract class JechSearchStorageMixin {
         method = "getSearchResults(Ljava/lang/String;Ljava/util/function/Consumer;)V",
         at = @At(
             value = "INVOKE",
-            target = "Lme/towdium/pinin/searchers/TreeSearcher;search(Ljava/lang/String;)Ljava/util/List;"
+            target = "Ldev/vfyjxf/phonin/search/TreeSearcher;search(Ljava/lang/String;)Ljava/util/List;"
         )
     )
     private List<?> jechtestRecordSearch(TreeSearcher<?> tree, String token) {

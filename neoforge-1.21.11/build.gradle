@@ -80,7 +80,10 @@ dependencies {
     compileOnly project(':common')
 
     jarJar(project(':coremod-neoforge'))
-    jarJar(implementation("com.github.towdium:PinIn:${verpinin}"))
+    rootProject.ext.phoninDeps.each { dep ->
+        jarJar(implementation(dep)) { transitive = false }
+    }
+    jarJar(implementation(rootProject.ext.jechUiCoreDep)) { transitive = false }
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-1.21.11-core:27.4.0.24"
@@ -93,7 +96,10 @@ dependencies {
 
 compileJava {
     source(project(":common").sourceSets.main.allSource)
-    source(project(":neoforge").sourceSets.main.java.matching { exclude 'me/towdium/jecharacters/JechJeiPlugin.java' })
+    source(project(":neoforge").sourceSets.main.java.matching {
+        exclude 'me/towdium/jecharacters/JechJeiPlugin.java'
+        exclude 'me/towdium/jecharacters/ui/mc12110/**'
+    })
 }
 
 processResources {

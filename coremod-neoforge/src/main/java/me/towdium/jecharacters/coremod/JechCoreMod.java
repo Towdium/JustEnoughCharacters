@@ -55,6 +55,8 @@ public class JechCoreMod implements ClassProcessor {
             template.add("equals", withDefaults());
             template.add("suffix", withDefaults());
             template.add("regExp", withDefaults());
+            template.add("startsWith", withDefaults());
+            template.add("lucene", withDefaults());
             Gson gson = new GsonBuilder().setPrettyPrinting().create();
             String json = gson.toJson(template);
             configDataFile.getParentFile().mkdirs();
@@ -77,10 +79,21 @@ public class JechCoreMod implements ClassProcessor {
                     if (entry.getKey().equals("removals")) {
                         entry.getValue().getAsJsonArray()
                              .forEach(targets.get("removals").getAsJsonArray()::add);
-                    } else {
+                    } else if (entry.getValue().isJsonObject()) {
                         JsonObject value = entry.getValue().getAsJsonObject();
-                        value.get("additional").getAsJsonArray()
-                             .forEach(target -> targets.get(entry.getKey()).getAsJsonObject().get("additional").getAsJsonArray().add(target));
+                        JsonElement additional = value.get("additional");
+                        if (additional == null || !additional.isJsonArray()) continue;
+                        JsonObject targetSection = targets.has(entry.getKey()) && targets.get(entry.getKey()).isJsonObject()
+                                ? targets.getAsJsonObject(entry.getKey())
+                                : null;
+                        if (targetSection == null) {
+                            targetSection = new JsonObject();
+                            targetSection.add("default", new JsonArray());
+                            targetSection.add("additional", new JsonArray());
+                            targets.add(entry.getKey(), targetSection);
+                        }
+                        JsonArray targetAdditional = targetSection.getAsJsonArray("additional");
+                        additional.getAsJsonArray().forEach(targetAdditional::add);
                     }
                 }
             } catch (IOException e) {

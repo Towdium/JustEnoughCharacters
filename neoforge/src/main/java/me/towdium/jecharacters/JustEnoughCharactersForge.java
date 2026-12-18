@@ -1,10 +1,10 @@
 package me.towdium.jecharacters;
 
 import me.towdium.jecharacters.config.JechConfig;
+import me.towdium.jecharacters.ui.modern.JechScreenFactory;
 import me.towdium.jecharacters.utils.Greetings;
 import me.towdium.jecharacters.utils.Profiler;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
@@ -15,6 +15,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 import static me.towdium.jecharacters.JustEnoughCharacters.*;
@@ -28,6 +29,10 @@ public class JustEnoughCharactersForge {
     public JustEnoughCharactersForge(IEventBus modBus, ModContainer modContainer) {
         modBus.register(this);
         JechConfigForge.register(modBus, modContainer);
+        modContainer.registerExtensionPoint(
+                IConfigScreenFactory.class,
+                (container, parent) -> JechScreenFactory.createScreen(parent)
+        );
         Profiler.init(suffixClassName);
     }
 

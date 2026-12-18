@@ -290,6 +290,121 @@
   "io.github.lightman314.lightmanscurrency.api.trader.filtering.builtin.GlobalFilter:lambda$applySearchFilters$0(Lio/github/lightman314/lightmanscurrency/api/trader/trade/data/IDescriptionTrade;Ljava/lang/String;)Z", # Lightman's Currency (since 26.1-1.0.0)
   "io.github.lightman314.lightmanscurrency.api.trader.filtering.builtin.GlobalFilter:lambda$applySearchFilters$1(Lio/github/lightman314/lightmanscurrency/api/trader/trade/data/IDescriptionTrade;Ljava/lang/String;)Z", # Lightman's Currency (since 26.1-1.0.0)
   "de.coldfang.wildex.client.data.WildexMobIndexModel:applyFilter(Ljava/util/List;Ljava/lang/String;)Ljava/util/List;", # Wildex Bestiary (1.21.11-3.0.0)
+  "com.chaosthedude.explorerscompass.gui.SearchDocument:contains(Lcom/chaosthedude/explorerscompass/gui/SearchQuery$Field;Ljava/lang/String;)Z", # Explorer's Compass Enhance (since 1.21.1-neoforge-1.5.0)
+  "flaxbeard.immersivepetroleum.client.gui.ProjectorScreen:lambda$new$0(Lblusunrize/immersiveengineering/api/multiblocks/MultiblockHandler$IMultiblock;)Z", # Immersive Petroleum (Projector, since 1.21.1-4.5.0-39)
+  "betterquesting.api2.client.gui.panels.lists.CanvasQuestDatabase:queryMatches(Lbetterquesting/api2/storage/DBEntry;Ljava/lang/String;Ljava/util/ArrayDeque;)V", #Better Questing
+  "voltaic.client.guidebook.ScreenGuidebook:onTextSearched(Ljava/lang/String;)V", # Voltaic (Guidebook, since 1.21.1-1.0.11)
+  "voltaic.client.guidebook.ScreenGuidebook:matchesSearch(Ljava/lang/String;Ljava/lang/String;Z)Z", # Voltaic (Guidebook, since 1.21.1-1.2.4)
+  "moze_intel.projecte.gameObjs.container.inventory.TransmutationInventory:doesItemMatchFilter(Lmoze_intel/projecte/api/ItemInfo;)Z", #Project E
+  "dev.lasm.betterp2p.client.gui.InfoList$refilter$$inlined$sortedBy$1:compare(Ljava/lang/Object;Ljava/lang/Object;)I", # Better P2P (since 1.5.2 1.21.1)
+  "dev.lasm.betterp2p.client.gui.Filter:_init_$lambda$4(Ldev/lasm/betterp2p/client/gui/InfoWrapper;Ljava/util/List;)Z", # Better P2P (since 1.6.0 1.21.1)
+  "dev.lasm.betterp2p.client.gui.Filter:_init_$lambda$5(Ldev/lasm/betterp2p/client/gui/InfoWrapper;Ljava/util/List;)Z", # Better P2P (since 1.6.0 1.21.1)
+  "com.glodblock.github.extendedae.client.gui.GuiExPatternTerminal:refreshList()V", # ExtendedAE (Legacy, since 1.20-1.0.0-forge)
+  "com.glodblock.github.extendedae.client.gui.GuiExPatternTerminal:itemStackMatchesSearchTerm(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;Z)Z", # ExtendedAE (Legacy, since 1.20-1.0.0-forge)
+  "com.glodblock.github.extendedae.client.gui.GuiAssemblerMatrix:itemStackMatchesSearchTerm(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;)Z", # ExtendedAE (Legacy, Assembler Matrix)
+  "com.wintercogs.appliedpneumatics.client.gui.AmadronWirelessTerminalGUI:offerMatches(Lnet/minecraft/resources/ResourceLocation;Ljava/lang/String;)Z", # Applied Pneumatics (Amadron Wireless Terminal, since 1.21.1-neoforge-1.0.8)
+  "com.moakiee.ae2lt.client.gui.FrequencyScreen:lambda$filteredFrequencies$12(Ljava/lang/String;Lcom/moakiee/ae2lt/client/ClientFrequencyCache$CachedFrequency;)Z", # AE2 Lightning Tech (since 1.1.1 1.21.1)
+  "com.moakiee.ae2lt.client.gui.FrequencyScreen:lambda$filteredFrequencies$14(Ljava/lang/String;Lcom/moakiee/ae2lt/client/frequency/ClientFrequencyCache$CachedFrequency;)Z", # AE2 Lightning Tech (since 2.1.5 1.21.1)
+  "com.lhy.ae2utility.client.RecipeFinderScreen:rebuildFiltered()V", # AE2 Utility (Recipe Finder, since 1.7.7 1.21.1)
+  'ml.pkom.itemalchemy.gui.screen.AlchemyTableScreenHandler:sortBySearch()V', # Item Alchemy (Since 0.7.6)
+  'pro.mikey.xray.gui.GuiSelectionScreen:lambda$updateSearch$8(Lpro/mikey/xray/utils/BlockData;)Z', # Advanced Xray
+  "pro.mikey.xray.gui.manage.BlockListScreen:lambda$reloadBlocks$1(Lpro/mikey/xray/store/GameBlockStore$BlockWithItemStack;)Z", # Advanced Xray
+  "mcjty.xnet.modules.controller.client.GuiController:populateList()V", # XNet (Controller, since 1.21-7.0.7)
+  "com.fishguy129.apokinetics.client.FactoryScannerScreen:filteredMachineIndexes(Lcom/fishguy129/apokinetics/content/scanner/FactoryScannerSnapshot$NetworkSnapshot;)Ljava/util/List;", # Create: Apokinetics (Factory Scanner, machine search, since 1.0.5 1.21.1)
+  "com.fishguy129.apokinetics.client.FactoryScannerScreen:filteredNetworkIndexes()Ljava/util/List;", # Create: Apokinetics (Factory Scanner, network search, since 1.0.5 1.21.1)
+  "com.swigbox.sablecleanup.client.SableListScreen:lambda$applySortAndFilter$53(Ljava/lang/String;Lcom/swigbox/sablecleanup/network/SubLevelEntry;)Z", # Sable CleanUp (/sablecleanup comand GUI, since 0.3.0 1.21.1)
+  "com.swigbox.sablecleanup.client.SableListScreen:lambda$applySortAndFilter$25(ZLjava/lang/String;ZLcom/swigbox/sablecleanup/network/SubLevelEntry;)Z", # Sable CleanUp (since 0.4.0 1.21.1)
+  "com.klikli_dev.modonomicon.book.entries.BookEntry:matchesQuery(Ljava/lang/String;)Z", # Modonomicon
+  "com.klikli_dev.modonomicon.book.page.BookEntityPage:matchesQuery(Ljava/lang/String;)Z", # Modonomicon
+  "com.klikli_dev.modonomicon.book.page.BookImagePage:matchesQuery(Ljava/lang/String;)Z", # Modonomicon
+  "com.klikli_dev.modonomicon.book.page.BookMultiblockPage:matchesQuery(Ljava/lang/String;)Z", # Modonomicon
+  "com.klikli_dev.modonomicon.book.page.BookRecipePage:matchesQuery(Ljava/lang/String;)Z", # Modonomicon
+  "com.klikli_dev.modonomicon.book.page.BookSpotlightPage:matchesQuery(Ljava/lang/String;)Z", # Modonomicon
+  "com.klikli_dev.modonomicon.book.page.BookTextPage:matchesQuery(Ljava/lang/String;)Z", # Modonomicon
+  "com.teamresourceful.resourcefulconfig.client.utils.ConfigSearching:fulfillsSearch(Ljava/lang/String;Ljava/util/function/Function;)Z", #Resourceful Config
+  "io.wispforest.owo.config.ui.ConfigScreen:lambda$build$3([Ljava/lang/String;Lio/wispforest/owo/config/ui/component/SearchAnchorComponent;)Z", # oωo (owo-lib config search, since 0.12.15.5-beta.1+1.21)
+  "me.desht.pneumaticcraft.client.gui.programmer.ProgWidgetLiquidFilterScreen:matchSearch(Ljava/lang/String;Lnet/minecraft/world/level/material/Fluid;)Z", # PneumaticCraft (fluid search)
+  "org.violetmoon.quark.content.client.module.ChestSearchingModule$Client:namesMatch(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;)Z", # Quark (Chest Search, since 4.1-482 1.21.1)
+  "dev.ftb.mods.ftblibrary.util.SearchTerms:lambda$match$0(Lnet/minecraft/resources/ResourceLocation;Ljava/util/function/Predicate;Ljava/lang/String;Ldev/ftb/mods/ftblibrary/util/SearchTerms$Term;)Z", # FTB Library (FTB Quests, edit mode item search, since 2101.1.35)
+  "journeymap.client.ui.waypointmanager.WaypointManager:lambda$getWaypointsForGroup$18(Ljourneymap/client/ui/waypointmanager/waypoint/WaypointSlot;)Z", # JourneyMap (Legacy, Waypoint Search, since 6.00)
+  "dev.kingtux.tms.api.UtilsKt:translatedTextEqualsIgnoreCase(Lnet/minecraft/class_304;Ljava/lang/String;)Z", # Too Many Shortcuts (since 0.0.14 1.21.x)
+  "com.mx.viewboard.client.GroupEditorScreen:lambda$filteredGroups$14(Ljava/lang/String;Lcom/mx/viewboard/client/keybind/KeybindGroupConfig;)Z", # Viewboard (group search, since neoforge-1.21.1-1.21.3)
+  "com.mx.viewboard.client.GroupEditorScreen:lambda$filteredGroups$16(Ljava/lang/String;Lcom/mx/viewboard/client/keybind/KeybindGroupConfig;)Z", # Viewboard (group search, since neoforge-1.21.1-1.3.1)
+  "com.gmail.rawlxxxviii.visual_keybinder.ui_list.DefaultKeyBindsList:isFilterMatch(Ljava/lang/String;Ljava/lang/String;)Z", # Raw's Visual keybinder (since 1.21.1-0.1.13)
+  "moze_intel.projecte.utils.text.SearchQueryParser$QueryType$1:matches(Lnet/minecraft/class_1937;Lnet/minecraft/class_1657;Ljava/lang/String;Lnet/minecraft/class_1799;)Z", # ProjectEF Neo (since 1.21.1-PE1.2.3)
+  "moze_intel.projecte.utils.text.SearchQueryParser$QueryType$2:matches(Lnet/minecraft/class_1937;Lnet/minecraft/class_1657;Ljava/lang/String;Lnet/minecraft/class_1799;)Z", # ProjectEF Neo (since 1.21.1-PE1.2.3)
+  "moze_intel.projecte.utils.text.SearchQueryParser$QueryType$3:matches(Lnet/minecraft/class_1937;Lnet/minecraft/class_1657;Ljava/lang/String;Lnet/minecraft/class_1799;)Z", # ProjectEF Neo (since 1.21.1-PE1.2.3)
+  "moze_intel.projecte.utils.text.SearchQueryParser$QueryType$4:lambda$matches$0(Ljava/lang/String;Lnet/minecraft/class_6862;)Z", # ProjectEF Neo (since 1.21.1-PE1.2.3)
+  "com.terraformersmc.modmenu.util.mod.ModSearch:lambda$authorMatches$4(Ljava/lang/String;Ljava/lang/String;)Z", # Mod Menu (Author Search, since 11.0.4 1.21)
+  "com.niixlabs.lucidadvancements.client.gui.screen.LucidAdvancementsScreen:matchesSearch(Lnet/minecraft/advancements/AdvancementNode;Lcom/niixlabs/lucidadvancements/client/gui/card/AdvancementCard;Ljava/util/Set;Ljava/lang/String;)Z", # Lucid Advancements (Advancement Search, since neoforge-1.21-1.2.0.1)
+  "com.denfop.items.book.ScreenBook:matchesSearchText(Ljava/lang/String;Ljava/lang/String;)Z", # Industrial Upgrade (Guide Book, since 1.21.1-3.4.0.11)
+  "com.smashingmods.alchemistry.client.container.RecipeSelectorScreen:lambda$searchRecipeList$4(Ljava/lang/String;Lcom/smashingmods/alchemylib/api/recipe/AbstractProcessingRecipe;)Z", # Alchemistry (since 1.21.1-2.4.5)
+  "de.maxanier.guideapi.gui.SearchScreen:getMatches(Lde/maxanier/guideapi/api/impl/Book;Ljava/lang/String;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;", # Guide-API VP (since 1.21.1-2.3.0)
+  "com.github.tartaricacid.touhoulittlemaid.client.gui.entity.model.AbstractModelGui:filterKeyWord(Lcom/github/tartaricacid/touhoulittlemaid/client/resource/pojo/IModelInfo;Ljava/lang/String;)Z", # Touhou Little Maid (model Search, since 1.5.3-neoforge+mc1.21.1)
+  "com.github.tartaricacid.touhoulittlemaid.client.gui.entity.ModelDownloadGui:lambda$initShowInfos$10(Ljava/lang/String;Lcom/github/tartaricacid/touhoulittlemaid/client/download/pojo/DownloadInfo;)Z", # Touhou Little Maid (download model Search, since 1.5.3-neoforge+mc1.21.1)
+  "com.buuz135.replication.client.gui.ReplicationTerminalScreen$PatternMenu:lambda$getFilteredPatterns$1(Ljava/lang/String;Lcom/buuz135/replication/client/gui/addons/MatterPatternButton;)Z", # Replication (Replication Terminal, since 1.21-1.2.7)
+  "com.cobblemon.mod.common.api.pokedex.filter.SearchFilter:test(Lcom/cobblemon/mod/common/api/pokedex/entry/PokedexEntry;)Z", # Cobblemon (Pokédex, since 1.7.3+1.21.1)
+  "com.cobblemon.mod.common.client.gui.config.variable.CobblemonConfigVariable:filter(Ljava/lang/String;)Z", # Cobblemon (Config Search, since 1.7.3+1.21.1)
+  "me.justahuman.more_cobblemon_tweaks.features.pc.search.predicates.NameOrSpeciesPredicate:test(Lcom/cobblemon/mod/common/pokemon/Pokemon;)Z", # MoreCobblemonTweaks (PC Search, since 1.3.3 1.21.1)
+  "fr.harmex.cobbledollars.common.client.gui.screen.widget.CategoryListWidget:search(Ljava/lang/String;)V", # CobbleDollars (since 2.0.0+Beta-6.1+1.21.1)
+  "fr.harmex.cobbledollars.common.client.gui.screen.widget.OfferListWidget:search(Ljava/lang/String;)V", # CobbleDollars (since 2.0.0+Beta-6.1+1.21.1)
+  "com.jorgaomc.cobblemonstonestatues.client.gui.StatueChiselScreen:matches(Lcom/jorgaomc/cobblemonstonestatues/data/PokemonChoice;Ljava/lang/String;)Z", # Cobblemon Stone Statues (Statue Chisel, since 1.1 1.21.1)
+  "nimble.portable_blueprints.client.screen.tablet.TabletBlueprintScreen:MakeList()V", # Portable Blueprints (Tablet, since v2.0.10-mv1.21.1neoforge)
+  "nimble.portable_blueprints.client.screen.tablet.mineprint.TabletMinePrintScreen:MakeList()V", # Portable Blueprints (Tablet, since v2.0.10-mv1.21.1neoforge)
+  "fuzs.enchantinginfuser.client.gui.screens.inventory.InfuserScreen:matchesSearch(Lnet/minecraft/core/Holder;)Z", # Enchanting Infuser (since v21.1.4-1.21.1)
+  "punchy.client.menu.punchy.BlacklistModel:filter(Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;", # Punchy! (Item Blacklist search, since 3.2c-neoforge-1.21.1)
+  "punchy.client.menu.core.ui.SearchIndex:query(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/List;", # Punchy! (Config search, since 3.2c-neoforge-1.21.1)
+  "committee.nova.mkw.gui.KeyBindingListWidget:lambda$filterBindingsByName$1([Ljava/lang/String;Lnet/minecraft/client/KeyMapping;)Z", # Keyboard Wizard CE (since 1.21.1-1.1.2)
+  "cam72cam.immersiverailroading.gui.components.ListSelector:lambda$updateSearch$0(Ljava/lang/String;Ljava/lang/String;)Z", # Immersive Railroading (Track Blueprint, verified on 1.21.1-neoforge-1.11.0)
+  "de.siphalor.amecs.gui.SearchFieldControlsListWidget:lambda$new$1(Lnet/minecraft/class_459;Lnet/minecraft/class_310;Ljava/lang/String;)V", # Amecs (verified on 1.6.3+mc1.21.1)
+  "de.siphalor.amecs.gui.SearchFieldControlsListWidget:lambda$new$1(Lnet/minecraft/class_310;Ljava/lang/String;)V", # Amecs Reborn (verified on 2.0.2+mc1.21.1)
+  "com.pixelmonmod.pixelmon.comm.packetHandlers.clientStorage.newStorage.pc.ServerQueryPCPacket:lambda$search$1(Ljava/util/List;Ljava/util/List;Lcom/pixelmonmod/pixelmon/api/pokemon/Pokemon;)Z", # Pixelmon (PC, verified on 1.21.1-9.4.1)
+  "com.mrcrayfish.controllable.client.gui.screens.ListMenuScreen:lambda$filterItems$2(Ljava/lang/String;Lcom/mrcrayfish/controllable/client/gui/screens/ListMenuScreen$Item;)Z", # Controllable (config, verified on 1.21.1-0.25.4)
+  "com.mrcrayfish.controllable.client.gui.screens.ListMenuScreen:lambda$updateSearchTextFieldSuggestion$5(Ljava/lang/String;Lcom/mrcrayfish/controllable/client/gui/ISearchable;)Z", # Controllable (config, verified on 1.21.1-0.25.4)
+  "com.mrcrayfish.mightymail.client.gui.screen.PostBoxScreen:lambda$updateSearchFilter$4(Lcom/mrcrayfish/mightymail/mail/IMailbox;)Z", # Mighty Mail (verified on 1.21.1-1.1.4)
+  "igentuman.mbtool.client.screen.MultibuilderSelectStructureScreen:lambda$applyFilter$3([Ljava/lang/String;Ligentuman/mbtool/util/MultiblockStructure;)Z", # Multi Builder Tool (verified on 1.21.1-1.1.28)
+  "igentuman.mbtool.client.gui.StructureBrowserModel:matches(Ligentuman/mbtool/client/gui/StructureBrowserModel$Entry;[Ljava/lang/String;)Z", # Multi Builder Tool (since 1.21.1-1.1.33)
+  "igentuman.mbtool.integration.ftbquests.client.QuestStructurePickerScreen:lambda$filter$3(Ljava/lang/String;Ligentuman/mbtool/util/MultiblockStructure;)Z", # Multi Builder Tool (FTB Quests picker, since 1.21.1-1.1.33)
+  "org.figuramc.figura.avatar.local.LocalAvatarFetcher$AvatarPath:search(Ljava/lang/String;)Z", # Figura (verified on 0.1.6+1.21.1)
+  "org.figuramc.figura.gui.widgets.avatar.AbstractAvatarWidget:filtered()Z", # Figura (verified on 0.1.6+1.21.1)
+  "org.figuramc.figura.gui.widgets.config.AbstractConfigElement:matchesFilter()Z", # Figura (config, verified on 0.1.6+1.21.1)
+  "org.figuramc.figura.gui.widgets.lists.NetworkFilterList:lambda$onSearch$1(Ljava/lang/String;Lorg/figuramc/figura/gui/widgets/lists/NetworkFilterList$NetworkFilterEntry;)V", # Figura (verified on 0.1.6+1.21.1)
+  "io.github.catomon.easymobspawncontrol.gui.MobListManager:matches(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z", # Easy Mob Spawn Control (mob search, since 1.8.0 1.21.1)
+  "io.github.catomon.easymobspawncontrol.gui.screens.BiomeBanSelectScreen:getBiomeEntries()Ljava/util/List;", # Easy Mob Spawn Control (biome ban search, since 1.8.0 1.21.1)
+  "io.github.catomon.easymobspawncontrol.gui.screens.BiomeSelectScreen:getBiomeEntries()Ljava/util/List;", # Easy Mob Spawn Control (biome search, since 1.8.0 1.21.1)
+  "io.github.catomon.easymobspawncontrol.gui.screens.DimensionBanSelectScreen:getDimensionEntries()Ljava/util/List;", # Easy Mob Spawn Control (dimension ban search, since 1.8.0 1.21.1)
+  "io.github.catomon.easymobspawncontrol.gui.screens.DimensionSelectScreen$DimensionList:refresh()V", # Easy Mob Spawn Control (dimension search, since 1.8.0 1.21.1)
+  "io.github.catomon.easymobspawncontrol.gui.screens.MobSelectScreen:filteredMobs()Ljava/util/List;", # Easy Mob Spawn Control (mob select search, since 1.8.0 1.21.1)
+  "io.github.catomon.easymobspawncontrol.gui.screens.StructureSelectScreen:getStructureEntries()Ljava/util/List;", # Easy Mob Spawn Control (structure search, since 1.8.0 1.21.1)
+  "io.github.catomon.easymobspawncontrol.gui.screens.ValueSelectScreen$ValueList:refresh()V", # Easy Mob Spawn Control (value search, since 1.8.0 1.21.1)
+  "com.sockywocky.createaddonorganizer.client.AddSectionScreen:candidates()Ljava/util/List;", # Create: Addon Organizer (verified on 1.5__1.21.1)
+  "io.github.thecsdev.betterstats.api.util.stats.SUStat:matchesSearchQuery(Ljava/lang/String;)Z", # Better Statistics Screen (verified on 3.13.9+fabric-1.21)
+  "hellfirepvp.astralsorcery.client.screen.tome.research.TomeResearchSearchRenderer:updateSearchContents(Ljava/lang/String;)V", # Astral Sorcery (verified on 2.0.0.3 1.21.1)
+  "com.benbenlaw.smartcrafting.screen.SmartCraftingScreen:lambda$updateFilteredRecipes$3(Ljava/lang/String;Lnet/minecraft/world/item/crafting/RecipeHolder;)Z", # Smart Crafting Table (verified on 1.21.1-1.2.13)
+  "com.benbenlaw.smartcrafting.screen.SmartCraftingScreen:lambda$updateFilteredRecipes$4(Lnet/minecraft/world/item/crafting/RecipeHolder;)Z", # Smart Crafting Table (verified on 1.21.1-1.2.13)
+  "io.github.kosmx.emotes.arch.gui.widgets.EmoteListWidget:filter(Ljava/util/function/Supplier;)V", # Emotecraft (verified on 1.21.1-2.4.12)
+  "org.infernalstudios.questlog.core.quests.display.QuestDisplayData:matchesSearch(Ljava/lang/String;)Z", # Questlog (quest search, verified on 1.21.1-3.4.0)
+  "net.tslat.aoa3.client.gui.adventgui.AdventGuiTabBestiary:lambda$searchFilterBestiaryEntries$2(Ljava/lang/String;Lnet/tslat/aoa3/client/gui/adventgui/AdventGuiTabBestiary$EntityStats;)Z", # Advent of Ascension 3 (Bestiary, verified on 1.21.1, 1.20.1, 1.16.5)
+  "com.kuzhi.findme.client.CompanionManageListView:filteredIndices(Lcom/kuzhi/findme/common/CompanionKind;Ljava/lang/String;)Ljava/util/List;", # Find me (Small House, verified on 1.2.3 1.21.1)
+  "io.github.lightman314.lctech.client.gui.widget.FluidEditWidget:modifySearch(Ljava/lang/String;)V", # Lightman's Currency Tech (Fluid Trader edit fluid search, verified on 1.21.1, 1.20.1, 1.16.5)
+  "io.github.lightman314.lctech.common.traders.terminal.filters.FluidTraderSearchFilter:lambda$filterFluid$0(Lnet/neoforged/neoforge/fluids/FluidStack;Ljava/lang/String;)Z", # Lightman's Currency Tech (Fluid Trader search, verified on 1.21-0.2.2.7)
+  "io.github.lightman314.lightmanscurrency.api.ownership.listing.PotentialOwner:failedFilter(Ljava/lang/String;)Z", # Lightman's Currency (ownership search, verified on 1.21-2.3.0.5)
+  "io.github.lightman314.lightmanscurrency.api.traders.terminal.ITradeSearchFilter:filterItem(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;Lnet/minecraft/core/HolderLookup$Provider;)Z", # Lightman's Currency (Trader item search, verified on 1.21-2.3.0.5)
+  "io.github.lightman314.lightmanscurrency.api.traders.terminal.ITradeSearchFilter:filterItemTooltips(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;Lnet/minecraft/core/HolderLookup$Provider;)Z", # Lightman's Currency (Trader item search, verified on 1.21-2.3.0.5)
+  "io.github.lightman314.lightmanscurrency.api.traders.terminal.PendingSearch:of(Ljava/lang/String;)Lio/github/lightman314/lightmanscurrency/api/traders/terminal/PendingSearch;", # Lightman's Currency (verified on 1.21-2.3.0.5)
+  "io.github.lightman314.lightmanscurrency.client.gui.widget.BankAccountSelectionWidget:searchFilter(Lio/github/lightman314/lightmanscurrency/api/money/bank/reference/BankReference;)Z", # Lightman's Currency (Trader Account search, verified on 1.21-2.3.0.5)
+  "io.github.lightman314.lightmanscurrency.client.gui.widget.ItemEditWidget:modifySearch(Ljava/lang/String;)V", # Lightman's Currency (Trader edit item search, verified on 1.21-2.3.0.5)
+  "io.github.lightman314.lightmanscurrency.common.traders.terminal.filters.BasicSearchFilter:lambda$checkName$2(Lio/github/lightman314/lightmanscurrency/api/traders/TraderData;Ljava/lang/String;)Z", # Lightman's Currency (Trading Terminal Trader search, verified on 1.21-2.3.0.5)
+  "io.github.lightman314.lightmanscurrency.common.traders.terminal.filters.BasicSearchFilter:lambda$checkOwner$1(Lio/github/lightman314/lightmanscurrency/api/traders/TraderData;Ljava/lang/String;)Z", # Lightman's Currency (Trading Terminal PT Owner search, verified on 1.21-2.3.0.5)
+  "io.github.lightman314.lightmanscurrency.common.traders.terminal.filters.BasicSearchFilter:lambda$checkType$0(Lio/github/lightman314/lightmanscurrency/api/traders/TraderData;Ljava/lang/String;)Z", # Lightman's Currency (verified on 1.21-2.3.0.5)
+  "io.github.lightman314.lightmanscurrency.common.traders.terminal.filters.DescriptionSearchFilter:filterTrade(Lio/github/lightman314/lightmanscurrency/api/traders/trade/TradeData;Lio/github/lightman314/lightmanscurrency/api/traders/terminal/PendingSearch;Lnet/minecraft/core/HolderLookup$Provider;)V",  # Lightman's Currency (verified on 1.21-2.3.0.5)
+  "io.github.lightman314.lightmanscurrency.common.traders.terminal.filters.ItemTraderSearchFilter:lambda$filterItemsWithContext$1(Ljava/util/List;Lnet/minecraft/core/HolderLookup$Provider;Ljava/lang/String;)Z", # Lightman's Currency (Trader Custom Name search, verified on 1.21-2.3.0.5)
+  "committee.nova.mods.avaritia.core.chest.InfinityChestContainer:refreshContainer(Z)V", # Re-Avaritia (Infinity Chest, verified on 1.21.1-1.4.2)
+  "committee.nova.mods.avaritia.client.screen.TesseractChannelScreen:lambda$appendChannels$5(Ljava/lang/String;Ljava/util/Map$Entry;)Z", # Re-Avaritia (Tesseract, verified on 1.21.1-1.4.2)
+  "com.astryxion.hats.client.gui.HatScreen:lambda$updateFilteredHats$2(Ljava/lang/String;Lnet/minecraft/world/item/Item;)Z", # Hats (Classic) (Keybind H, verified on 1.20.1-1.3.0)
+  "com.noobfly.containersearcher.nf.v1_21_1.ContainerSearchScreen:matchesToken(Lcom/noobfly/containersearcher/nf/v1_21_1/ContainerItemRecord;Ljava/lang/String;)Z", # Noob's Container Searcher (since F8E1vCev 1.21.1)
+  "com.noobfly.containersearcher.nf.v1_21_1.ContainerSearchScreen$ContainerTypeEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (since F8E1vCev 1.21.1)
+  "com.noobfly.containersearcher.nf.v1_21_1.ContainerSearchScreen$FilterEntry:matches(Ljava/lang/String;)Z", # Noob's Container Searcher (since F8E1vCev 1.21.1)
 ]
 "equals": [
   "me.shedaniel.clothconfig2.gui.entries.TextFieldListEntry:isMatchDefault(Ljava/lang/String;)Z", # Cloth Config
@@ -321,4 +436,88 @@
   "dev.dubhe.anvilcraft.client.gui.screen.ActiveSilencerScreen:lambda$onSearchTextChange$3(Ljava/util/regex/Pattern;Lit/unimi/dsi/fastutil/Pair;)Z", # AnvilCraft Active Silencer regex search
   "dev.dubhe.anvilcraft.client.gui.screen.TeslaTowerScreen:lambda$onSearchTextChange$5(Ljava/util/regex/Pattern;Lit/unimi/dsi/fastutil/Pair;)Z", # AnvilCraft Tesla Tower regex search
   "net.pitan76.itemalchemy.gui.screen.AlchemyTableScreenHandler:sortBySearch()V", # Item Alchemy (regex search, since 1.4.1)
+  "vazkii.psi.client.gui.widget.PiecePanelWidget:updatePanelButtons()V", # Psi (Spell Programmer search, since 1.21.1)
+  'appeng.client.gui.me.search.SearchPredicates:lambda$createNamePredicate$3(Ljava/util/regex/Pattern;Lappeng/menu/me/common/GridInventoryEntry;)Z', #Applied Energistics (Since 2-12.9.5)
+  'com.tom.storagemod.gui.AbstractStorageTerminalScreen:updateSearch()V', # Tom's Simple Storage Mod
+  'appeng.client.gui.me.search.SearchPredicates:lambda$createTooltipPredicate$4(Lappeng/client/gui/me/search/RepoSearch;Ljava/util/regex/Pattern;Lappeng/menu/me/common/GridInventoryEntry;)Z', #Applied Energistics (Since 2-12.9.5)
+  'com.tom.storagemod.gui.GuiStorageTerminalBase:updateSearch()V', # Tom's Simple Storage Mod
+  'org.cyclops.integratedterminals.capability.ingredient.IngredientComponentTerminalStorageHandlerItemStack:lambda$getInstanceFilterPredicate$4(Ljava/lang/String;Lnet/minecraft/tags/TagKey;)Z', # Integrated Terminals (Legacy, since 1.21.1-1.6.9)
+  'org.cyclops.integratedterminals.capability.ingredient.IngredientComponentTerminalStorageHandlerItemStack:lambda$getInstanceFilterPredicate$1(Ljava/lang/String;Lnet/minecraft/world/item/ItemStack;)Z', # Integrated Terminals (Legacy, since 1.21.1-1.6.9)
+  'org.cyclops.integratedterminals.capability.ingredient.IngredientComponentTerminalStorageHandlerItemStack:lambda$getInstanceFilterPredicate$7(Ljava/lang/String;Lnet/minecraft/world/item/ItemStack;)Z', # Integrated Terminals (Legacy, since 1.21.1-1.6.9)
+  'org.cyclops.integratedterminals.capability.ingredient.IngredientComponentTerminalStorageHandlerItemStack:lambda$getInstanceFilterPredicate$2(Ljava/lang/String;Lnet/minecraft/network/chat/Component;)Z', # Integrated Terminals (Legacy, since 1.21.1-1.6.9)
+  'org.cyclops.integratedterminals.capability.ingredient.IngredientComponentTerminalStorageHandlerFluidStack:lambda$getInstanceFilterPredicate$10(Ljava/lang/String;Lnet/minecraft/tags/TagKey;)Z', # Integrated Terminals (Legacy, since 1.21.1-1.6.9)
+  'org.cyclops.integratedterminals.capability.ingredient.IngredientComponentTerminalStorageHandlerFluidStack:lambda$getInstanceFilterPredicate$13(Ljava/lang/String;Lnet/neoforged/neoforge/fluids/FluidStack;)Z', # Integrated Terminals (Legacy, since 1.21.1-1.6.9)
+  'org.cyclops.integratedterminals.capability.ingredient.IngredientComponentTerminalStorageHandlerFluidStack:lambda$getInstanceFilterPredicate$8(Ljava/lang/String;Lnet/neoforged/neoforge/fluids/FluidStack;)Z', # Integrated Terminals (Legacy, since 1.21.1-1.6.9)
+  'ml.pkom.itemalchemy.gui.screen.AlchemyTableScreenHandler:sortBySearch()V', # Item Alchemy (Legacy, since 0.7.6)
+  "org.violetmoon.quark.content.client.module.ChestSearchingModule$Client:lambda$namesMatch$3(Ljava/lang/String;Ljava/lang/String;)Z", # Quark (Regex Chest Search, since 4.1-482 1.21.1)
+  "com.spaceagle17.irissearch.ShaderSearchEngine:computeMatchTier(Ljava/lang/String;Ljava/lang/String;)I", # Iris & Oculus Search (Legacy, since 1.0.1)
+  "com.spaceagle17.irissearch.engine.ShaderOptionsSearchEngine:computeMatchTier(Ljava/lang/String;Ljava/lang/String;)I", # Iris & Oculus Search (since 1.4.2)
+  "com.spaceagle17.irissearch.engine.ShaderOptionsSearchEngine:matchesPrefixRange(Ljava/util/NavigableMap;Ljava/lang/String;Ljava/lang/String;)Z", # Iris & Oculus Search (since 1.4.2)
+]
+
+"startsWith": [
+  "vazkii.psi.client.gui.widget.PiecePanelWidget:rankTextToken(Ljava/lang/String;Ljava/lang/String;)I", # Psi (Spell Programmer search, since 1.21.1)
+  "vazkii.psi.client.gui.widget.PiecePanelWidget:ranking(Ljava/lang/String;Lvazkii/psi/api/spell/SpellPiece;)I", # Psi (Spell Programmer search, since 1.21.1)
+  "com.denfop.screen.ScreenVeinSensor:drawForegroundLayer(Lnet/minecraft/client/gui/GuiGraphics;II)V", # Industrial Upgrade (since 3.4.0.13)
+  "com.denfop.screen.ScreenVeinSensor:mouseClicked(III)V", # Industrial Upgrade (since 3.4.0.13)
+  "com.denfop.screen.ScreenVeinSensor:drawGuiContainerBackgroundLayer(Lnet/minecraft/client/gui/GuiGraphics;FII)V", # Industrial Upgrade (since 3.4.0.13)
+  "org.embeddedt.embeddium.impl.util.StringUtils:fuzzySearch(Ljava/lang/Iterable;Ljava/lang/String;ILjava/util/function/Function;)Ljava/util/List;", # Embeddium (verified on 1.0.15+mc1.21.1)
+  "com.spaceagle17.irissearch.engine.ShaderPackSearchEngine:computeQueryStringTier(Ljava/lang/String;Ljava/lang/String;)I", # Iris & Oculus Search (since 1.9.0)
+]
+
+"lucene": [
+  {
+    id: "guideme", # Applied Energistics 2 / GuideME
+    lucenePackage: "guideme.internal.shaded.lucene",
+    analyzers: [
+      {
+        mode: "wrapReturn",
+        target: "guideme.internal.search.LanguageSpecificAnalyzerWrapper:getWrappedAnalyzer(Ljava/lang/String;)Lguideme/internal/shaded/lucene/analysis/Analyzer;",
+        fieldArgIndex: 1,
+        fieldSuffixes: ["_cn", "_zh"]
+      }
+    ],
+    queries: [
+      {
+        mode: "wrapReturn",
+        target: "guideme.internal.search.GuideQueryParser:parse(Ljava/lang/String;Lguideme/internal/shaded/lucene/analysis/Analyzer;Ljava/util/Collection;)Lguideme/internal/shaded/lucene/search/Query;",
+        queryArgIndex: 0,
+        analyzerArgIndex: 1,
+        languagesArgIndex: 2,
+        fields: [
+          { name: "page_title_{lang}", boost: 1.2 },
+          { name: "page_text_{lang}", boost: 1.0 }
+        ],
+        allowPrefix: true
+      }
+    ]
+  },
+  {
+    id: "ars_nouveau", # Ars Nouveau (Worn Notebook documentation search)
+    lucenePackage: "org.apache.lucene.ars_nouveau",
+    analyzers: [
+      {
+        mode: "setStaticField",
+        target: "com.hollingsworth.arsnouveau.api.documentation.search.Search:initSearchIndex()V",
+        fieldOwner: "com.hollingsworth.arsnouveau.api.documentation.search.Search",
+        fieldName: "cjkAnalyzer",
+        fieldDesc: "Lorg/apache/lucene/ars_nouveau/analysis/Analyzer;"
+      }
+    ],
+    queries: [
+      {
+        mode: "wrapCall",
+        target: "com.hollingsworth.arsnouveau.api.documentation.search.Search:search(Ljava/lang/String;)Ljava/util/List;",
+        callOwner: "org.apache.lucene.ars_nouveau.queryparser.classic.MultiFieldQueryParser",
+        callName: "parse",
+        callDesc: "(Ljava/lang/String;)Lorg/apache/lucene/ars_nouveau/search/Query;",
+        queryArgIndex: 0,
+        fields: [
+          { name: "titleCjk", boost: 4.0 },
+          { name: "tagsCjk", boost: 2.0 }
+        ],
+        allowPrefix: true
+      }
+    ]
+  }
 ]

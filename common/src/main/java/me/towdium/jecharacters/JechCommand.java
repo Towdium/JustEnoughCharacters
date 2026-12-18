@@ -25,13 +25,16 @@ public class JechCommand {
     }
 
     static {
-        JechConfigAction action = ServiceLoader.load(JechConfigAction.class).findFirst().orElseThrow();
+        JechConfigAction action = ServiceLoader.load(JechConfigAction.class, JechConfigAction.class.getClassLoader())
+                .findFirst().orElseThrow();
 
         builder = literal("jech")
                 .executes((c) -> {
                     printMessage("jecharacters.chat.help");
                     return 0;
-                }).then(literal("profile").executes(c -> profile()))
+                }).then(literal("config").executes(c -> action.openConfigScreen()))
+                .then(literal("gui").executes(c -> action.openConfigScreen()))
+                .then(literal("profile").executes(c -> profile()))
                 .then(literal("verbose")
                         .then(literal("true").executes(c -> {
                             action.setEnableVerbose(true);
@@ -50,6 +53,7 @@ public class JechCommand {
                         .then(literal("microsoft").executes(c -> action.setKeyboard(Spell.MICROSOFT)))
                         .then(literal("pinyinjiajia").executes(c -> action.setKeyboard(Spell.PINYINPP)))
                         .then(literal("ziguang").executes(c -> action.setKeyboard(Spell.ZIGUANG)))
+                        .then(literal("abc").executes(c -> action.setKeyboard(Spell.ABC)))
                 );
     }
 

@@ -36,8 +36,12 @@ java {
 }
 
 dependencies {
-    include "com.github.Towdium:PinIn:${verpinin}"
-    implementation "com.github.towdium:PinIn:${verpinin}"
+    rootProject.ext.phoninDeps.each { dep ->
+        implementation(dep) { transitive = false }
+        include(dep) { transitive = false }
+    }
+    implementation rootProject.ext.jechUiCoreDep
+    include rootProject.ext.jechUiCoreDep
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     compileOnly project(':common')
     compileOnly(project(":fabric-common"))
@@ -57,7 +61,10 @@ compileJava {
     source(project(":common").sourceSets.main.allSource.matching { exclude 'me/towdium/jecharacters/utils/FakeTree.java' })
     source(project(":coremod-common").sourceSets.main.allSource)
     source(project(":fabric-common").sourceSets.main.allSource)
-    source(project(":common-unobfuscated").sourceSets.main.allSource.matching { exclude 'me/towdium/jecharacters/JechJeiPlugin.java' })
+    source(project(":common-unobfuscated").sourceSets.main.allSource.matching {
+        exclude 'me/towdium/jecharacters/JechJeiPlugin.java'
+        exclude 'me/towdium/jecharacters/ui/mc26/Mc261ScreenFactory.java'
+    })
     source(project(":fabric-unobfuscated").sourceSets.main.java)
 }
 

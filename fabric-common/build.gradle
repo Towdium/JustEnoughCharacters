@@ -10,7 +10,10 @@ neoForge {
 
 
 dependencies {
-    compileOnly "com.github.towdium:PinIn:${verpinin}"
+    rootProject.ext.phoninDeps.each { dep ->
+        implementation(dep) { transitive = false }
+    }
+    implementation rootProject.ext.jechUiCoreDep
     implementation ('org.ow2.asm:asm:9.6'){
         version {
             strictly '[9.6,)'
@@ -19,7 +22,6 @@ dependencies {
     }
     implementation 'org.ow2.asm:asm-tree:9.6'
     compileOnly project(':common')
-    implementation "com.github.towdium:PinIn:${verpinin}"
     implementation project(":coremod-common")
     compileOnly "net.fabricmc:sponge-mixin:0.16.5+mixin.0.8.7"
     implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"

@@ -125,6 +125,14 @@ public interface Transformer {
                 "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z"
         );
         transformInvoke(method,
+                "kotlin/text/StringsKt",
+                "contains$default",
+                "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;ZILjava/lang/Object;)Z",
+                "me/towdium/jecharacters/utils/Match",
+                "containsDefault",
+                "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;ZILjava/lang/Object;)Z"
+        );
+        transformInvoke(method,
                 "org/apache/commons/lang3/StringUtils",
                 "containsIgnoreCase",
                 "(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Z",
@@ -171,6 +179,28 @@ public interface Transformer {
                 "me/towdium/jecharacters/utils/Match",
                 "matches",
                 "(Ljava/lang/String;Ljava/lang/String;)Z"
+        );
+        return method;
+    }
+
+    static MethodNode transformStartsWith(MethodNode method) {
+        transformInvoke(
+                method,
+                "java/lang/String",
+                "startsWith",
+                "(Ljava/lang/String;)Z",
+                "me/towdium/jecharacters/utils/Match",
+                "startsWith",
+                "(Ljava/lang/String;Ljava/lang/String;)Z"
+        );
+        transformInvoke(
+                method,
+                "java/lang/String",
+                "startsWith",
+                "(Ljava/lang/String;I)Z",
+                "me/towdium/jecharacters/utils/Match",
+                "startsWith",
+                "(Ljava/lang/String;Ljava/lang/String;I)Z"
         );
         return method;
     }
