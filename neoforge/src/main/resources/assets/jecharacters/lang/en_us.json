@@ -3,5 +3,21 @@
   "jecharacters.chat.saved": "Done! Output saved to logs/jecharacters.txt.",
   "jecharacters.chat.error": "Oops! An error occurred when writing the file.",
   "jecharacters.chat.taiwan": "Internal error.",
-  "jecharacters.chat.help": "/jech [profile] / [verbose true/false]"
+  "jecharacters.chat.help": "/jech [config] / [keyboard <scheme>] / [profile] / [verbose true/false]",
+  "jecharacters.gui.title": "Just Enough Characters",
+  "jecharacters.gui.unsaved": "Unsaved Changes",
+  "jecharacters.gui.nav.keyboard": "Keyboard & Scheme",
+  "jecharacters.gui.nav.shuangpin": "Shuangpin Layout",
+  "jecharacters.gui.nav.dictionary": "Custom Dictionary",
+  "jecharacters.gui.nav.fuzzy": "Fuzzy & Matching",
+  "jecharacters.gui.nav.general": "General & Tools",
+  "jecharacters.gui.keyboard.mode": "Input Mode",
+  "jecharacters.gui.keyboard.quanpin": "Quanpin",
+  "jecharacters.gui.keyboard.quanpin.desc": "Standard Mandarin pinyin with initial abbreviation support",
+  "jecharacters.gui.keyboard.shuangpin": "Shuangpin",
+  "jecharacters.gui.keyboard.shuangpin.desc": "Two-key double pinyin with built-in and custom layouts",
+  "jecharacters.gui.keyboard.daqian": "Daqian Zhuyin",
+  "jecharacters.gui.keyboard.daqian.desc": "Taiwan Daqian Zhuyin keyboard layout matching",
+  "jecharacters.gui.keyboard.presets": "Shuangpin Presets & Custom Schemes",
+  "jecharacters.gui.sandbox.title": "Live Match Sandbox"
 }

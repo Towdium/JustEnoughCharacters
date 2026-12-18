@@ -32,7 +32,13 @@ public class JechCommand {
                 .executes((c) -> {
                     printMessage(Component.translatable("jecharacters.chat.help"));
                     return 0;
-                }).then(literal("profile").executes(c -> profile()))
+                }).then(literal("config").executes(c -> {
+                    action.openConfigScreen();
+                    return 1;
+                })).then(literal("gui").executes(c -> {
+                    action.openConfigScreen();
+                    return 1;
+                })).then(literal("profile").executes(c -> profile()))
                 .then(literal("verbose")
                         .then(literal("true").executes(c -> {
                             action.setEnableVerbose(true);
@@ -51,6 +57,7 @@ public class JechCommand {
                         .then(literal("microsoft").executes(c -> action.setKeyboard(Spell.MICROSOFT)))
                         .then(literal("pinyinjiajia").executes(c -> action.setKeyboard(Spell.PINYINPP)))
                         .then(literal("ziguang").executes(c -> action.setKeyboard(Spell.ZIGUANG)))
+                        .then(literal("abc").executes(c -> action.setKeyboard(Spell.ABC)))
                 );
     }
 

@@ -1,6 +1,7 @@
 package me.towdium.jecharacters.config;
 
 import me.towdium.jecharacters.utils.Match;
+import net.fabricmc.loader.api.FabricLoader;
 
 import static me.towdium.jecharacters.config.JechConfig.GENERAL;
 import static me.towdium.jecharacters.config.JechConfig.UTILITIES;
@@ -14,6 +15,7 @@ public class JechConfigFabric {
     }
 
     public static void register() {
+        JechExtensionStorage.setConfigDir(FabricLoader.getInstance().getConfigDir());
         config = new SimpleJsonConfig();
         config.putValue(GENERAL, "EnumKeyboard", JechConfig.Spell.QUANPIN.name());
         config.putValue(GENERAL, "EnableFZh2z", true);
@@ -24,6 +26,7 @@ public class JechConfigFabric {
         config.putValue(GENERAL, "EnableFEng2en", true);
         config.putValue(GENERAL, "EnableFU2v", true);
         config.putValue(GENERAL, "EnableQuote", false);
+        config.putValue(GENERAL, "EnableChat", true);
         config.putValue(UTILITIES, "EnableVerbose", false);
     }
 
@@ -37,12 +40,15 @@ public class JechConfigFabric {
         JechConfig.enableFEng2en = config.getBoolValue(GENERAL, "EnableFEng2en");
         JechConfig.enableFU2v = config.getBoolValue(GENERAL, "EnableFU2v");
         JechConfig.enableQuote = config.getBoolValue(GENERAL, "EnableQuote");
+        JechConfig.enableChat = config.getBoolValue(GENERAL, "EnableChat");
         JechConfig.enableVerbose = config.getBoolValue(UTILITIES, "EnableVerbose");
         Match.onConfigChange();
     }
 
     public static void loadConfig() {
         config.load();
+        config.putValue(GENERAL, "EnableChat", true);
+        JechExtensionStorage.loadAllIntoConfig();
         refresh();
         config.save();
     }
@@ -57,6 +63,7 @@ public class JechConfigFabric {
         config.setValue(GENERAL, "EnableFEng2en", JechConfig.enableFEng2en);
         config.setValue(GENERAL, "EnableFU2v", JechConfig.enableFU2v);
         config.setValue(GENERAL, "EnableQuote", JechConfig.enableQuote);
+        config.setValue(GENERAL, "EnableChat", JechConfig.enableChat);
         config.setValue(UTILITIES, "EnableVerbose", JechConfig.enableVerbose);
         config.save();
     }

@@ -1,7 +1,23 @@
 {
-  "jecharacters.chat.start": "開始分析模組文件。",
-  "jecharacters.chat.saved": "完成！分析報告已保存至 logs/jecharacters.txt。",
-  "jecharacters.chat.error": "寫入文檔時出現了一個問題。",
-  "jecharacters.chat.taiwan": " §e[Just Enough Characters] §f檢測到您正在使用繁體中文。\n    切換至注音輸入法，請執行 /jech keyboard daqian\n    关闭此消息，請執行 /jech silent",
-  "jecharacters.chat.help": "/jech [profile] / [verbose true/false]"
+  "jecharacters.chat.start": "開始分析模組檔案。",
+  "jecharacters.chat.saved": "完成！報告已匯出至 logs/jecharacters.txt。",
+  "jecharacters.chat.error": "寫入檔案時發生錯誤。",
+  "jecharacters.chat.taiwan": "看起來你正在使用正體中文，如果需要注音搜尋，請使用 /jech config 開啟設定畫面。",
+  "jecharacters.chat.help": "/jech [config] / [keyboard <scheme>] / [profile] / [verbose true/false]",
+  "jecharacters.gui.title": "Just Enough Characters",
+  "jecharacters.gui.unsaved": "有未儲存變更",
+  "jecharacters.gui.nav.keyboard": "鍵盤與方案",
+  "jecharacters.gui.nav.shuangpin": "雙拼鍵位",
+  "jecharacters.gui.nav.dictionary": "自訂詞典",
+  "jecharacters.gui.nav.fuzzy": "模糊音與匹配",
+  "jecharacters.gui.nav.general": "常規與工具",
+  "jecharacters.gui.keyboard.mode": "輸入模式",
+  "jecharacters.gui.keyboard.quanpin": "全拼 (Quanpin)",
+  "jecharacters.gui.keyboard.quanpin.desc": "標準漢語拼音與聲母首字母縮寫匹配",
+  "jecharacters.gui.keyboard.shuangpin": "雙拼 (Shuangpin)",
+  "jecharacters.gui.keyboard.shuangpin.desc": "聲母+韻母雙鍵編碼，支援內建與自訂鍵位方案",
+  "jecharacters.gui.keyboard.daqian": "大千注音 (Daqian)",
+  "jecharacters.gui.keyboard.daqian.desc": "台灣大千注音鍵盤佈局匹配",
+  "jecharacters.gui.keyboard.presets": "雙拼方案預設與自訂",
+  "jecharacters.gui.sandbox.title": "即時匹配測試沙盒"
 }

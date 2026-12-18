@@ -11,5 +11,6 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
 }
 
+includeBuild('../jech-ui-core')
 include('common', 'fabric', 'neoforge', 'coremod-common', 'coremod-neoforge')
 rootProject.name = "JustEnoughCharacters"

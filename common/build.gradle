@@ -21,6 +21,7 @@ neoForge {
 
 
 dependencies {
+    compileOnly 'me.towdium.jecharacters:jech-ui-core:1.0.0'
     compileOnly "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}"
     compileOnly "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}"
     compileOnly "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}"
@@ -37,6 +38,7 @@ dependencies {
         transitive = false
     }
 
+    testImplementation 'me.towdium.jecharacters:jech-ui-core:1.0.0'
     testImplementation "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}"
     testImplementation "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}"
     testImplementation "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}"

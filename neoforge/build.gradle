@@ -50,6 +50,9 @@ dependencies {
     compileOnly project(':common')
 
     jarJar(project(':coremod-neoforge'))
+    jarJar(implementation('me.towdium.jecharacters:jech-ui-core:1.0.0')) {
+        transitive = false
+    }
     jarJar(implementation("com.github.vfyjxf.PhonIn:phonin-core:${verphonin}")) {
         transitive = false
     }
@@ -62,6 +65,7 @@ dependencies {
     jarJar(implementation("com.github.vfyjxf.PhonIn:phonin-lucene:${verphonin}")) {
         transitive = false
     }
+    clientAdditionalRuntimeClasspath 'me.towdium.jecharacters:jech-ui-core:1.0.0'
     clientAdditionalRuntimeClasspath "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}"
     clientAdditionalRuntimeClasspath "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}"
     clientAdditionalRuntimeClasspath "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}"
