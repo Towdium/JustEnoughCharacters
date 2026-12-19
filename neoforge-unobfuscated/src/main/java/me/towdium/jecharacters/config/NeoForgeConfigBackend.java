@@ -30,6 +30,7 @@ public final class NeoForgeConfigBackend implements ConfigBackend {
 
     private static volatile IEventBus boundModBus;
     private static volatile ModContainer boundModContainer;
+    private static volatile NeoForgeConfigBackend activeInstance;
 
     private static final ModConfigSpec SPEC;
 
@@ -138,6 +139,10 @@ public final class NeoForgeConfigBackend implements ConfigBackend {
     public static void bindPlatform(IEventBus modBus, ModContainer modContainer) {
         boundModBus = modBus;
         boundModContainer = modContainer;
+        NeoForgeConfigBackend instance = activeInstance;
+        if (instance != null) {
+            instance.tryRegister();
+        }
     }
 
     @Override
@@ -163,13 +168,17 @@ public final class NeoForgeConfigBackend implements ConfigBackend {
     @Override
     public void initialize(Runnable externalReloadCallback) {
         this.reloadCallback = externalReloadCallback;
-        if (!registered.compareAndSet(false, true)) {
-            return;
-        }
+        activeInstance = this;
+        tryRegister();
+    }
+
+    private void tryRegister() {
         IEventBus bus = boundModBus;
         ModContainer container = boundModContainer;
         if (bus == null || container == null) {
-            ConfigLogger.Holder.get().warn("NeoForgeConfigBackend initialized before bindPlatform(); config spec registration skipped");
+            return;
+        }
+        if (!registered.compareAndSet(false, true)) {
             return;
         }
         container.registerConfig(ModConfig.Type.CLIENT, SPEC);
