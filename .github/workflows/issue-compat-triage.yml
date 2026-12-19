@@ -9,14 +9,81 @@ permissions:
   contents: read
 
 jobs:
-  triage:
+  route:
+    name: Route legacy vs self-service probe
+    runs-on: ubuntu-latest
     if: >-
       contains(github.event.issue.labels.*.name, 'compat-request') ||
       startsWith(github.event.issue.title, '[Compat]')
+    outputs:
+      run_triage: ${{ steps.check.outputs.run_triage }}
+      jech_ref: ${{ steps.check.outputs.jech_ref }}
+    steps:
+      - name: Decide whether to run legacy static triage
+        id: check
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          LABELS_JSON: ${{ toJson(github.event.issue.labels.*.name) }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re
+
+          body = os.environ.get("ISSUE_BODY") or ""
+          labels = set(json.loads(os.environ.get("LABELS_JSON") or "[]"))
+
+          # Parse GitHub Issue Form sections (`### Heading\n\nValue`)
+          sections = {}
+          cur = None
+          buf = []
+          for line in body.splitlines():
+              if line.startswith("### "):
+                  if cur is not None:
+                      sections[cur.lower()] = "\n".join(buf).strip()
+                  cur = line[4:].strip()
+                  buf = []
+              else:
+                  buf.append(line)
+          if cur is not None:
+              sections[cur.lower()] = "\n".join(buf).strip()
+
+          def pick(*needles):
+              for k, v in sections.items():
+                  if any(n in k for n in needles):
+                      return v.strip()
+              return ""
+
+          mc = pick("minecraft version", "mc version", "游戏版本", "minecraft 版本")
+          loader = pick("mod loader", "loader", "加载器").lower()
+
+          if "compat-probe" in labels:
+              # Already handled by self-service compat-probe
+              print("run_triage=false")
+              print("jech_ref=1.21.1")
+              raise SystemExit(0)
+
+          is_modern_mc = bool(mc) and (mc.startswith("26.") or mc.startswith("1.21"))
+          is_probe_loader = (
+              ("neoforge" in loader or "fabric" in loader or "both" in loader)
+              and not (re.search(r"\bforge\b", loader) and "neoforge" not in loader and "fabric" not in loader)
+          )
+
+          if is_modern_mc and is_probe_loader:
+              # Handled automatically by compat-probe.yml; avoid duplicate bot triage comments
+              print("run_triage=false")
+              print("jech_ref=1.21.1")
+          else:
+              ref = "1.21.9+" if (mc.startswith("26.") or mc in ("1.21.9", "1.21.10", "1.21.11")) else "1.21.1"
+              print("run_triage=true")
+              print(f"jech_ref={ref}")
+          PY
+
+  triage:
+    needs: route
+    if: ${{ needs.route.outputs.run_triage == 'true' }}
     uses: Towdium/JustEnoughCharacters/.github/workflows/issue-compat-scan.yml@compat-harness
     with:
       issue_number: ${{ github.event.issue.number }}
-      jech_ref: "1.21.1"
+      jech_ref: ${{ needs.route.outputs.jech_ref || '1.21.1' }}
       harness_ref: "compat-harness"
       run_profiler: true
     secrets:

@@ -1,8 +1,9 @@
 # JECh Self-Service Compat Probe CI (hosted on default branch 1.18 so Issue events trigger)
 #
-# Supports MC 1.21.1–1.21.8 (branch `1.21.1`) and MC 1.21.9–26.3 (branch `1.21.9+`) for both
-# NeoForge and Fabric. Fast-path (~20s) downloads prebuilt template jars from `probe-templates`
-# and repackages `probe-manifest.json` without invoking Gradle.
+# Automatically activates on unified `compat-request` / `compat-probe` issues when MC version
+# is 1.21.1–26.3 and loader is NeoForge / Fabric (legacy MC versions & Forge are silently skipped
+# and handled by `issue-compat-triage.yml`). Fast-path (~18s) uses prebuilt template jars from
+# `probe-templates` without invoking Gradle.
 name: compat-probe
 
 on:
@@ -78,10 +79,12 @@ jobs:
       github.event_name == 'workflow_dispatch'
       || (github.event_name == 'issues'
           && github.event.action == 'opened'
-          && contains(github.event.issue.labels.*.name, 'compat-probe'))
+          && (contains(github.event.issue.labels.*.name, 'compat-probe')
+              || contains(github.event.issue.labels.*.name, 'compat-request')))
       || (github.event_name == 'issues'
           && github.event.action == 'labeled'
-          && github.event.label.name == 'compat-probe')
+          && (github.event.label.name == 'compat-probe'
+              || github.event.label.name == 'compat-request'))
       || (github.event_name == 'issue_comment'
           && !github.event.issue.pull_request
           && github.event.comment.user.type != 'Bot'
@@ -126,6 +129,7 @@ jobs:
         id: parse
         if: ${{ steps.dedup.outputs.skip != 'true' }}
         env:
+          EVENT_NAME: ${{ github.event_name }}
           ISSUE_BODY: ${{ github.event.issue.body }}
           COMMENT_BODY: ${{ github.event.comment.body }}
           ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
@@ -157,34 +161,45 @@ jobs:
             --out probe-work/request.json
 
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
+          import json, os, sys
           req = json.load(open("probe-work/request.json", encoding="utf-8"))
           mc = req["mc_version"].strip()
-          if mc.startswith("26."):
-              branch = "1.21.9+"
-              family = "26.1"
-              neo_mod = "probe-neoforge-unobfuscated"
-              fab_mod = "probe-fabric-unobfuscated"
-              jdk = "25"
-          elif mc in ("1.21.9", "1.21.10", "1.21.11"):
-              branch = "1.21.9+"
-              family = "1.21.10"
-              neo_mod = "probe-neoforge"
-              fab_mod = "probe-fabric-legacy"
-              jdk = "25"
-          elif mc.startswith("1.21"):
-              branch = "1.21.1"
-              family = "1.21.1"
-              neo_mod = "probe-neoforge"
-              fab_mod = "probe-fabric"
-              jdk = "21"
-          else:
+          loaders = [x.lower() for x in req.get("loaders", [])]
+          event_name = os.environ.get("EVENT_NAME", "")
+
+          # Filter out non-probe loaders (e.g. forge)
+          probe_loaders = [l for l in loaders if l in ("neoforge", "fabric")]
+
+          branch = ""
+          family = ""
+          neo_mod = ""
+          fab_mod = ""
+          jdk = "21"
+          if probe_loaders:
+              if mc.startswith("26."):
+                  branch, family = "1.21.9+", "26.1"
+                  neo_mod, fab_mod, jdk = "probe-neoforge-unobfuscated", "probe-fabric-unobfuscated", "25"
+              elif mc in ("1.21.9", "1.21.10", "1.21.11"):
+                  branch, family = "1.21.9+", "1.21.10"
+                  neo_mod, fab_mod, jdk = "probe-neoforge", "probe-fabric-legacy", "25"
+              elif mc.startswith("1.21"):
+                  branch, family = "1.21.1", "1.21.1"
+                  neo_mod, fab_mod, jdk = "probe-neoforge", "probe-fabric", "21"
+
+          if not branch:
+              if event_name == "issues":
+                  # Legacy version or Forge — silently skip so issue-compat-triage handles it
+                  print("should_run=false")
+                  print(f"Skipping self-service probe for legacy/unsupported target mc={mc!r} loaders={loaders}", file=sys.stderr)
+                  raise SystemExit(0)
               raise SystemExit(
-                  f"Unsupported mc_version '{mc}' for self-service compat-probe. "
-                  f"Supported: 1.21.1-1.21.8, 1.21.9-1.21.11, 26.1.x, 26.2, 26.3."
+                  f"Unsupported mc_version={mc!r} / loaders={loaders} for self-service compat-probe. "
+                  f"Supported: 1.21.1-1.21.8, 1.21.9-1.21.11, 26.1.x, 26.2, 26.3 (NeoForge / Fabric)."
               )
+
+          print("should_run=true")
           print(f"probe_id={req['probe_id']}")
-          print(f"loaders={' '.join(req['loaders'])}")
+          print(f"loaders={' '.join(probe_loaders)}")
           print(f"issue_number={req['issue_number']}")
           print(f"mc_version={mc}")
           print(f"jech_branch={branch}")
@@ -195,7 +210,7 @@ jobs:
           PY
 
       - name: Check out target JECh branch (${{ steps.parse.outputs.jech_branch }})
-        if: ${{ steps.dedup.outputs.skip != 'true' }}
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' }}
         uses: actions/checkout@v4
         with:
           ref: ${{ steps.parse.outputs.jech_branch }}
@@ -203,14 +218,14 @@ jobs:
           persist-credentials: false
 
       - name: Set up JDK 21
-        if: ${{ steps.dedup.outputs.skip != 'true' }}
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up JDK 25 (for 1.21.9+ / Gradle 9)
-        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.jdk == '25' }}
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' && steps.parse.outputs.jdk == '25' }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -218,7 +233,7 @@ jobs:
 
       - name: Download prebuilt probe templates (fast path)
         id: templates
-        if: ${{ steps.dedup.outputs.skip != 'true' }}
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FAMILY: ${{ steps.parse.outputs.template_family }}
@@ -243,7 +258,7 @@ jobs:
           echo "Prebuilt templates not available yet for family=${FAMILY}; falling back to Gradle build."
 
       - name: Check out jech-ui-core (fallback only)
-        if: ${{ steps.dedup.outputs.skip != 'true' && steps.templates.outputs.ready != 'true' }}
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' && steps.templates.outputs.ready != 'true' }}
         uses: actions/checkout@v4
         with:
           ref: "jech-ui-core"
@@ -251,7 +266,7 @@ jobs:
           persist-credentials: false
 
       - name: Check out jech-config-core (fallback only)
-        if: ${{ steps.dedup.outputs.skip != 'true' && steps.templates.outputs.ready != 'true' }}
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' && steps.templates.outputs.ready != 'true' }}
         uses: actions/checkout@v4
         with:
           ref: "jech-config-core"
@@ -259,14 +274,14 @@ jobs:
           persist-credentials: false
 
       - name: Set up Gradle (fallback only)
-        if: ${{ steps.dedup.outputs.skip != 'true' && steps.templates.outputs.ready != 'true' }}
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' && steps.templates.outputs.ready != 'true' }}
         uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: true
 
       - name: Resolve mod, run static bytecode scan, and package harness jar(s)
         id: build
-        if: ${{ steps.dedup.outputs.skip != 'true' }}
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' }}
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           GITHUB_REPO: ${{ github.repository }}
@@ -389,7 +404,7 @@ jobs:
           ls -lh probe-work/dist/
 
       - name: Publish direct-download .jar assets to rolling probe-builds pre-release
-        if: ${{ steps.dedup.outputs.skip != 'true' }}
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -421,7 +436,7 @@ jobs:
           PY
 
       - name: Upload probe harness & analysis artifact (archive)
-        if: ${{ steps.dedup.outputs.skip != 'true' }}
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: jech-probe-${{ steps.parse.outputs.probe_id }}
@@ -429,7 +444,7 @@ jobs:
           if-no-files-found: error
 
       - name: Write concise player card & collapsed maintainer details
-        if: ${{ steps.dedup.outputs.skip != 'true' }}
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' }}
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           RELEASE_DL_BASE: ${{ github.server_url }}/${{ github.repository }}/releases/download/probe-builds
@@ -467,10 +482,12 @@ jobs:
 
           cat probe-work/reply.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Comment on Issue with concise download card
-        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.issue_number != '' }}
+      - name: Comment on Issue with concise download card & tag compat-probe
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.should_run == 'true' && steps.parse.outputs.issue_number != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ steps.parse.outputs.issue_number }}
         run: |
+          gh label create compat-probe --force --color 0e8a16 --description "Self-service compat probe active" >/dev/null 2>&1 || true
+          gh issue edit "$ISSUE_NUMBER" --add-label compat-probe >/dev/null 2>&1 || true
           gh issue comment "$ISSUE_NUMBER" --body-file probe-work/reply.md

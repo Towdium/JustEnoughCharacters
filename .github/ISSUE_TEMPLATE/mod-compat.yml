@@ -1,75 +1,92 @@
-name: Mod 兼容反馈 (Mod Compatibility Request)
-description: 反馈某个模组不支持拼音搜索，或已有适配失效
+name: "Mod 兼容反馈 / Mod Compatibility Request"
+description: "反馈某个模组不支持拼音搜索或已有适配失效（1.21.1–26.3 NeoForge/Fabric 自动构建自测探针；旧版本/Forge 自动静态分诊）"
 title: "[Compat] "
 labels: ["compat-request"]
 body:
   - type: markdown
     attributes:
       value: |
-        请尽量填写以下信息，提交后会自动检查现有配置与测试覆盖情况。
+        提交后 CI 会根据你选择的 **Minecraft 版本与加载器** 自动分流：
+        - **1.21.1–26.3（NeoForge / Fabric）**：自动在约 20 秒内构建专属 **自测探针 `.jar`** 并给出直链下载；丢进 `mods/` 搜一下拼音，点击聊天栏「一键上传」贴回本 Issue 即可自动生成合并 PR！
+        - **旧版本（1.12.2 / 1.16.5–1.20.1 / Forge）**：自动检查现有配置与字节码并完成分诊，供维护者排查。
 
   - type: input
-    id: mod_name
+    id: mod_source
     attributes:
-      label: Mod 名称
-      placeholder: "例如：Applied Energistics 2 / Waystones"
-    validations:
-      required: true
-
-  - type: input
-    id: mod_url
-    attributes:
-      label: Modrinth 或 CurseForge 链接
-      placeholder: "https://modrinth.com/mod/... 或 https://www.curseforge.com/minecraft/mc-mods/..."
+      label: "Mod Link or Slug / 模组链接或 Slug"
+      description: "支持 Modrinth 链接/slug（推荐，如 `https://modrinth.com/mod/xxx` 或 `modrinth:xxx`）、CurseForge 链接/slug，或直链 `.jar` URL。"
+      placeholder: "https://modrinth.com/mod/sophisticated-storage"
     validations:
       required: true
 
   - type: dropdown
     id: mc_version
     attributes:
-      label: Minecraft 版本
+      label: "Minecraft Version / 游戏版本"
+      description: "选择你游玩的版本（1.21.1–26.3 自动触发自助探针；旧版本自动走静态分诊；小版本如 1.21.4 可选最接近主版本并在下方注明）。"
       options:
         - "26.3"
         - "26.2"
         - "26.1.2"
         - "1.21.11"
+        - "1.21.10"
         - "1.21.1"
+        - "1.20.1"
+        - "1.19.2"
+        - "1.18.2"
+        - "1.16.5"
         - "1.12.2"
         - "其他 (请在下方说明)"
     validations:
       required: true
 
-  - type: checkboxes
+  - type: dropdown
     id: loader
     attributes:
-      label: 加载器
+      label: "Mod Loader / 加载器"
       options:
-        - label: NeoForge
-        - label: Fabric
-        - label: Forge
+        - neoforge
+        - fabric
+        - forge
+        - both (NeoForge + Fabric)
+      default: 0
+    validations:
+      required: true
 
   - type: input
     id: mod_version
     attributes:
-      label: Mod 版本 & JECh 版本
-      placeholder: "例如：Mod 1.9.0 / JECh 4.6.9"
+      label: "Mod Version Filter (Optional) / 模组版本关键字 (可选)"
+      description: "留空则自动拉取该 MC 版本与加载器下的最新版；如需指定版本可填写版本号片段。"
+      placeholder: "留空默认最新版 / leave empty for latest"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: issue_type
+    attributes:
+      label: "Issue Type / 问题类型"
+      options:
+        - missing (兼容缺失 / Missing compat)
+        - broken (已有兼容失效 / Existing compat broken)
+      default: 0
     validations:
       required: true
 
   - type: textarea
-    id: screen_desc
+    id: search_description
     attributes:
-      label: 搜索界面与复现步骤
-      description: 说明在哪个界面输入拼音无效
-      placeholder: |
-        1. 打开 xxx 界面
-        2. 在搜索框输入 `zuanshi`
-        3. 预期出现「钻石」，实际无结果
+      label: "Search Box Description / 搜索框位置与复现步骤"
+      description: "说明是哪个界面的搜索框无法拼音搜索（例如：存储终端搜索框、配置界面搜索等）。"
+      placeholder: "打开 XXX 界面，在右上角搜索框输入拼音 tie，无法搜到铁锭。"
     validations:
       required: true
 
-  - type: textarea
-    id: extra
+  - type: input
+    id: extra_packages
     attributes:
-      label: 补充信息 / 日志 / 截图
-      description: 如有日志、前置依赖或截图可附在此处
+      label: "Extra Package Hints / 补充信息 (可选)"
+      description: "如果搜索逻辑位于独立前置库包名中，可填写逗号分隔的包名前缀（如 `com.example.lib`），通常留空即可。"
+      placeholder: ""
+    validations:
+      required: false
