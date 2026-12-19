@@ -1,0 +1,82 @@
+name: CI Build (1.21.9+)
+
+on:
+  push:
+    branches: ["1.21.9+"]
+  pull_request:
+    branches: ["1.21.9+"]
+
+concurrency:
+  group: ci-1.21.9plus-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build & Test 1.21.9+ (${{ matrix.group }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: "1.21.10-1.21.11"
+            tasks: ":common:check :fabric-legacy:build :neoforge:build :fabric-1.21.11:build :neoforge-1.21.11:build"
+            jar_globs: |
+              project/fabric-legacy/build/libs/jecharacters-1.21.10-fabric-*.jar
+              project/neoforge/build/libs/jecharacters-1.21.10-neoforge-*.jar
+              project/fabric-1.21.11/build/libs/jecharacters-1.21.11-fabric-*.jar
+              project/neoforge-1.21.11/build/libs/jecharacters-1.21.11-neoforge-*.jar
+          - group: "26.1.2-26.3"
+            tasks: ":fabric-unobfuscated:build :neoforge-unobfuscated:build :fabric-26.2:build :neoforge-26.2:build :fabric-26.3:build :neoforge-26.3:build"
+            jar_globs: |
+              project/fabric-unobfuscated/build/libs/jecharacters-26.1.2-fabric-*.jar
+              project/neoforge-unobfuscated/build/libs/jecharacters-26.1.2-neoforge-*.jar
+              project/fabric-26.2/build/libs/jecharacters-26.2-fabric-*.jar
+              project/neoforge-26.2/build/libs/jecharacters-26.2-neoforge-*.jar
+              project/fabric-26.3/build/libs/jecharacters-26.3-fabric-*.jar
+              project/neoforge-26.3/build/libs/jecharacters-26.3-neoforge-*.jar
+    steps:
+      - name: Checkout jech-ui-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-ui-core"
+          path: jech-ui-core
+
+      - name: Checkout jech-config-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-config-core"
+          path: jech-config-core
+
+      - name: Checkout 1.21.9+
+        uses: actions/checkout@v4
+        with:
+          path: project
+
+      - name: Setup JDK 21 & 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Run tests & build JARs
+        working-directory: project
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G ${{ matrix.tasks }}
+
+      - name: Upload preview JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-1.21.9plus-${{ matrix.group }}-jars
+          path: |
+            ${{ matrix.jar_globs }}
+            !project/**/build/libs/*-sources.jar
+            !project/**/build/libs/*-dev.jar
+          retention-days: 14

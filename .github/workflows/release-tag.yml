@@ -1,0 +1,19 @@
+name: Release Tag (1.21.9+)
+
+on:
+  push:
+    tags:
+      - "v*-1.21.9+"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: Towdium/JustEnoughCharacters/.github/workflows/release.yml@1.18
+    with:
+      tag: ${{ github.ref_name }}
+      tag_sha: ${{ github.sha }}
+      lines: "1.21.9+"
+      release_mode: "draft"
+    secrets: inherit
