@@ -1,7 +1,7 @@
 # JustEnoughCharacters 模组兼容性列表
 
 > 本表根据各分支适配配置、自动化兼容测试结果以及 Modrinth / CurseForge 版本信息自动生成，点击模组名称可直达对应主页。
-> 更新时间：`2026-12-18 10:03 UTC` | 共收录 **207** 个模组（含原版搜索）
+> 更新时间：`2026-12-19 09:39 UTC` | 共收录 **207** 个模组（含原版搜索）
 
 ## 状态说明
 
@@ -17,10 +17,10 @@
 
 | MC 版本 | 分支 | 支持 (`Y`) | 已自动测试 | 暂不支持 (`N`) | 待确认 (`?`) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **26.3** | `1.21.9+` | 51 | 0 | 3 | 2 |
-| **26.2** | `1.21.9+` | 55 | 0 | 0 | 2 |
-| **26.1.2** | `1.21.9+` | 82 | 0 | 1 | 4 |
-| **1.21.11** | `1.21.9+` | 53 | 0 | 5 | 1 |
+| **26.3** | `1.21.9+` | 52 | 0 | 3 | 1 |
+| **26.2** | `1.21.9+` | 56 | 0 | 0 | 1 |
+| **26.1.2** | `1.21.9+` | 85 | 0 | 1 | 1 |
+| **1.21.11** | `1.21.9+` | 54 | 0 | 5 | 0 |
 | **1.21.1** | `1.21.1` | 128 | 125 | 0 | 1 |
 | **1.20.1** | `multiple-version` | 3 | 0 | 5 | 109 |
 | **1.19.2** | `multiple-version` | 4 | 0 | 0 | 79 |
@@ -43,7 +43,7 @@
 | AE2 Labeled Patterns | - | - | - | - | - | - | - | - | - | - |
 | [AE2 Lightning Tech](https://www.curseforge.com/projects/1527395) | - | - | Y | - | Y | ? | - | - | - | - |
 | AE2 PowerTools | - | - | - | - | - | - | - | - | - | Y |
-| [AE2 Utility](https://www.curseforge.com/projects/1521605) | - | - | ? | - | Y | N | - | - | - | - |
+| [AE2 Utility](https://www.curseforge.com/projects/1521605) | - | - | Y | - | Y | N | - | - | - | - |
 | AE2 Wireless Interface Terminal | - | - | - | - | - | - | - | - | - | Y |
 | AE2Enhanced | - | - | - | - | - | - | - | - | - | Y |
 | [Alchemistry](https://www.curseforge.com/projects/293425) | - | - | - | - | Y | ? | ? | ? | ? | ? |
@@ -196,7 +196,7 @@
 | [Re-Avaritia](https://modrinth.com/mod/re-avaritia) | Y | - | Y | Y | Y | ? | - | - | - | - |
 | [Rechiseled](https://modrinth.com/mod/rechiseled) | Y | Y | Y | Y | Y | ? | ? | ? | ? | Y |
 | [Refined Storage](https://modrinth.com/mod/refined-storage) | - | - | Y | - | Y | ? | ? | ? | ? | Y |
-| [Replication](https://www.curseforge.com/projects/638351) | - | - | ? | - | Y | ? | - | - | - | - |
+| [Replication](https://www.curseforge.com/projects/638351) | - | - | Y | - | Y | ? | - | - | - | - |
 | [Resourceful Config](https://modrinth.com/mod/resourceful-config) | Y | Y | Y | Y | Y | NA | NA | - | - | - |
 | [RFTools Dimensions](https://modrinth.com/mod/rftools-dimensions) | Y | Y | Y | - | Y | ? | ? | ? | ? | Y |
 | [RFTools Storage / Base](https://www.curseforge.com/projects/326041) | Y | Y | Y | - | Y | ? | ? | ? | ? | - |
@@ -228,7 +228,7 @@
 | Vaultopic | - | - | - | - | - | - | - | - | - | Y |
 | [Viewboard](https://modrinth.com/mod/viewboard) | Y | Y | Y | Y | Y | ? | - | - | - | - |
 | [Visual Keymap](https://modrinth.com/mod/visual-keymap) | - | Y | Y | Y | - | - | - | - | - | - |
-| [Voltaic](https://www.curseforge.com/projects/316867) | - | - | - | ? | Y | ? | ? | ? | ? | ? |
+| [Voltaic](https://www.curseforge.com/projects/316867) | - | - | - | Y | Y | ? | ? | ? | ? | ? |
 | VoxelMap | - | - | - | - | - | - | - | - | - | Y |
 | [Waystones](https://modrinth.com/mod/waystones) | Y | Y | Y | Y | Y | ? | ? | NA | NA | ? |
 | [Wildex Bestiary](https://modrinth.com/mod/wildex-bestiary) | - | - | Y | Y | Y | - | - | - | - | - |
@@ -236,6 +236,6 @@
 | World Book | - | - | - | - | - | - | - | - | - | Y |
 | [Wraith Waystones](https://modrinth.com/mod/fwaystones) | - | - | Y | Y | Y | ? | ? | ? | - | - |
 | [WTHIT](https://modrinth.com/mod/wthit) | Y | Y | Y | Y | Y | ? | ? | NA | NA | - |
-| [XNet](https://www.curseforge.com/projects/260912) | ? | ? | ? | - | Y | ? | ? | ? | ? | Y |
+| [XNet](https://www.curseforge.com/projects/260912) | Y | Y | Y | - | Y | ? | ? | ? | ? | Y |
 | [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl) | Y | Y | Y | Y | Y | ? | ? | - | - | - |
 | Znet | - | - | - | - | - | - | - | - | - | Y |
