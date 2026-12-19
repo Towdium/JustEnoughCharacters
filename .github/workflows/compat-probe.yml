@@ -72,6 +72,8 @@ jobs:
     name: Analyze mod & build probe harness
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      GH_REPO: ${{ github.repository }}
     if: >-
       github.event_name == 'workflow_dispatch'
       || (github.event_name == 'issues'
@@ -224,9 +226,10 @@ jobs:
           set -euo pipefail
           mkdir -p probe-work/templates
           if gh release download probe-templates \
+            --repo "${GH_REPO}" \
             --pattern 'compat-probe-analyzer-all.jar' \
             --pattern "jech-probe-template-${FAMILY}-*.jar" \
-            --dir probe-work/templates 2>/dev/null; then
+            --dir probe-work/templates; then
             if [ -f probe-work/templates/compat-probe-analyzer-all.jar ] \
                && [ -f "probe-work/templates/jech-probe-template-${FAMILY}-neoforge.jar" ] \
                && [ -f "probe-work/templates/jech-probe-template-${FAMILY}-fabric.jar" ]; then

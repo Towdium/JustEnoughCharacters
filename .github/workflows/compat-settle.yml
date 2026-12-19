@@ -44,6 +44,8 @@ jobs:
     name: Settle probe report & open PR
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      GH_REPO: ${{ github.repository }}
     if: >-
       github.event_name == 'workflow_dispatch'
       || (github.event_name == 'issue_comment'
