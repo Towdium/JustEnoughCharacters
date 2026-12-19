@@ -1,0 +1,19 @@
+name: Release Tag (multiple-version)
+
+on:
+  push:
+    tags:
+      - "v*-mv"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: Towdium/JustEnoughCharacters/.github/workflows/release.yml@1.18
+    with:
+      tag: ${{ github.ref_name }}
+      tag_sha: ${{ github.sha }}
+      lines: "multiple-version"
+      release_mode: "draft"
+    secrets: inherit
