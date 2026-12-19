@@ -1,0 +1,257 @@
+{
+  "project": {
+    "name": "JustEnoughCharacters",
+    "mod_id": "jecharacters",
+    "github_repo": "Towdium/JustEnoughCharacters",
+    "modrinth_project_id": "I7k4B65h",
+    "modrinth_slug": "justenoughcharacters",
+    "curseforge_project_id": "250702",
+    "curseforge_slug": "just-enough-characters"
+  },
+  "core_branches": {
+    "ui": "jech-ui-core",
+    "config": "jech-config-core"
+  },
+  "lines": {
+    "multiple-version": {
+      "branch": "multiple-version",
+      "tag_suffix": "mv",
+      "display_name": "1.16.5–1.20.1 (Fabric & Forge)",
+      "gradle_jvmargs": "-Xmx4G"
+    },
+    "1.21.1": {
+      "branch": "1.21.1",
+      "tag_suffix": "1.21.1",
+      "display_name": "1.21.1–1.21.8 (Fabric & NeoForge)",
+      "gradle_jvmargs": "-Xmx3G"
+    },
+    "1.21.9+": {
+      "branch": "1.21.9+",
+      "tag_suffix": "1.21.9+",
+      "display_name": "1.21.10–26.3 (Fabric & NeoForge)",
+      "gradle_jvmargs": "-Xmx4G"
+    }
+  },
+  "targets": [
+    {
+      "id": "1.16.5-fabric",
+      "line": "multiple-version",
+      "mc_label": "1.16.5",
+      "loader": "fabric",
+      "gradle_task": ":1.16.5:fabric:build",
+      "jar_relpath": "1.16.5/fabric/build/libs/jecharacters-1.16.5-fabric-{version}.jar",
+      "game_versions": ["1.16.5"],
+      "java_version": "Java 8",
+      "environment": "Client"
+    },
+    {
+      "id": "1.16.5-forge",
+      "line": "multiple-version",
+      "mc_label": "1.16.5",
+      "loader": "forge",
+      "gradle_task": ":1.16.5:forge:build",
+      "jar_relpath": "1.16.5/forge/build/libs/jecharacters-1.16.5-forge-{version}.jar",
+      "game_versions": ["1.16.5"],
+      "java_version": "Java 8",
+      "environment": "Client"
+    },
+    {
+      "id": "1.18.2-fabric",
+      "line": "multiple-version",
+      "mc_label": "1.18.2",
+      "loader": "fabric",
+      "gradle_task": ":1.18.2:fabric:build",
+      "jar_relpath": "1.18.2/fabric/build/libs/jecharacters-1.18.2-fabric-{version}.jar",
+      "game_versions": ["1.18.2"],
+      "java_version": "Java 17",
+      "environment": "Client"
+    },
+    {
+      "id": "1.18.2-forge",
+      "line": "multiple-version",
+      "mc_label": "1.18.2",
+      "loader": "forge",
+      "gradle_task": ":1.18.2:forge:build",
+      "jar_relpath": "1.18.2/forge/build/libs/jecharacters-1.18.2-forge-{version}.jar",
+      "game_versions": ["1.18.2"],
+      "java_version": "Java 17",
+      "environment": "Client"
+    },
+    {
+      "id": "1.19.2-fabric",
+      "line": "multiple-version",
+      "mc_label": "1.19.2",
+      "loader": "fabric",
+      "gradle_task": ":1.19.2:fabric:build",
+      "jar_relpath": "1.19.2/fabric/build/libs/jecharacters-1.19.2-fabric-{version}.jar",
+      "game_versions": ["1.19.2"],
+      "java_version": "Java 17",
+      "environment": "Client"
+    },
+    {
+      "id": "1.19.2-forge",
+      "line": "multiple-version",
+      "mc_label": "1.19.2",
+      "loader": "forge",
+      "gradle_task": ":1.19.2:forge:build",
+      "jar_relpath": "1.19.2/forge/build/libs/jecharacters-1.19.2-forge-{version}.jar",
+      "game_versions": ["1.19.2"],
+      "java_version": "Java 17",
+      "environment": "Client"
+    },
+    {
+      "id": "1.20.1-fabric",
+      "line": "multiple-version",
+      "mc_label": "1.20.1",
+      "loader": "fabric",
+      "gradle_task": ":1.20.1:fabric:build",
+      "jar_relpath": "1.20.1/fabric/build/libs/jecharacters-1.20.1-fabric-{version}.jar",
+      "game_versions": ["1.20.1"],
+      "java_version": "Java 17",
+      "environment": "Client"
+    },
+    {
+      "id": "1.20.1-forge",
+      "line": "multiple-version",
+      "mc_label": "1.20.1",
+      "loader": "forge",
+      "gradle_task": ":1.20.1:forge:build",
+      "jar_relpath": "1.20.1/forge/build/libs/jecharacters-1.20.1-forge-{version}.jar",
+      "game_versions": ["1.20.1"],
+      "java_version": "Java 17",
+      "environment": "Client"
+    },
+    {
+      "id": "1.21.1-fabric",
+      "line": "1.21.1",
+      "mc_label": "1.21.1",
+      "loader": "fabric",
+      "gradle_task": ":fabric:build",
+      "jar_relpath": "fabric/build/libs/jecharacters-1.21.1-fabric-{version}.jar",
+      "game_versions": ["1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8"],
+      "java_version": "Java 21",
+      "environment": "Client"
+    },
+    {
+      "id": "1.21.1-neoforge",
+      "line": "1.21.1",
+      "mc_label": "1.21.1",
+      "loader": "neoforge",
+      "gradle_task": ":neoforge:build",
+      "jar_relpath": "neoforge/build/libs/jecharacters-1.21.1-neoforge-{version}.jar",
+      "game_versions": ["1.21.1", "1.21.2", "1.21.3", "1.21.4", "1.21.5", "1.21.6", "1.21.7", "1.21.8"],
+      "java_version": "Java 21",
+      "environment": "Client"
+    },
+    {
+      "id": "1.21.10-fabric",
+      "line": "1.21.9+",
+      "mc_label": "1.21.10",
+      "loader": "fabric",
+      "gradle_task": ":fabric-legacy:build",
+      "jar_relpath": "fabric-legacy/build/libs/jecharacters-1.21.10-fabric-{version}.jar",
+      "game_versions": ["1.21.9", "1.21.10"],
+      "java_version": "Java 21",
+      "environment": "Client"
+    },
+    {
+      "id": "1.21.10-neoforge",
+      "line": "1.21.9+",
+      "mc_label": "1.21.10",
+      "loader": "neoforge",
+      "gradle_task": ":neoforge:build",
+      "jar_relpath": "neoforge/build/libs/jecharacters-1.21.10-neoforge-{version}.jar",
+      "game_versions": ["1.21.9", "1.21.10"],
+      "java_version": "Java 21",
+      "environment": "Client"
+    },
+    {
+      "id": "1.21.11-fabric",
+      "line": "1.21.9+",
+      "mc_label": "1.21.11",
+      "loader": "fabric",
+      "gradle_task": ":fabric-1.21.11:build",
+      "jar_relpath": "fabric-1.21.11/build/libs/jecharacters-1.21.11-fabric-{version}.jar",
+      "game_versions": ["1.21.11"],
+      "java_version": "Java 21",
+      "environment": "Client"
+    },
+    {
+      "id": "1.21.11-neoforge",
+      "line": "1.21.9+",
+      "mc_label": "1.21.11",
+      "loader": "neoforge",
+      "gradle_task": ":neoforge-1.21.11:build",
+      "jar_relpath": "neoforge-1.21.11/build/libs/jecharacters-1.21.11-neoforge-{version}.jar",
+      "game_versions": ["1.21.11"],
+      "java_version": "Java 21",
+      "environment": "Client"
+    },
+    {
+      "id": "26.1.2-fabric",
+      "line": "1.21.9+",
+      "mc_label": "26.1.2",
+      "loader": "fabric",
+      "gradle_task": ":fabric-unobfuscated:build",
+      "jar_relpath": "fabric-unobfuscated/build/libs/jecharacters-26.1.2-fabric-{version}.jar",
+      "game_versions": ["26.1", "26.1.1", "26.1.2"],
+      "java_version": "Java 25",
+      "environment": "Client"
+    },
+    {
+      "id": "26.1.2-neoforge",
+      "line": "1.21.9+",
+      "mc_label": "26.1.2",
+      "loader": "neoforge",
+      "gradle_task": ":neoforge-unobfuscated:build",
+      "jar_relpath": "neoforge-unobfuscated/build/libs/jecharacters-26.1.2-neoforge-{version}.jar",
+      "game_versions": ["26.1", "26.1.1", "26.1.2"],
+      "java_version": "Java 25",
+      "environment": "Client"
+    },
+    {
+      "id": "26.2-fabric",
+      "line": "1.21.9+",
+      "mc_label": "26.2",
+      "loader": "fabric",
+      "gradle_task": ":fabric-26.2:build",
+      "jar_relpath": "fabric-26.2/build/libs/jecharacters-26.2-fabric-{version}.jar",
+      "game_versions": ["26.2"],
+      "java_version": "Java 25",
+      "environment": "Client"
+    },
+    {
+      "id": "26.2-neoforge",
+      "line": "1.21.9+",
+      "mc_label": "26.2",
+      "loader": "neoforge",
+      "gradle_task": ":neoforge-26.2:build",
+      "jar_relpath": "neoforge-26.2/build/libs/jecharacters-26.2-neoforge-{version}.jar",
+      "game_versions": ["26.2"],
+      "java_version": "Java 25",
+      "environment": "Client"
+    },
+    {
+      "id": "26.3-fabric",
+      "line": "1.21.9+",
+      "mc_label": "26.3",
+      "loader": "fabric",
+      "gradle_task": ":fabric-26.3:build",
+      "jar_relpath": "fabric-26.3/build/libs/jecharacters-26.3-fabric-{version}.jar",
+      "game_versions": ["26.3"],
+      "java_version": "Java 25",
+      "environment": "Client"
+    },
+    {
+      "id": "26.3-neoforge",
+      "line": "1.21.9+",
+      "mc_label": "26.3",
+      "loader": "neoforge",
+      "gradle_task": ":neoforge-26.3:build",
+      "jar_relpath": "neoforge-26.3/build/libs/jecharacters-26.3-neoforge-{version}.jar",
+      "game_versions": ["26.3"],
+      "java_version": "Java 25",
+      "environment": "Client"
+    }
+  ]
+}

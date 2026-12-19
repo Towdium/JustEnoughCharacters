@@ -1,0 +1,621 @@
+name: JECh Release Pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 5.1.0). Leave blank to auto-detect and verify from gradle.properties"
+        type: string
+        required: false
+        default: ""
+      release_mode:
+        description: "Release mode: draft (build + GitHub Draft), publish-all (GH+MR+CF), publish-github (GH only), promote-draft (publish existing Draft to GH+MR+CF without rebuilding)"
+        type: choice
+        options:
+          - draft
+          - publish-all
+          - publish-github
+          - promote-draft
+        default: draft
+      release_type:
+        description: "Release channel for GitHub / Modrinth / CurseForge"
+        type: choice
+        options:
+          - release
+          - beta
+          - alpha
+        default: release
+      lines:
+        description: "Version lines to build/release"
+        type: choice
+        options:
+          - all
+          - multiple-version
+          - "1.21.1"
+          - "1.21.9+"
+        default: all
+      dry_run:
+        description: "Dry run (build, verify, generate changelog & validate store APIs without creating releases or uploading)"
+        type: boolean
+        default: false
+      highlights:
+        description: "Optional pinned release highlights (Markdown) placed above the auto-generated changelog"
+        type: string
+        required: false
+        default: ""
+
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-alpha*"
+      - "v[0-9]+.[0-9]+.[0-9]+-beta*"
+      - "v[0-9]+.[0-9]+.[0-9]+-rc*"
+
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: false
+        default: ""
+      version:
+        type: string
+        required: false
+        default: ""
+      release_mode:
+        type: string
+        required: false
+        default: "draft"
+      release_type:
+        type: string
+        required: false
+        default: ""
+      lines:
+        type: string
+        required: false
+        default: "all"
+      dry_run:
+        type: boolean
+        required: false
+        default: false
+      highlights:
+        type: string
+        required: false
+        default: ""
+      tag_sha:
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jech-release-${{ inputs.lines || 'all' }}-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Preflight & Version Resolution
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      release_type: ${{ steps.resolve.outputs.release_type }}
+      lines: ${{ steps.resolve.outputs.lines }}
+      build_mv: ${{ steps.resolve.outputs.build_mv }}
+      build_1211: ${{ steps.resolve.outputs.build_1211 }}
+      build_1219p: ${{ steps.resolve.outputs.build_1219p }}
+      release_tag: ${{ steps.resolve.outputs.release_tag }}
+      release_mode: ${{ steps.mode.outputs.release_mode }}
+      dry_run: ${{ steps.mode.outputs.dry_run }}
+      highlights: ${{ steps.mode.outputs.highlights }}
+      sha_mv: ${{ steps.shas.outputs.sha_mv }}
+      sha_1211: ${{ steps.shas.outputs.sha_1211 }}
+      sha_1219p: ${{ steps.shas.outputs.sha_1219p }}
+    steps:
+      - name: Checkout release scripts (1.18)
+        uses: actions/checkout@v4
+        with:
+          ref: "1.18"
+          path: release-infra
+
+      - name: Determine release mode & flags
+        id: mode
+        shell: bash
+        env:
+          INPUT_MODE: ${{ inputs.release_mode }}
+          INPUT_DRY: ${{ inputs.dry_run }}
+          INPUT_HIGHLIGHTS: ${{ inputs.highlights }}
+        run: |
+          MODE="${INPUT_MODE:-draft}"
+          DRY="${INPUT_DRY:-false}"
+          echo "release_mode=${MODE}" >> "$GITHUB_OUTPUT"
+          echo "dry_run=${DRY}" >> "$GITHUB_OUTPUT"
+          {
+            echo "highlights<<__JECH_HL_EOF__"
+            printf "%s\n" "${INPUT_HIGHLIGHTS}"
+            echo "__JECH_HL_EOF__"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Resolve branch SHAs & gradle.properties
+        id: shas
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG_INPUT: ${{ inputs.tag }}
+          TAG_SHA: ${{ inputs.tag_sha }}
+        run: |
+          mkdir -p props
+          for spec in "mv:multiple-version" "1211:1.21.1" "1219p:1.21.9+"; do
+            key="${spec%%:*}"
+            branch="${spec##*:}"
+            if [ -n "$TAG_SHA" ] && { [ "$key" = "mv" ] && [[ "$TAG_INPUT" == *-mv ]] || [ "$key" = "1211" ] && [[ "$TAG_INPUT" == *-1.21.1 ]] || [ "$key" = "1219p" ] && [[ "$TAG_INPUT" == *-1.21.9+ ]]; }; then
+              sha="$TAG_SHA"
+            else
+              sha=$(gh api "repos/${REPO}/commits/${branch}" --jq '.sha')
+            fi
+            echo "sha_${key}=${sha}" >> "$GITHUB_OUTPUT"
+            gh api "repos/${REPO}/contents/gradle.properties?ref=${sha}" --jq '.content' | base64 -d > "props/${branch}.properties"
+            echo "Locked ${branch} @ ${sha}"
+          done
+
+      - name: Resolve and validate release version
+        id: resolve
+        shell: bash
+        env:
+          TAG_INPUT: ${{ inputs.tag }}
+          EVENT_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          VER_INPUT: ${{ inputs.version }}
+          REL_TYPE_INPUT: ${{ inputs.release_type }}
+          LINES_INPUT: ${{ inputs.lines }}
+          MODE: ${{ steps.mode.outputs.release_mode }}
+        run: |
+          TAG_ARG="${TAG_INPUT:-$EVENT_TAG}"
+          LINES_ARG="${LINES_INPUT:-all}"
+          # Determine which gradle.properties to validate against
+          ARGS=(
+            --tag "$TAG_ARG"
+            --version "$VER_INPUT"
+            --release-type "$REL_TYPE_INPUT"
+            --lines "$LINES_ARG"
+            --github-output "$GITHUB_OUTPUT"
+          )
+          if [ "$MODE" != "promote-draft" ]; then
+            if [ "$LINES_ARG" = "all" ] && [ -z "$TAG_ARG" ]; then
+              ARGS+=(
+                --gradle-props "multiple-version=props/multiple-version.properties"
+                --gradle-props "1.21.1=props/1.21.1.properties"
+                --gradle-props "1.21.9+=props/1.21.9+.properties"
+              )
+            elif [ "$LINES_ARG" = "multiple-version" ] || [[ "$TAG_ARG" == *-mv ]]; then
+              ARGS+=(--gradle-props "multiple-version=props/multiple-version.properties")
+            elif [ "$LINES_ARG" = "1.21.1" ] || [[ "$TAG_ARG" == *-1.21.1 ]]; then
+              ARGS+=(--gradle-props "1.21.1=props/1.21.1.properties")
+            elif [ "$LINES_ARG" = "1.21.9+" ] || [[ "$TAG_ARG" == *-1.21.9+ ]]; then
+              ARGS+=(--gradle-props "1.21.9+=props/1.21.9+.properties")
+            else
+              ARGS+=(
+                --gradle-props "multiple-version=props/multiple-version.properties"
+                --gradle-props "1.21.1=props/1.21.1.properties"
+                --gradle-props "1.21.9+=props/1.21.9+.properties"
+              )
+            fi
+          fi
+          python3 release-infra/.github/release/resolve_release.py "${ARGS[@]}"
+
+  build-multiple-version:
+    name: Build multiple-version (${{ matrix.group }})
+    needs: preflight
+    if: needs.preflight.outputs.release_mode != 'promote-draft' && needs.preflight.outputs.build_mv == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: "1.16.5-1.18.2"
+            tasks: ":common-main:check :1.16.5:fabric:build :1.16.5:forge:build :1.18.2:fabric:build :1.18.2:forge:build"
+            target_ids: "1.16.5-fabric,1.16.5-forge,1.18.2-fabric,1.18.2-forge"
+          - group: "1.19.2-1.20.1"
+            tasks: ":1.19.2:fabric:build :1.19.2:forge:build :1.20.1:fabric:build :1.20.1:forge:build"
+            target_ids: "1.19.2-fabric,1.19.2-forge,1.20.1-fabric,1.20.1-forge"
+    steps:
+      - name: Checkout release scripts (1.18)
+        uses: actions/checkout@v4
+        with:
+          ref: "1.18"
+          path: release-infra
+
+      - name: Checkout jech-ui-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-ui-core"
+          path: jech-ui-core
+
+      - name: Checkout jech-config-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-config-core"
+          path: jech-config-core
+
+      - name: Checkout multiple-version
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preflight.outputs.sha_mv }}
+          path: project
+
+      - name: Setup JDK 8, 17, 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+            25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Build ${{ matrix.group }}
+        working-directory: project
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G ${{ matrix.tasks }}
+
+      - name: Verify and stage JARs
+        run: |
+          python3 release-infra/.github/release/verify_jars.py \
+            --targets release-infra/.github/release/targets.json \
+            --version "${{ needs.preflight.outputs.version }}" \
+            --lines multiple-version \
+            --target-ids "${{ matrix.target_ids }}" \
+            --source-dir project \
+            --stage-dir staged
+
+      - name: Upload built JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: jars-mv-${{ matrix.group }}
+          path: staged/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  build-1-21-1:
+    name: Build 1.21.1 (Fabric & NeoForge)
+    needs: preflight
+    if: needs.preflight.outputs.release_mode != 'promote-draft' && needs.preflight.outputs.build_1211 == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release scripts (1.18)
+        uses: actions/checkout@v4
+        with:
+          ref: "1.18"
+          path: release-infra
+
+      - name: Checkout jech-ui-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-ui-core"
+          path: jech-ui-core
+
+      - name: Checkout jech-config-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-config-core"
+          path: jech-config-core
+
+      - name: Checkout 1.21.1
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preflight.outputs.sha_1211 }}
+          path: project
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Build 1.21.1 Fabric & NeoForge
+        working-directory: project
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :common:check :fabric:build :neoforge:build
+
+      - name: Verify and stage JARs
+        run: |
+          python3 release-infra/.github/release/verify_jars.py \
+            --targets release-infra/.github/release/targets.json \
+            --version "${{ needs.preflight.outputs.version }}" \
+            --lines "1.21.1" \
+            --source-dir project \
+            --stage-dir staged
+
+      - name: Upload built JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: jars-1.21.1
+          path: staged/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  build-1-21-9-plus:
+    name: Build 1.21.9+ (${{ matrix.group }})
+    needs: preflight
+    if: needs.preflight.outputs.release_mode != 'promote-draft' && needs.preflight.outputs.build_1219p == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: "1.21.10-1.21.11"
+            tasks: ":common:check :fabric-legacy:build :neoforge:build :fabric-1.21.11:build :neoforge-1.21.11:build"
+            target_ids: "1.21.10-fabric,1.21.10-neoforge,1.21.11-fabric,1.21.11-neoforge"
+          - group: "26.1.2-26.3"
+            tasks: ":fabric-unobfuscated:build :neoforge-unobfuscated:build :fabric-26.2:build :neoforge-26.2:build :fabric-26.3:build :neoforge-26.3:build"
+            target_ids: "26.1.2-fabric,26.1.2-neoforge,26.2-fabric,26.2-neoforge,26.3-fabric,26.3-neoforge"
+    steps:
+      - name: Checkout release scripts (1.18)
+        uses: actions/checkout@v4
+        with:
+          ref: "1.18"
+          path: release-infra
+
+      - name: Checkout jech-ui-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-ui-core"
+          path: jech-ui-core
+
+      - name: Checkout jech-config-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-config-core"
+          path: jech-config-core
+
+      - name: Checkout 1.21.9+
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preflight.outputs.sha_1219p }}
+          path: project
+
+      - name: Setup JDK 21 & 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Build ${{ matrix.group }}
+        working-directory: project
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G ${{ matrix.tasks }}
+
+      - name: Verify and stage JARs
+        run: |
+          python3 release-infra/.github/release/verify_jars.py \
+            --targets release-infra/.github/release/targets.json \
+            --version "${{ needs.preflight.outputs.version }}" \
+            --lines "1.21.9+" \
+            --target-ids "${{ matrix.target_ids }}" \
+            --source-dir project \
+            --stage-dir staged
+
+      - name: Upload built JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: jars-1.21.9p-${{ matrix.group }}
+          path: staged/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Verify, Changelog & Publish
+    needs: [preflight, build-multiple-version, build-1-21-1, build-1-21-9-plus]
+    if: >-
+      always() &&
+      needs.preflight.result == 'success' &&
+      !contains(fromJSON('["failure","cancelled"]'), needs.build-multiple-version.result) &&
+      !contains(fromJSON('["failure","cancelled"]'), needs.build-1-21-1.result) &&
+      !contains(fromJSON('["failure","cancelled"]'), needs.build-1-21-9-plus.result)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release scripts (1.18)
+        uses: actions/checkout@v4
+        with:
+          ref: "1.18"
+          path: release-infra
+
+      - name: Checkout participating branches for changelog history
+        if: needs.preflight.outputs.release_mode != 'promote-draft'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BUILD_MV: ${{ needs.preflight.outputs.build_mv }}
+          BUILD_1211: ${{ needs.preflight.outputs.build_1211 }}
+          BUILD_1219P: ${{ needs.preflight.outputs.build_1219p }}
+          SHA_MV: ${{ needs.preflight.outputs.sha_mv }}
+          SHA_1211: ${{ needs.preflight.outputs.sha_1211 }}
+          SHA_1219P: ${{ needs.preflight.outputs.sha_1219p }}
+        run: |
+          mkdir -p history
+          clone_line() {
+            local name="$1" branch="$2" sha="$3"
+            git clone --filter=blob:none --branch "$branch" --tags \
+              "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "history/${name}"
+            git -C "history/${name}" checkout --detach "$sha"
+          }
+          [ "$BUILD_MV" = "true" ] && clone_line "multiple-version" "multiple-version" "$SHA_MV"
+          [ "$BUILD_1211" = "true" ] && clone_line "1.21.1" "1.21.1" "$SHA_1211"
+          [ "$BUILD_1219P" = "true" ] && clone_line "1.21.9+" "1.21.9+" "$SHA_1219P"
+
+      - name: Collect built JAR artifacts
+        if: needs.preflight.outputs.release_mode != 'promote-draft'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: jars-*
+          path: staged
+          merge-multiple: true
+
+      - name: Download JARs & release notes from existing GitHub Draft Release (promote-draft)
+        if: needs.preflight.outputs.release_mode == 'promote-draft'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
+        run: |
+          mkdir -p staged changelogs
+          gh release view "$RELEASE_TAG" --json body --jq '.body' > changelogs/changelog-github.md
+          gh release download "$RELEASE_TAG" --pattern '*.jar' --dir staged
+
+      - name: Full JAR verification & SHA256SUMS
+        run: |
+          python3 release-infra/.github/release/verify_jars.py \
+            --targets release-infra/.github/release/targets.json \
+            --version "${{ needs.preflight.outputs.version }}" \
+            --lines "${{ needs.preflight.outputs.lines }}" \
+            --flat-dir staged \
+            --manifest-out release-manifest.json \
+            --checksums-out staged/SHA256SUMS.txt
+
+      - name: Generate hybrid multi-branch Changelog
+        if: needs.preflight.outputs.release_mode != 'promote-draft'
+        shell: bash
+        env:
+          HIGHLIGHTS: ${{ needs.preflight.outputs.highlights }}
+          BUILD_MV: ${{ needs.preflight.outputs.build_mv }}
+          BUILD_1211: ${{ needs.preflight.outputs.build_1211 }}
+          BUILD_1219P: ${{ needs.preflight.outputs.build_1219p }}
+        run: |
+          ARGS=(
+            --targets release-infra/.github/release/targets.json
+            --version "${{ needs.preflight.outputs.version }}"
+            --manifest release-manifest.json
+            --out-dir changelogs
+          )
+          [ "$BUILD_MV" = "true" ] && ARGS+=(--repo-dir "multiple-version=history/multiple-version")
+          [ "$BUILD_1211" = "true" ] && ARGS+=(--repo-dir "1.21.1=history/1.21.1")
+          [ "$BUILD_1219P" = "true" ] && ARGS+=(--repo-dir "1.21.9+=history/1.21.9+")
+          [ -n "$HIGHLIGHTS" ] && ARGS+=(--highlights "$HIGHLIGHTS")
+          [ -f release-infra/RELEASE_NOTES.md ] && ARGS+=(--highlights-file release-infra/RELEASE_NOTES.md)
+          python3 release-infra/.github/release/changelog.py "${ARGS[@]}"
+
+      - name: Write Changelog preview to Step Summary
+        shell: bash
+        run: |
+          cat changelogs/changelog-github.md >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload release bundle artifact (dry-run / audit)
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-bundle-${{ needs.preflight.outputs.version }}
+          path: |
+            release-manifest.json
+            changelogs/
+            staged/SHA256SUMS.txt
+          retention-days: 14
+
+      - name: Create or Update GitHub Release
+        if: needs.preflight.outputs.dry_run != 'true' && needs.preflight.outputs.release_mode != 'promote-draft'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+          RELEASE_MODE: ${{ needs.preflight.outputs.release_mode }}
+          RELEASE_TYPE: ${{ needs.preflight.outputs.release_type }}
+        run: |
+          FLAGS=(--title "JustEnoughCharacters ${VERSION}" --notes-file changelogs/changelog-github.md)
+          if [ "$RELEASE_MODE" = "draft" ]; then
+            FLAGS+=(--draft)
+          fi
+          if [ "$RELEASE_TYPE" != "release" ]; then
+            FLAGS+=(--prerelease)
+          fi
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Updating existing release ${RELEASE_TAG}..."
+            gh release edit "$RELEASE_TAG" "${FLAGS[@]}"
+            gh release upload "$RELEASE_TAG" staged/*.jar staged/SHA256SUMS.txt --clobber
+          else
+            gh release create "$RELEASE_TAG" staged/*.jar staged/SHA256SUMS.txt "${FLAGS[@]}"
+          fi
+
+      - name: Publish to Modrinth & CurseForge
+        if: needs.preflight.outputs.release_mode == 'publish-all' || needs.preflight.outputs.release_mode == 'promote-draft' || needs.preflight.outputs.dry_run == 'true'
+        shell: bash
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_UPLOAD_TOKEN: ${{ secrets.CURSEFORGE_UPLOAD_TOKEN }}
+          DRY_RUN: ${{ needs.preflight.outputs.dry_run }}
+          RELEASE_MODE: ${{ needs.preflight.outputs.release_mode }}
+        run: |
+          ARGS=(
+            --manifest release-manifest.json
+            --release-type "${{ needs.preflight.outputs.release_type }}"
+            --platforms "modrinth,curseforge"
+            --changelog-dir changelogs
+            --fallback-changelog changelogs/changelog-github.md
+            --jar-dir staged
+            --summary-out store-summary.md
+          )
+          if [ "$DRY_RUN" = "true" ] || [ "$RELEASE_MODE" = "draft" ] || [ "$RELEASE_MODE" = "publish-github" ]; then
+            ARGS+=(--dry-run)
+          fi
+          python3 release-infra/.github/release/publish.py "${ARGS[@]}"
+          cat store-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Promote GitHub Draft Release to Published
+        if: needs.preflight.outputs.dry_run != 'true' && needs.preflight.outputs.release_mode == 'promote-draft'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
+          RELEASE_TYPE: ${{ needs.preflight.outputs.release_type }}
+        run: |
+          PRE_FLAG="--prerelease=false"
+          [ "$RELEASE_TYPE" != "release" ] && PRE_FLAG="--prerelease=true"
+          gh release edit "$RELEASE_TAG" --draft=false "$PRE_FLAG"
+
+      - name: Tag participating branches as changelog anchors
+        if: needs.preflight.outputs.dry_run != 'true' && needs.preflight.outputs.release_mode != 'draft'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+          BUILD_MV: ${{ needs.preflight.outputs.build_mv }}
+          BUILD_1211: ${{ needs.preflight.outputs.build_1211 }}
+          BUILD_1219P: ${{ needs.preflight.outputs.build_1219p }}
+          SHA_MV: ${{ needs.preflight.outputs.sha_mv }}
+          SHA_1211: ${{ needs.preflight.outputs.sha_1211 }}
+          SHA_1219P: ${{ needs.preflight.outputs.sha_1219p }}
+        run: |
+          ensure_tag() {
+            local tag="$1" sha="$2"
+            if gh api "repos/${REPO}/git/ref/tags/${tag}" >/dev/null 2>&1; then
+              echo "Anchor tag ${tag} already exists; skipping."
+            else
+              gh api --method POST "repos/${REPO}/git/refs" \
+                -f ref="refs/tags/${tag}" \
+                -f sha="${sha}" >/dev/null
+              echo "Created anchor tag ${tag} -> ${sha}"
+            fi
+          }
+          [ "$BUILD_MV" = "true" ] && ensure_tag "v${VERSION}-mv" "$SHA_MV"
+          [ "$BUILD_1211" = "true" ] && ensure_tag "v${VERSION}-1.21.1" "$SHA_1211"
+          [ "$BUILD_1219P" = "true" ] && ensure_tag "v${VERSION}-1.21.9+" "$SHA_1219P"
