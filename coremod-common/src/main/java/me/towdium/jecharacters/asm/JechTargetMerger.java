@@ -39,16 +39,6 @@ public final class JechTargetMerger {
     private JechTargetMerger() {
     }
 
-    public static String detectMapping(JsonObject targets) {
-        if (targets != null && targets.has("suffixClassName") && targets.get("suffixClassName").isJsonPrimitive()) {
-            String suffix = targets.get("suffixClassName").getAsString();
-            if (suffix.contains("class_")) {
-                return "intermediary";
-            }
-        }
-        return "mojang";
-    }
-
     public static MergeStats mergeCompatJson(
             JsonObject targets,
             String modId,
@@ -327,19 +317,6 @@ public final class JechTargetMerger {
             }
         }
 
-        if (cond.has("mappings") && cond.get("mappings").isJsonArray()) {
-            boolean matched = false;
-            for (JsonElement el : cond.getAsJsonArray("mappings")) {
-                if (el.isJsonPrimitive() && ctx.mapping.equalsIgnoreCase(el.getAsString().trim())) {
-                    matched = true;
-                    break;
-                }
-            }
-            if (!matched) {
-                return false;
-            }
-        }
-
         if (cond.has("modsLoaded") && cond.get("modsLoaded").isJsonArray()) {
             for (JsonElement el : cond.getAsJsonArray("modsLoaded")) {
                 if (el.isJsonPrimitive()) {
@@ -535,13 +512,11 @@ public final class JechTargetMerger {
 
     public static final class CompatContext {
         public final String loader;
-        public final String mapping;
         public final Set<String> loadedMods;
         public final Predicate<String> classExists;
 
-        public CompatContext(String loader, String mapping, Set<String> loadedMods, Predicate<String> classExists) {
+        public CompatContext(String loader, Set<String> loadedMods, Predicate<String> classExists) {
             this.loader = loader != null ? loader : "";
-            this.mapping = mapping != null ? mapping : "mojang";
             this.loadedMods = loadedMods != null ? Collections.unmodifiableSet(new HashSet<>(loadedMods)) : Collections.emptySet();
             this.classExists = classExists;
         }

@@ -45,7 +45,6 @@ class JechTargetMergerTest {
         JsonObject targets = baseTargets("net/minecraft/client/searchtree/SuffixArray");
         JechTargetMerger.CompatContext ctx = new JechTargetMerger.CompatContext(
                 "neoforge",
-                JechTargetMerger.detectMapping(targets),
                 new HashSet<>(Arrays.asList("example_mod", "dep_mod")),
                 cls -> "com.example.search.PresentClass".equals(cls)
         );
@@ -54,7 +53,6 @@ class JechTargetMergerTest {
                 + "  \"schemaVersion\": 1,\n"
                 + "  \"conditions\": {\n"
                 + "    \"loaders\": [\"neoforge\"],\n"
-                + "    \"mappings\": [\"mojang\"],\n"
                 + "    \"modsLoaded\": [\"dep_mod\"],\n"
                 + "    \"modsAbsent\": [\"conflict_mod\"],\n"
                 + "    \"classesPresent\": [\"com.example.search.PresentClass\"]\n"
@@ -107,28 +105,27 @@ class JechTargetMergerTest {
     }
 
     @Test
-    void evaluatesConditionalMultiBlockEntriesByMappingAndLoader() {
+    void evaluatesConditionalMultiBlockEntriesByLoaderAndMods() {
         JsonObject targets = baseTargets("net/minecraft/class_1128");
-        assertEquals("intermediary", JechTargetMerger.detectMapping(targets));
 
-        JechTargetMerger.CompatContext fabricIntermediary = new JechTargetMerger.CompatContext(
-                "fabric", "intermediary", Collections.singleton("my_mod"), null);
+        JechTargetMerger.CompatContext fabricCtx = new JechTargetMerger.CompatContext(
+                "fabric", Collections.singleton("my_mod"), null);
 
-        String multiMappingJson = "{\n"
+        String multiLoaderJson = "{\n"
                 + "  \"entries\": [\n"
                 + "    {\n"
-                + "      \"conditions\": { \"mappings\": [\"mojang\"] },\n"
+                + "      \"conditions\": { \"loaders\": [\"neoforge\"] },\n"
                 + "      \"contains\": [\"com.example.ItemFilter:matches(Lnet/minecraft/world/item/ItemStack;Ljava/lang/String;)Z\"]\n"
                 + "    },\n"
                 + "    {\n"
-                + "      \"conditions\": { \"loaders\": [\"fabric\"], \"mappings\": [\"intermediary\"] },\n"
+                + "      \"conditions\": { \"loaders\": [\"fabric\"], \"modsLoaded\": [\"my_mod\"] },\n"
                 + "      \"contains\": [\"com.example.ItemFilter:matches(Lnet/minecraft/class_1799;Ljava/lang/String;)Z\"]\n"
                 + "    }\n"
                 + "  ]\n"
                 + "}\n";
 
         JechTargetMerger.MergeStats stats = JechTargetMerger.mergeCompatJson(
-                targets, "my_mod", "META-INF/jecharacters.json", multiMappingJson, fabricIntermediary, null, null);
+                targets, "my_mod", "META-INF/jecharacters.json", multiLoaderJson, fabricCtx, null, null);
         assertEquals(1, stats.methodTargetsAdded);
 
         JsonArray additional = targets.getAsJsonObject("contains").getAsJsonArray("additional");

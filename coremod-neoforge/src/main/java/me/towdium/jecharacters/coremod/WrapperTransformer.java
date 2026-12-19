@@ -80,7 +80,6 @@ public class WrapperTransformer implements ITransformer<ClassNode> {
 
         JechTargetMerger.CompatContext ctx = new JechTargetMerger.CompatContext(
                 "neoforge",
-                "mojang",
                 loadedModIds,
                 cls -> {
                     String[] segments = (cls.replace('.', '/') + ".class").split("/");
