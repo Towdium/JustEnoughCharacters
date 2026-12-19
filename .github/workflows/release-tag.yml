@@ -3,7 +3,7 @@ name: Release Tag (1.21.9+)
 on:
   push:
     tags:
-      - "v*-1.21.9+"
+      - 'v*-1.21.9\+'
 
 permissions:
   contents: write

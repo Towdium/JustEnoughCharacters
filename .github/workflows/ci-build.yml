@@ -2,9 +2,9 @@ name: CI Build (1.21.9+)
 
 on:
   push:
-    branches: ["1.21.9+"]
+    branches: ['1.21.9\+']
   pull_request:
-    branches: ["1.21.9+"]
+    branches: ['1.21.9\+']
 
 concurrency:
   group: ci-1.21.9plus-${{ github.ref }}
