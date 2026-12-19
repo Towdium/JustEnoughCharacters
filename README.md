@@ -49,42 +49,19 @@
 
 ## 面向模组作者：数据驱动兼容 API（JECh 5.1.0+）
 
-从 **JECh 5.1.0** 起，第三方模组只需在自己的 JAR 内放置 JSON 文件，即可主动声明需要支持拼音搜索的方法，**无需引入任何 JECh 编译依赖，也无需等待 JECh 更新**。
+从 **JECh 5.1.0** 起，第三方模组只需在自己的 JAR 内放置 `META-INF/jecharacters.json`（或通过 `META-INF/jecharacters/**/*.json`、`fabric.mod.json`、`mods.toml` / `neoforge.mods.toml` 声明），即可主动为自己的搜索框启用拼音搜索，**无需引入任何 JECh 编译依赖，也无需等待 JECh 更新**。
 
-- **支持范围**：Minecraft **1.16.5 – 26.3** 全平台通用（**Fabric / Forge / NeoForge**）。
-- **合并优先级**（后者覆盖前者）：JECh 内置规则 → 各模组数据驱动声明 → 玩家本地 `config/jecharacters-extra.json`。
+- **支持范围**：Minecraft **1.16.5 – 26.3** 全平台通用（**Fabric / Forge / NeoForge**）；
+- **合并优先级**：JECh 内置规则 → 模组数据驱动声明 → 玩家本地 `config/jecharacters-extra.json`；
+- **完整规范与全部示例**：请参阅 **[docs/compat-api.md](./docs/compat-api.md)**（涵盖目录扫描、元数据声明、`conditions`/`entries` 条件分组、方法签名规范、内嵌 `lucene` 规则、`removals` 与日志调试）。
 
-### 1. 文件放置与声明方式（支持任意组合）
-
-1. **标准单文件（最推荐）**：直接放入模组资源的 `META-INF/jecharacters.json`。
-2. **多文件目录**：放入 `META-INF/jecharacters/**/*.json`（按相对路径字典序自动扫描加载）。
-3. **加载器元数据声明（可选，适合自定义路径或内联）**：
-   - **Fabric (`fabric.mod.json`)**：在 `custom.jecharacters` 中填写资源路径字符串、路径数组，或直接内联 JSON 对象：
-     ```json
-     {
-       "custom": {
-         "jecharacters": "compat/jech.json"
-       }
-     }
-     ```
-   - **NeoForge (`META-INF/neoforge.mods.toml`) / Forge (`META-INF/mods.toml`)**：在 `[modproperties.<你的modId>]` 下声明路径字符串或数组：
-     ```toml
-     [modproperties.your_mod_id]
-     jecharacters = "compat/jech.json"
-     # 或多文件：
-     # jecharacters = ["compat/jech-common.json", "compat/jech-extra.json"]
-     ```
-
-### 2. JSON 格式与示例
-
-#### 最小示例（`META-INF/jecharacters.json`）
+### 快速上手示例（`META-INF/jecharacters.json`）
 
 ```json
 {
   "schemaVersion": 1,
   "contains": [
-    "com.example.mymod.client.SearchScreen:matchesFilter(Ljava/lang/String;Ljava/lang/String;)Z",
-    "com.example.mymod.client.SearchScreen:lambda$refresh$0(Ljava/lang/String;Lcom/example/mymod/Entry;)Z"
+    "com.example.mymod.client.SearchScreen:matchesFilter(Ljava/lang/String;Ljava/lang/String;)Z"
   ],
   "startsWith": [
     "com.example.mymod.client.QuickFinder:matchesPrefix(Ljava/lang/String;Ljava/lang/String;)Z"
@@ -95,71 +72,7 @@
 }
 ```
 
-#### 按平台 / 映射 / 模组条件分组（`conditions` + `entries`）
-
-如果同一个 JAR 跨多个加载器或映射（如同时兼容 Fabric intermediary 与 Mojang 映射），可以通过顶层 `conditions` 或 `entries` 数组分别声明条件：
-
-```json
-{
-  "schemaVersion": 1,
-  "entries": [
-    {
-      "conditions": {
-        "loaders": ["neoforge", "forge"],
-        "mappings": ["mojang", "srg"],
-        "modsLoaded": ["your_mod_id"],
-        "modsAbsent": ["some_override_mod"],
-        "classesPresent": ["com.example.mymod.client.SearchScreen"]
-      },
-      "contains": [
-        "com.example.mymod.client.SearchScreen:matches(Ljava/lang/String;Ljava/lang/String;)Z"
-      ]
-    },
-    {
-      "conditions": {
-        "loaders": ["fabric"],
-        "mappings": ["intermediary"]
-      },
-      "contains": [
-        "com.example.mymod.client.SearchScreen:matches(Ljava/lang/String;Ljava/lang/String;)Z"
-      ]
-    }
-  ]
-}
-```
-
-#### 完整字段说明
-
-| 字段 | 类型 | 说明 |
-| :--- | :--- | :--- |
-| `schemaVersion` | `number` | 建议填写 `1`（可选）。 |
-| `conditions` | `object` | 可选，控制当前对象或 `entries[i]` 是否生效，见下表。 |
-| `entries` | `object[]` | 可选，包含多组独立 `conditions` 与目标声明的子块。 |
-| `contains` | `string[]` | 将目标方法内 `String.contains` / Kotlin `StringsKt.contains` 重写为拼音包含匹配。 |
-| `startsWith` | `string[]` | 将目标方法内 `String.startsWith` 重写为拼音前缀匹配。 |
-| `equals` | `string[]` | 将目标方法内 `String.equals` 重写为拼音全等匹配。 |
-| `regExp`（别名 `regex`） | `string[]` | 将目标方法内 `Pattern.matcher` / `String.matches` 重写为拼音正则匹配。 |
-| `suffix` | `string[]` | 将目标方法内构建的 `SuffixArray` 替换为 JECh 拼音搜索树。 |
-| `lucene`（别名 `shadowLucene`） | `object[]` | 面向内嵌/Shadowed Lucene 索引的模组（如指南书、百科），支持 `id`、`lucenePackage`、`analyzers`、`queries` 规则。 |
-| `removals` | `string[]` | 移除某条已内置的方法目标签名或 `lucene` 规则 `id`（谨慎使用，常用于解决误伤）。 |
-
-> **方法签名写法**：必须为 `完整类名:方法名(JVM参数描述符)返回描述符`（例如 `com.example.Foo$Inner:search(Ljava/lang/String;Ljava/lang/String;)Z`）。内部类使用 `$`，Lambda 使用编译器生成的方法名。
-
-#### `conditions` 可用条件
-
-| 条件键 | 取值示例 | 含义 |
-| :--- | :--- | :--- |
-| `loaders` | `["fabric", "forge", "neoforge"]` | 命中任一当前加载器即通过。 |
-| `mappings` | `["mojang", "intermediary", "srg"]` | 命中任一当前运行环境映射即通过（MC 26.1+ 去混淆 Fabric 为 `"mojang"`；1.16.5–1.21.11 Fabric 为 `"intermediary"`；NeoForge 为 `"mojang"`；Forge 1.16.5–1.20.1 同时匹配 `"mojang"` 与 `"srg"`）。 |
-| `modsLoaded` | `["jei"]` | 列表中所有 modId 均已加载时通过。 |
-| `modsAbsent` | `["other_mod"]` | 列表中所有 modId 均未加载时通过。 |
-| `classesPresent` | `["com.example.SearchWidget"]` | 列表中所有类在已加载 Mod 文件中存在时通过。 |
-
-### 3. 调试与本地覆盖
-
-- **查看加载日志**：启动客户端后在 `latest.log` 中搜索 `[JechCompat]`，可以看到每个被识别的 JSON 文件路径与成功合并的目标数量（格式错误的条目会打印警告并自动跳过，不会影响游戏启动）。
-- **快速获取方法签名**：在游戏内打开 JECh 配置界面（或执行 `/jech profile`），运行模组分析即可导出候选搜索方法的完整 JVM 签名。
-- **整合包 / 玩家临时追加**：也可直接编辑游戏目录下的 `config/jecharacters-extra.json`（格式与上述一致，首次启动会自动生成模板）。
+> 启动游戏后在 `latest.log` 搜索 `[JechCompat]` 即可确认规则加载状态；玩家/整合包也可通过 `config/jecharacters-extra.json` 追加或覆盖规则。
 
 ---
 
