@@ -83,6 +83,7 @@ dependencies {
         jarJar(implementation(dep)) { transitive = false }
     }
     jarJar(implementation(rootProject.ext.jechUiCoreDep)) { transitive = false }
+    jarJar(implementation(rootProject.ext.jechConfigCoreDep)) { transitive = false }
     localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_unobfuscated_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_unobfuscated_version}"
     compileOnly('net.mezzdev:suffixtree:1.1.0') {

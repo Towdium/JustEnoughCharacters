@@ -53,6 +53,8 @@ dependencies {
     }
     implementation rootProject.ext.jechUiCoreDep
     include rootProject.ext.jechUiCoreDep
+    implementation rootProject.ext.jechConfigCoreDep
+    include rootProject.ext.jechConfigCoreDep
     implementation project(":coremod-common")
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-1.21.11-core:27.4.0.22"

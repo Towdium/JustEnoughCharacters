@@ -14,6 +14,7 @@ dependencies {
         implementation(dep) { transitive = false }
     }
     implementation rootProject.ext.jechUiCoreDep
+    implementation rootProject.ext.jechConfigCoreDep
     implementation ('org.ow2.asm:asm:9.6'){
         version {
             strictly '[9.6,)'

@@ -15,6 +15,7 @@ dependencies {
         compileOnly(dep) { transitive = false }
     }
     compileOnly rootProject.ext.jechUiCoreDep
+    compileOnly rootProject.ext.jechConfigCoreDep
     compileOnly "mezz.jei:jei-26.1.2-common-api:${jei_unobfuscated_version}"
     compileOnly 'com.google.auto.service:auto-service-annotations:1.1.1'
     annotationProcessor 'com.google.auto.service:auto-service:1.1.1'

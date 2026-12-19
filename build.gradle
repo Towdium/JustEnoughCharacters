@@ -12,6 +12,7 @@ ext {
             "com.github.vfyjxf.PhonIn:phonin-lucene:${verphonin}"
     ]
     jechUiCoreDep = 'me.towdium.jecharacters:jech-ui-core:1.0.0'
+    jechConfigCoreDep = 'me.towdium.jecharacters:jech-config-core:1.0.0'
 }
 
 subprojects { Project subproject ->

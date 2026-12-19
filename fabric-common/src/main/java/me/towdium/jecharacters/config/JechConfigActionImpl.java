@@ -7,18 +7,18 @@ import me.towdium.jecharacters.ui.modern.JechScreenFactory;
 public class JechConfigActionImpl implements JechConfigAction {
     @Override
     public void setEnableVerbose(boolean enableVerbose) {
-        JechConfigFabric.setEnableVerbose(enableVerbose);
+        JechConfigManager.setEnableVerbose(enableVerbose);
     }
 
     @Override
     public int setKeyboard(JechConfig.Spell keyboard) {
-        JechConfigFabric.setKeyboard(keyboard);
+        JechConfigManager.setKeyboard(keyboard);
         return 0;
     }
 
     @Override
     public void saveCoreConfig() {
-        JechConfigFabric.save();
+        JechConfigManager.saveFromStaticFields();
     }
 
     @Override

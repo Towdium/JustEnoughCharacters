@@ -42,6 +42,8 @@ dependencies {
     }
     implementation rootProject.ext.jechUiCoreDep
     include rootProject.ext.jechUiCoreDep
+    implementation rootProject.ext.jechConfigCoreDep
+    include rootProject.ext.jechConfigCoreDep
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     compileOnly project(':common')
     compileOnly(project(":fabric-common"))
