@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "probeId": "unconfigured",
+  "loader": "neoforge",
+  "mcVersion": "1.21.1",
+  "suffixClassName": "net/minecraft/client/searchtree/SuffixArray",
+  "targetMod": {
+    "modIds": [],
+    "name": "none",
+    "version": ""
+  },
+  "existingTargets": [],
+  "candidates": [],
+  "advisories": []
+}

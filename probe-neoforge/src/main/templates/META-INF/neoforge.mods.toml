@@ -1,0 +1,18 @@
+modLoader = "javafml"
+loaderVersion = "${loader_version_range}"
+license = "MIT License"
+issueTrackerURL = "https://github.com/Towdium/JustEnoughCharacters/issues"
+
+[[mods]]
+modId = "jech_probe"
+version = "${mod_version}"
+displayName = "JECh Compat Probe Harness"
+authors = "Towdium, vfyjxf_"
+description = "Temporary self-service compatibility probe mod for Just Enough Characters."
+
+[[dependencies.jech_probe]]
+modId = "jecharacters"
+type = "optional"
+versionRange = "*"
+ordering = "AFTER"
+side = "CLIENT"

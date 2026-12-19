@@ -1,0 +1,59 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+def rawProbeId = providers.gradleProperty('jechProbeId').orElse('dev').get()
+def safeProbeId = rawProbeId.replaceAll('[^a-zA-Z0-9._-]', '-')
+
+version = "${verspec}.${verbuild}"
+
+base {
+    archivesName = "jech-probe-harness-${minecraft_version}-neoforge-${safeProbeId}"
+}
+
+neoForge {
+    version = neo_version
+
+    parchment {
+        minecraftVersion = parchment_minecraft_version
+        mappingsVersion = parchment_mappings_version
+    }
+
+    mods {
+        jech_probe {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+dependencies {
+    compileOnly project(':common')
+    compileOnly project(':probe-common')
+    compileOnly "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}"
+    compileOnly "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}"
+
+    jarJar(project(':probe-coremod-neoforge'))
+}
+
+compileJava {
+    // probe-common classes live exclusively inside probe-coremod-neoforge (FMLModType: LIBRARY)
+    // to avoid JPMS split-package ResolutionException between jech_probe and the coremod module.
+    source(rootProject.file('probe-mc-common/src/main/java'))
+}
+
+// probe-manifest.json is packaged exclusively inside probe-coremod-neoforge so both layers load
+// the single canonical manifest without duplicate JPMS resources.
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            loader_version_range: loader_version_range,
+            mod_version         : version
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata

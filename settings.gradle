@@ -13,5 +13,8 @@ plugins {
 
 includeBuild('../jech-ui-core')
 includeBuild('../jech-config-core')
-include('common', 'fabric', 'neoforge', 'coremod-common', 'coremod-neoforge')
+include(
+        'common', 'fabric', 'neoforge', 'coremod-common', 'coremod-neoforge',
+        'probe-common', 'compat-probe-analyzer', 'probe-coremod-neoforge', 'probe-neoforge', 'probe-fabric'
+)
 rootProject.name = "JustEnoughCharacters"
