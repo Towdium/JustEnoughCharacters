@@ -1,6 +1,8 @@
 package me.towdium.jecharacters;
 
 import me.towdium.jecharacters.config.JechConfig;
+import me.towdium.jecharacters.config.JechConfigManager;
+import me.towdium.jecharacters.config.NeoForgeConfigBackend;
 import me.towdium.jecharacters.ui.mc1211.JechOreConfigScreen;
 import me.towdium.jecharacters.utils.Greetings;
 import me.towdium.jecharacters.utils.Profiler;
@@ -29,7 +31,8 @@ public class JustEnoughCharactersForge {
 
     public JustEnoughCharactersForge(IEventBus modBus, ModContainer modContainer) {
         modBus.register(this);
-        JechConfigForge.register(modBus, modContainer);
+        NeoForgeConfigBackend.bindPlatform(modBus, modContainer);
+        JechConfigManager.initialize();
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, (container, parent) -> new JechOreConfigScreen(parent));
         Profiler.init(suffixClassName);
     }

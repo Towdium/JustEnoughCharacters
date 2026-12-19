@@ -8,20 +8,18 @@ import net.minecraft.client.Minecraft;
 public class JechConfigActionImpl implements JechConfigAction {
     @Override
     public void setEnableVerbose(boolean enableVerbose) {
-        JechConfigFabric.setEnableVerbose(enableVerbose);
+        JechConfigManager.setEnableVerbose(enableVerbose);
     }
 
     @Override
     public int setKeyboard(JechConfig.Spell keyboard) {
-        JechConfig.useCustomShuangpin = false;
-        JechExtensionStorage.saveAllFromConfig();
-        JechConfigFabric.setKeyboard(keyboard);
+        JechConfigManager.setKeyboard(keyboard);
         return 0;
     }
 
     @Override
     public void saveCoreConfig() {
-        JechConfigFabric.save();
+        JechConfigManager.saveFromStaticFields();
     }
 
     @Override

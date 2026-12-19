@@ -57,7 +57,7 @@ public final class JechConfig {
     public static boolean enableChat = true;
 
     @Nullable
-    public static Runnable reload;
+    public static Runnable reload = JechConfigManager::reload;
 
     public static void tryReload() {
         if (reload != null) reload.run();

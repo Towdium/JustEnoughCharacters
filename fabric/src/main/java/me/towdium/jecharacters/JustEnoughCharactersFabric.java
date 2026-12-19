@@ -1,6 +1,6 @@
 package me.towdium.jecharacters;
 
-import me.towdium.jecharacters.config.JechConfigFabric;
+import me.towdium.jecharacters.config.JechConfigManager;
 import me.towdium.jecharacters.utils.Greetings;
 import me.towdium.jecharacters.utils.Profiler;
 import net.fabricmc.api.ClientModInitializer;
@@ -15,8 +15,7 @@ public class JustEnoughCharactersFabric implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         Greetings.send(logger, MODID, id -> FabricLoader.getInstance().isModLoaded(id));
-        JechConfigFabric.register();
-        JechConfigFabric.loadConfig();
+        JechConfigManager.initialize();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> dispatcher.register(JechCommand.getBuilder()));
         Profiler.init(JustEnoughCharacters.suffixClassName);
     }

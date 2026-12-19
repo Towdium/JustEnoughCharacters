@@ -19,6 +19,8 @@ dependencies {
     compileOnly project(':common')
     implementation 'me.towdium.jecharacters:jech-ui-core:1.0.0'
     include 'me.towdium.jecharacters:jech-ui-core:1.0.0'
+    implementation 'me.towdium.jecharacters:jech-config-core:1.0.0'
+    include 'me.towdium.jecharacters:jech-config-core:1.0.0'
     implementation "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}"
     implementation "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}"
     implementation "com.github.vfyjxf.PhonIn:phonin-zhuyin:${verphonin}"

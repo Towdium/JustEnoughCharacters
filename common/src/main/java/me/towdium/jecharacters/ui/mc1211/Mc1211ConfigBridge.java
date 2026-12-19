@@ -2,13 +2,8 @@ package me.towdium.jecharacters.ui.mc1211;
 
 import com.google.gson.GsonBuilder;
 import dev.vfyjxf.phonin.PhonInEngine;
-import me.towdium.jecharacters.config.JechConfig;
-import me.towdium.jecharacters.config.JechConfigAction;
-import me.towdium.jecharacters.config.JechExtensionStorage;
-import me.towdium.jecharacters.ui.model.DictEntry;
+import me.towdium.jecharacters.config.JechConfigManager;
 import me.towdium.jecharacters.ui.model.JechConfigSnapshot;
-import me.towdium.jecharacters.ui.model.PhraseEntry;
-import me.towdium.jecharacters.ui.model.ShuangpinScheme;
 import me.towdium.jecharacters.ui.spi.JechConfigBridge;
 import me.towdium.jecharacters.utils.Match;
 import me.towdium.jecharacters.utils.Profiler;
@@ -18,10 +13,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
 import java.util.Locale;
-import java.util.Map;
-import java.util.ServiceLoader;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -42,126 +34,12 @@ public final class Mc1211ConfigBridge implements JechConfigBridge {
 
     @Override
     public JechConfigSnapshot loadSnapshot() {
-        JechConfigSnapshot s = new JechConfigSnapshot();
-        if (JechConfig.useCustomShuangpin && JechConfig.findActiveCustomScheme() != null) {
-            s.keyboardMode = JechConfigSnapshot.KeyboardMode.SHUANGPIN;
-            s.activeShuangpinId = JechConfig.activeCustomShuangpinId;
-        } else if (JechConfig.enumKeyboard == JechConfig.Spell.QUANPIN) {
-            s.keyboardMode = JechConfigSnapshot.KeyboardMode.QUANPIN;
-            s.activeShuangpinId = "flypy";
-        } else if (JechConfig.enumKeyboard == JechConfig.Spell.DAQIAN) {
-            s.keyboardMode = JechConfigSnapshot.KeyboardMode.DAQIAN;
-            s.activeShuangpinId = "flypy";
-        } else {
-            s.keyboardMode = JechConfigSnapshot.KeyboardMode.SHUANGPIN;
-            s.activeShuangpinId = spellToShuangpinId(JechConfig.enumKeyboard);
-        }
-
-        s.customShuangpinSchemes.addAll(JechConfig.customShuangpinSchemes);
-
-        s.fuzzyZh2z = JechConfig.enableFZh2z;
-        s.fuzzySh2s = JechConfig.enableFSh2s;
-        s.fuzzyCh2c = JechConfig.enableFCh2c;
-        s.fuzzyAng2an = JechConfig.enableFAng2an;
-        s.fuzzyIng2in = JechConfig.enableFIng2in;
-        s.fuzzyEng2en = JechConfig.enableFEng2en;
-        s.fuzzyU2v = JechConfig.enableFU2v;
-
-        s.fuzzyL2n = JechConfig.enableFL2n;
-        s.fuzzyF2h = JechConfig.enableFF2h;
-        s.fuzzyR2l = JechConfig.enableFR2l;
-        s.fuzzyK2g = JechConfig.enableFK2g;
-        s.fuzzyIang2ian = JechConfig.enableFIang2ian;
-        s.fuzzyUang2uan = JechConfig.enableFUang2uan;
-        s.polyphoneMode = JechConfig.polyphoneMode;
-
-        s.enableQuote = JechConfig.enableQuote;
-        s.enableChat = JechConfig.enableChat;
-        s.enableVerbose = JechConfig.enableVerbose;
-
-        s.themeId = JechConfig.uiThemeId;
-        s.reducedMotion = JechConfig.uiReducedMotion;
-        s.uiSoundEnabled = JechConfig.uiSoundEnabled;
-
-        // Merge user char entries + built-in chemical element overlay entries (user overrides built-in display)
-        Map<String, DictEntry> mergedChars = new LinkedHashMap<>();
-        for (DictEntry user : JechConfig.userCharEntries) {
-            mergedChars.put(user.character(), user);
-        }
-        for (DictEntry builtin : Match.builtinOverlayEntries()) {
-            mergedChars.putIfAbsent(builtin.character(), builtin);
-        }
-        s.charEntries.addAll(mergedChars.values());
-        s.phraseEntries.addAll(JechConfig.userPhraseEntries);
-        return s;
+        return JechConfigManager.toSnapshot();
     }
 
     @Override
     public void applyAndSave(JechConfigSnapshot s) {
-        JechConfig.customShuangpinSchemes.clear();
-        JechConfig.customShuangpinSchemes.addAll(s.customShuangpinSchemes);
-
-        if (s.keyboardMode == JechConfigSnapshot.KeyboardMode.QUANPIN) {
-            JechConfig.useCustomShuangpin = false;
-            JechConfig.enumKeyboard = JechConfig.Spell.QUANPIN;
-        } else if (s.keyboardMode == JechConfigSnapshot.KeyboardMode.DAQIAN) {
-            JechConfig.useCustomShuangpin = false;
-            JechConfig.enumKeyboard = JechConfig.Spell.DAQIAN;
-        } else {
-            ShuangpinScheme active = s.resolveActiveShuangpin();
-            if (active.builtin()) {
-                JechConfig.useCustomShuangpin = false;
-                JechConfig.enumKeyboard = shuangpinIdToSpell(active.id());
-            } else {
-                JechConfig.useCustomShuangpin = true;
-                JechConfig.activeCustomShuangpinId = active.id();
-                JechConfig.enumKeyboard = JechConfig.Spell.XIAOHE;
-            }
-        }
-
-        JechConfig.enableFZh2z = s.fuzzyZh2z;
-        JechConfig.enableFSh2s = s.fuzzySh2s;
-        JechConfig.enableFCh2c = s.fuzzyCh2c;
-        JechConfig.enableFAng2an = s.fuzzyAng2an;
-        JechConfig.enableFIng2in = s.fuzzyIng2in;
-        JechConfig.enableFEng2en = s.fuzzyEng2en;
-        JechConfig.enableFU2v = s.fuzzyU2v;
-
-        JechConfig.enableFL2n = s.fuzzyL2n;
-        JechConfig.enableFF2h = s.fuzzyF2h;
-        JechConfig.enableFR2l = s.fuzzyR2l;
-        JechConfig.enableFK2g = s.fuzzyK2g;
-        JechConfig.enableFIang2ian = s.fuzzyIang2ian;
-        JechConfig.enableFUang2uan = s.fuzzyUang2uan;
-        JechConfig.polyphoneMode = s.polyphoneMode;
-
-        JechConfig.enableQuote = s.enableQuote;
-        JechConfig.enableChat = s.enableChat;
-        JechConfig.enableVerbose = s.enableVerbose;
-
-        JechConfig.uiThemeId = s.themeId;
-        JechConfig.uiReducedMotion = s.reducedMotion;
-        JechConfig.uiSoundEnabled = s.uiSoundEnabled;
-
-        JechConfig.userCharEntries.clear();
-        for (DictEntry entry : s.charEntries) {
-            if (!entry.builtin()) {
-                JechConfig.userCharEntries.add(entry);
-            }
-        }
-
-        JechConfig.userPhraseEntries.clear();
-        for (PhraseEntry entry : s.phraseEntries) {
-            if (!entry.builtin()) {
-                JechConfig.userPhraseEntries.add(entry);
-            }
-        }
-
-        JechExtensionStorage.saveAllFromConfig();
-        ServiceLoader.load(JechConfigAction.class, JechConfigAction.class.getClassLoader())
-                .findFirst()
-                .ifPresent(JechConfigAction::saveCoreConfig);
-        Match.onConfigChange();
+        JechConfigManager.applySnapshot(s);
         cachedPreviewEngine = null;
     }
 
@@ -228,49 +106,5 @@ public final class Mc1211ConfigBridge implements JechConfigBridge {
             cachedDraftHash = hash;
         }
         return cachedPreviewEngine;
-    }
-
-    private static String spellToShuangpinId(JechConfig.Spell spell) {
-        switch (spell) {
-            case ZIRANMA:
-                return "zrm";
-            case SOUGOU:
-                return "sogou";
-            case GUOBIAO:
-                return "guobiao";
-            case MICROSOFT:
-                return "mspy";
-            case PINYINPP:
-                return "pyjj";
-            case ZIGUANG:
-                return "ziguang";
-            case ABC:
-                return "abc";
-            case XIAOHE:
-            default:
-                return "flypy";
-        }
-    }
-
-    private static JechConfig.Spell shuangpinIdToSpell(String id) {
-        switch (id.toLowerCase(Locale.ROOT)) {
-            case "zrm":
-                return JechConfig.Spell.ZIRANMA;
-            case "sogou":
-                return JechConfig.Spell.SOUGOU;
-            case "guobiao":
-                return JechConfig.Spell.GUOBIAO;
-            case "mspy":
-                return JechConfig.Spell.MICROSOFT;
-            case "pyjj":
-                return JechConfig.Spell.PINYINPP;
-            case "ziguang":
-                return JechConfig.Spell.ZIGUANG;
-            case "abc":
-                return JechConfig.Spell.ABC;
-            case "flypy":
-            default:
-                return JechConfig.Spell.XIAOHE;
-        }
     }
 }
