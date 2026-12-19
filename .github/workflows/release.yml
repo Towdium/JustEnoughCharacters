@@ -476,6 +476,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
         run: |
           mkdir -p staged changelogs
@@ -535,6 +536,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
           VERSION: ${{ needs.preflight.outputs.version }}
           RELEASE_MODE: ${{ needs.preflight.outputs.release_mode }}
@@ -552,7 +554,7 @@ jobs:
             gh release edit "$RELEASE_TAG" "${FLAGS[@]}"
             gh release upload "$RELEASE_TAG" staged/*.jar staged/SHA256SUMS.txt --clobber
           else
-            gh release create "$RELEASE_TAG" staged/*.jar staged/SHA256SUMS.txt "${FLAGS[@]}"
+            gh release create "$RELEASE_TAG" staged/*.jar staged/SHA256SUMS.txt --target "1.18" "${FLAGS[@]}"
           fi
 
       - name: Publish to Modrinth & CurseForge
@@ -584,6 +586,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
           RELEASE_TYPE: ${{ needs.preflight.outputs.release_type }}
         run: |
