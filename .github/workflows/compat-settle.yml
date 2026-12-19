@@ -1,0 +1,240 @@
+# JECh Self-Service Compat Probe Settlement CI (hosted on default branch 1.18 so Issue comments trigger)
+#
+# Automatically triggered when a user replies on a `compat-probe` issue with a report link
+# (paste.rs / dpaste.org / mclo.gs / Gist / uploaded file) or inline payload — no slash command
+# required. Fetches and validates the runtime report, updates `generate.yaml` on 1.21.1, verifies
+# the full NeoForge & Fabric build, and opens a review-ready PR linking the issue.
+name: compat-settle
+
+on:
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      report_payload:
+        description: "Paste URL (paste.rs / dpaste.org / mclo.gs / Gist), summary markdown, or raw JSON"
+        required: true
+        type: string
+      issue_number:
+        description: "Optional issue number to link & comment on"
+        required: false
+        default: ""
+        type: string
+      open_pr:
+        description: "Create a PR if approved targets were applied"
+        required: false
+        default: true
+        type: boolean
+      draft_pr:
+        description: "Open the PR as draft instead of ready for review"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: compat-settle-${{ github.event.issue.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  settle:
+    name: Settle probe report & open PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'issue_comment'
+          && !github.event.issue.pull_request
+          && github.event.comment.user.type != 'Bot'
+          && (contains(github.event.comment.body, 'paste.rs/')
+              || contains(github.event.comment.body, 'dpaste.org/')
+              || contains(github.event.comment.body, 'mclo.gs/')
+              || contains(github.event.comment.body, 'gist.github')
+              || contains(github.event.comment.body, 'JECH_PROBE_B64_START')
+              || contains(github.event.comment.body, '<!-- JECH_PROBE_REPORT_START -->')
+              || contains(github.event.comment.body, '/jech-settle')))
+    steps:
+      - name: Check out jech-ui-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-ui-core"
+          path: jech-ui-core
+          persist-credentials: false
+
+      - name: Check out jech-config-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-config-core"
+          path: jech-config-core
+          persist-credentials: false
+
+      - name: Check out 1.21.1 branch
+        uses: actions/checkout@v4
+        with:
+          ref: "1.21.1"
+          path: project
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Restore Minecraft transformations cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.gradle/caches/neoformruntime/intermediate_results
+          key: neoform-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/gradle.properties', 'project/**/*.gradle', 'project/gradle/wrapper/gradle-wrapper.properties', 'project/**/accesstransformer.cfg') }}
+          restore-keys: |
+            neoform-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Fetch report payload and settle into generate.yaml
+        id: settle
+        working-directory: project
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          INPUT_REPORT: ${{ inputs.report_payload }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+        run: |
+          set -euo pipefail
+          mkdir -p settle-work
+          if [ -n "$INPUT_REPORT" ]; then
+            printf '%s' "$INPUT_REPORT" > settle-work/raw-input.txt
+          else
+            printf '%s' "$COMMENT_BODY" > settle-work/raw-input.txt
+          fi
+
+          python3 scripts/compat-probe/parse_issue.py \
+            --mode extract-report \
+            --comment-body-file settle-work/raw-input.txt \
+            --out settle-work/report-payload.txt \
+            --out-source-url settle-work/source-url.txt
+
+          SOURCE_URL=$(cat settle-work/source-url.txt || true)
+
+          if gh release download probe-templates --pattern 'compat-probe-analyzer-all.jar' --dir settle-work 2>/dev/null && [ -f settle-work/compat-probe-analyzer-all.jar ]; then
+            SETTLE_BIN=(java -jar "$(pwd)/settle-work/compat-probe-analyzer-all.jar")
+          else
+            chmod +x ./gradlew
+            ./gradlew --no-daemon :compat-probe-analyzer:installDist
+            SETTLE_BIN=("$(pwd)/compat-probe-analyzer/build/install/compat-probe-analyzer/bin/compat-probe-analyzer")
+          fi
+
+          SETTLE_CMD=(
+            "${SETTLE_BIN[@]}" settle
+            --report "$(pwd)/settle-work/report-payload.txt"
+            --generate-yaml "$(pwd)/generate.yaml"
+            --mapping-yaml "$(pwd)/mapping.yaml"
+            --apply
+            --out-summary "$(pwd)/settle-work/settlement-summary.md"
+            --out-json "$(pwd)/settle-work/settlement-result.json"
+          )
+          if [ -n "$SOURCE_URL" ]; then
+            SETTLE_CMD+=(--report-url "$SOURCE_URL")
+          fi
+          "${SETTLE_CMD[@]}"
+
+          APPLIED_COUNT=$(python3 -c 'import json; print(len(json.load(open("settle-work/settlement-result.json"))["appliedToYaml"]))')
+          PROBE_ID=$(python3 -c 'import json; print(json.load(open("settle-work/settlement-result.json"))["probeId"])')
+          MOD_NAME=$(python3 -c 'import json; print(json.load(open("settle-work/settlement-result.json"))["modName"])')
+          echo "applied_count=$APPLIED_COUNT" >> "$GITHUB_OUTPUT"
+          echo "probe_id=$PROBE_ID" >> "$GITHUB_OUTPUT"
+          echo "mod_name=$MOD_NAME" >> "$GITHUB_OUTPUT"
+          echo "issue_number=$ISSUE_NUMBER" >> "$GITHUB_OUTPUT"
+
+          cat settle-work/settlement-summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify full JECh NeoForge & Fabric build with updated generate.yaml
+        working-directory: project
+        if: ${{ steps.settle.outputs.applied_count != '0' }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :neoforge:build :fabric:build
+
+      - name: Open PR with settled targets
+        id: pr
+        working-directory: project
+        if: ${{ steps.settle.outputs.applied_count != '0' && (github.event_name != 'workflow_dispatch' || inputs.open_pr) }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROBE_ID: ${{ steps.settle.outputs.probe_id }}
+          MOD_NAME: ${{ steps.settle.outputs.mod_name }}
+          ISSUE_NUMBER: ${{ steps.settle.outputs.issue_number }}
+          DRAFT_PR: ${{ inputs.draft_pr || false }}
+        run: |
+          set -euo pipefail
+          SAFE_ID=$(echo "$PROBE_ID" | tr -c 'a-zA-Z0-9._-' '-' | sed 's/^-//;s/-$//')
+          BRANCH="compat/probe-${SAFE_ID}-${GITHUB_RUN_ID}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add generate.yaml
+          git commit -m "compat: add probe-verified targets for ${MOD_NAME} (${PROBE_ID})"
+          git push origin "$BRANCH"
+
+          {
+            cat settle-work/settlement-summary.md
+            echo ""
+            echo "### Verification Checklist"
+            echo "- [x] Verified runtime \`pinyinDeltaHits > 0\` from user probe report"
+            echo "- [x] Verified \`./gradlew :neoforge:build :fabric:build\` passes with updated \`generate.yaml\`"
+            echo "- [ ] Maintainer review & merge"
+            echo ""
+            if [ -n "$ISSUE_NUMBER" ]; then
+              echo "Closes #${ISSUE_NUMBER}"
+            fi
+          } > settle-work/pr-body.md
+
+          PR_FLAGS=(--base 1.21.1 --head "$BRANCH" --title "compat: add ${MOD_NAME} targets (${PROBE_ID})" --body-file settle-work/pr-body.md)
+          if [ "$DRAFT_PR" = "true" ]; then
+            PR_FLAGS+=(--draft)
+          fi
+
+          PR_URL=$(gh pr create "${PR_FLAGS[@]}")
+          echo "pr_url=$PR_URL" >> "$GITHUB_OUTPUT"
+          echo "Created PR: $PR_URL"
+
+      - name: Upload settlement artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: jech-settle-${{ steps.settle.outputs.probe_id || github.run_id }}
+          path: project/settle-work/
+          if-no-files-found: ignore
+
+      - name: Post concise settlement reply to Issue
+        working-directory: project
+        if: ${{ steps.settle.outputs.issue_number != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ steps.settle.outputs.issue_number }}
+          PR_URL: ${{ steps.pr.outputs.pr_url }}
+          APPLIED_COUNT: ${{ steps.settle.outputs.applied_count }}
+        run: |
+          {
+            if [ -n "$PR_URL" ]; then
+              echo "✅ 已收到报告并通过构建验证，已自动开启 PR：${PR_URL}"
+              echo ""
+              echo "感谢协助测试！现在可以直接从 \`mods/\` 中删除探针 Mod，等待维护者审查合并即可。"
+            else
+              echo "ℹ️ 已收到你的报告，但本次没有自动匹配到可直接合并的新目标（可能已支持或需要维护者人工排查）。"
+            fi
+            echo ""
+            echo "<details>"
+            echo "<summary>📋 结算详情（新增 ${APPLIED_COUNT} 条目标）</summary>"
+            echo ""
+            cat settle-work/settlement-summary.md
+            echo "</details>"
+          } > settle-work/issue-reply.md
+          gh issue comment "$ISSUE_NUMBER" --body-file settle-work/issue-reply.md
