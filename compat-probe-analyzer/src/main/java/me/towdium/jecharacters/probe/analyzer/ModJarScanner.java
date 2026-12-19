@@ -142,7 +142,9 @@ public class ModJarScanner {
         }
 
         boolean isFabric = "fabric".equalsIgnoreCase(options.loader);
-        String suffixClass = isFabric ? DEFAULT_FABRIC_SUFFIX : DEFAULT_NEOFORGE_SUFFIX;
+        boolean isUnobfuscated = options.mcVersion != null && options.mcVersion.trim().startsWith("26.");
+        boolean remapFabric = isFabric && !isUnobfuscated;
+        String suffixClass = remapFabric ? DEFAULT_FABRIC_SUFFIX : DEFAULT_NEOFORGE_SUFFIX;
 
         Map<String, List<String>> existingYaml = GenerateYamlHelper.readGenerateYaml(options.generateYamlPath);
         Map<String, String> mappings = GenerateYamlHelper.readMappingYaml(options.mappingYamlPath);
@@ -153,7 +155,7 @@ public class ModJarScanner {
         for (Map.Entry<String, List<String>> entry : existingYaml.entrySet()) {
             String type = entry.getKey();
             for (String rawTarget : entry.getValue()) {
-                String runtimeTarget = isFabric ? GenerateYamlHelper.applyFabricMapping(rawTarget, mappings) : rawTarget;
+                String runtimeTarget = remapFabric ? GenerateYamlHelper.applyFabricMapping(rawTarget, mappings) : rawTarget;
                 configuredLookup.put(type + "|" + runtimeTarget, rawTarget);
                 configuredEntries.add(new ConfiguredEntry(type, rawTarget, runtimeTarget));
             }
