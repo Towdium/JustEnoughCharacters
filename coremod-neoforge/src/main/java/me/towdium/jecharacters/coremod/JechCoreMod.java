@@ -87,7 +87,6 @@ public class JechCoreMod implements ClassProcessor {
 
         JechTargetMerger.CompatContext ctx = new JechTargetMerger.CompatContext(
                 "neoforge",
-                "mojang",
                 loadedModIds,
                 cls -> {
                     String path = cls.replace('.', '/') + ".class";

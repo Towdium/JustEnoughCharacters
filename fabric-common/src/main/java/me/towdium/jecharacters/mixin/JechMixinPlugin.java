@@ -100,7 +100,6 @@ public class JechMixinPlugin implements IMixinConfigPlugin {
 
         JechTargetMerger.CompatContext ctx = new JechTargetMerger.CompatContext(
                 "fabric",
-                JechTargetMerger.detectMapping(targets),
                 loadedModIds,
                 cls -> classLoader.getResource(cls.replace('.', '/') + ".class") != null
         );
