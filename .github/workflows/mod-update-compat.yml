@@ -140,6 +140,18 @@ jobs:
           ref: ${{ inputs.harness_ref || 'compat-harness' }}
           path: harness
 
+      - name: Checkout jech-ui-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-ui-core"
+          path: jech-ui-core
+
+      - name: Checkout jech-config-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-config-core"
+          path: jech-config-core
+
       - name: Checkout JECh source branch
         uses: actions/checkout@v4
         with:
@@ -196,7 +208,7 @@ jobs:
         working-directory: jech-src
         run: |
           chmod +x ./gradlew
-          ./gradlew ":${{ needs.detect-updates.outputs.neoforge_module }}:build" -x test
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G ":${{ needs.detect-updates.outputs.neoforge_module }}:build" -x test
 
       - name: Locate JECh JAR
         id: jar
@@ -294,6 +306,18 @@ jobs:
           ref: ${{ inputs.harness_ref || 'compat-harness' }}
           path: harness
 
+      - name: Checkout jech-ui-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-ui-core"
+          path: jech-ui-core
+
+      - name: Checkout jech-config-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-config-core"
+          path: jech-config-core
+
       - name: Checkout JECh source branch
         uses: actions/checkout@v4
         with:
@@ -354,7 +378,7 @@ jobs:
         working-directory: jech-src
         run: |
           chmod +x ./gradlew
-          ./gradlew ":${{ needs.detect-updates.outputs.fabric_module }}:build" -x test
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G ":${{ needs.detect-updates.outputs.fabric_module }}:build" -x test
 
       - name: Locate JECh JAR
         id: jar
@@ -472,6 +496,7 @@ jobs:
           path: .
 
       - name: Download NeoForge report (if present)
+        if: ${{ needs.detect-updates.outputs.neoforge_suites != '' }}
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
@@ -479,6 +504,7 @@ jobs:
           path: reports/neoforge
 
       - name: Download Fabric report (if present)
+        if: ${{ needs.detect-updates.outputs.fabric_suites != '' }}
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:

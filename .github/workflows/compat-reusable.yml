@@ -208,6 +208,22 @@ jobs:
           curl -fsSL "${{ inputs.jech_jar_url }}" -o jech-prebuilt/jecharacters-prebuilt.jar
 
       # Assembly mode 3: Dual-checkout JECh source branch and build target loader JAR
+      - name: Checkout jech-ui-core
+        if: ${{ inputs.jech_artifact_name == '' && inputs.jech_jar_url == '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.jech_repo || github.repository }}
+          ref: "jech-ui-core"
+          path: jech-ui-core
+
+      - name: Checkout jech-config-core
+        if: ${{ inputs.jech_artifact_name == '' && inputs.jech_jar_url == '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.jech_repo || github.repository }}
+          ref: "jech-config-core"
+          path: jech-config-core
+
       - name: Checkout JECh source branch
         if: ${{ inputs.jech_artifact_name == '' && inputs.jech_jar_url == '' }}
         uses: actions/checkout@v4
@@ -249,7 +265,7 @@ jobs:
         working-directory: jech-src
         run: |
           chmod +x ./gradlew
-          ./gradlew ":${{ steps.meta.outputs.jech_module }}:build" -x test
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G ":${{ steps.meta.outputs.jech_module }}:build" -x test
 
       - name: Resolve assembled JECh JAR path
         id: resolve-jar
