@@ -1,0 +1,136 @@
+package me.towdium.jecharacters.asm;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import me.towdium.jecharacters.asm.transformers.ContainsTransformer;
+import me.towdium.jecharacters.asm.transformers.RegExpTransformer;
+import me.towdium.jecharacters.asm.transformers.ShadowLuceneTransformer;
+import me.towdium.jecharacters.asm.transformers.StartsWithTransformer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class JechTargetMergerTest {
+
+    private static JsonObject baseTargets(String suffixClassName) {
+        JsonObject root = new JsonObject();
+        root.addProperty("suffixClassName", suffixClassName);
+        root.add("removals", new JsonArray());
+        for (String sec : new String[]{"contains", "equals", "suffix", "regExp", "startsWith", "lucene"}) {
+            JsonObject obj = new JsonObject();
+            obj.add("default", new JsonArray());
+            obj.add("additional", new JsonArray());
+            root.add(sec, obj);
+        }
+        root.getAsJsonObject("contains").getAsJsonArray("default")
+                .add("com.legacy.mod.OldScreen:match(Ljava/lang/String;)Z");
+        return root;
+    }
+
+    @Test
+    void mergesFlatArraysAliasesLuceneRemovalsAndFeedsTransformers() {
+        JsonObject targets = baseTargets("net/minecraft/class_1128");
+        JechTargetMerger.CompatContext ctx = new JechTargetMerger.CompatContext(
+                "fabric",
+                JechTargetMerger.detectMapping(targets),
+                new HashSet<String>(Arrays.asList("example_mod", "dep_mod")),
+                cls -> "com.example.search.PresentClass".equals(cls)
+        );
+
+        String modJson = "{\n"
+                + "  \"schemaVersion\": 1,\n"
+                + "  \"conditions\": {\n"
+                + "    \"loaders\": [\"fabric\"],\n"
+                + "    \"mappings\": [\"intermediary\"],\n"
+                + "    \"modsLoaded\": [\"dep_mod\"],\n"
+                + "    \"modsAbsent\": [\"conflict_mod\"],\n"
+                + "    \"classesPresent\": [\"com.example.search.PresentClass\"]\n"
+                + "  },\n"
+                + "  \"contains\": [\n"
+                + "    \"com.example.search.ScreenA:filter(Ljava/lang/String;)Z\",\n"
+                + "    \"com.example.search.ScreenA:filter(Ljava/lang/String;)Z\",\n"
+                + "    \"broken-no-colon\"\n"
+                + "  ],\n"
+                + "  \"regex\": [\"com.example.search.ScreenB:matchRegex(Ljava/lang/String;)Z\"],\n"
+                + "  \"startswith\": [\"com.example.search.ScreenC:prefix(Ljava/lang/String;)Z\"],\n"
+                + "  \"shadowLucene\": [\n"
+                + "    {\n"
+                + "      \"id\": \"example_lucene\",\n"
+                + "      \"lucenePackage\": \"com.example.shaded.lucene\",\n"
+                + "      \"analyzers\": [\n"
+                + "        {\n"
+                + "          \"mode\": \"wrapReturn\",\n"
+                + "          \"target\": \"com.example.search.AnalyzerBox:get(Ljava/lang/String;)Lcom/example/shaded/lucene/analysis/Analyzer;\"\n"
+                + "        }\n"
+                + "      ]\n"
+                + "    }\n"
+                + "  ],\n"
+                + "  \"removals\": [\"com.legacy.mod.OldScreen:match(Ljava/lang/String;)Z\"]\n"
+                + "}\n";
+
+        List<String> warnings = new ArrayList<String>();
+        JechTargetMerger.MergeStats stats = JechTargetMerger.mergeCompatJson(
+                targets, "example_mod", "META-INF/jecharacters.json", modJson, ctx, null, warnings::add);
+
+        assertEquals(3, stats.methodTargetsAdded);
+        assertEquals(1, stats.luceneRulesAdded);
+        assertEquals(1, stats.removalsAdded);
+        assertEquals(1, stats.skippedEntries);
+        assertFalse(warnings.isEmpty());
+
+        ContainsTransformer contains = new ContainsTransformer();
+        RegExpTransformer regExp = new RegExpTransformer();
+        StartsWithTransformer startsWith = new StartsWithTransformer();
+        ShadowLuceneTransformer lucene = new ShadowLuceneTransformer();
+        JechClassTransformer jct = new JechClassTransformer(
+                Arrays.<ITransformer>asList(contains, regExp, startsWith, lucene), targets);
+
+        assertTrue(contains.accept("com/example/search/ScreenA"));
+        assertFalse(contains.accept("com/legacy/mod/OldScreen"));
+        assertTrue(regExp.accept("com/example/search/ScreenB"));
+        assertTrue(startsWith.accept("com/example/search/ScreenC"));
+        assertTrue(lucene.accept("com/example/search/AnalyzerBox"));
+        assertEquals(4, jct.getTransformers().size());
+    }
+
+    @Test
+    void handlesMalformedJsonGracefullyAndLoadsExtraConfig(@TempDir Path tempDir) throws Exception {
+        JsonObject targets = baseTargets("net/minecraft/class_1128");
+        List<String> warnings = new ArrayList<String>();
+        JechTargetMerger.MergeStats badStats = JechTargetMerger.mergeCompatJson(
+                targets, "broken_mod", "META-INF/jecharacters.json", "{ broken json", null, null, warnings::add);
+        assertEquals(0, badStats.totalApplied());
+        assertEquals(1, warnings.size());
+
+        JechTargetMerger.loadOrCreateExtraConfig(targets, tempDir, null, warnings::add);
+        Path extra = tempDir.resolve(JechTargetMerger.EXTRA_CONFIG_FILE);
+        assertTrue(Files.isRegularFile(extra));
+        String templateText = new String(Files.readAllBytes(extra), StandardCharsets.UTF_8);
+        assertTrue(templateText.contains("\"startsWith\""));
+        assertTrue(templateText.contains("\"lucene\""));
+
+        String extraJson = "{\n"
+                + "  \"contains\": { \"additional\": [\"com.user.Extra:search(Ljava/lang/String;)Z\"] },\n"
+                + "  \"removals\": [\"com.legacy.mod.OldScreen:match(Ljava/lang/String;)Z\"]\n"
+                + "}\n";
+        Files.write(extra, extraJson.getBytes(StandardCharsets.UTF_8));
+        JechTargetMerger.loadOrCreateExtraConfig(targets, tempDir, null, warnings::add);
+
+        Set<String> extraContains = new HashSet<String>();
+        targets.getAsJsonObject("contains").getAsJsonArray("additional").forEach(e -> extraContains.add(e.getAsString()));
+        assertTrue(extraContains.contains("com.user.Extra:search(Ljava/lang/String;)Z"));
+    }
+}

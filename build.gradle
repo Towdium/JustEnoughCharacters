@@ -179,7 +179,7 @@ subprojects { Project p ->
         }
 
         p.tasks.named('jar', Jar).configure {
-            manifest.attributes([
+            def attrs = [
                     'Specification-Title'     : 'Just Enough Characters',
                     'Specification-Vendor'    : 'Towdium,vfyjxf_',
                     'Specification-Version'   : "${verspec}",
@@ -188,7 +188,11 @@ subprojects { Project p ->
                     'Implementation-Vendor'   : 'Towdium',
                     'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
                     'Automatic-Module-Name'   : 'jecharacters'
-            ])
+            ]
+            if (isForge) {
+                attrs['MixinConfigs'] = 'jecharacters.forge.mixins.json'
+            }
+            manifest.attributes(attrs)
         }
     } else if (!isMainHolder && !isVersionRoot) {
         // Version :common subprojects depend on :common-main for compilation/IDE navigation.

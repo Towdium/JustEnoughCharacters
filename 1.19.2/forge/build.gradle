@@ -17,6 +17,8 @@ legacyForge {
             }
             programArgument '--username'
             programArgument 'Developer'
+            programArgument '-mixin.config'
+            programArgument 'jecharacters.forge.mixins.json'
             systemProperty 'forge.logging.console.level', 'info'
             if (jechQuickPlayWorld.isPresent()) {
                 programArgument '--quickPlaySingleplayer'

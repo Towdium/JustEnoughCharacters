@@ -21,7 +21,7 @@ minecraft {
             } else {
                 workingDir = file('run-client')
             }
-            args '--username', 'Developer'
+            args '--username', 'Developer', '-mixin.config', 'jecharacters.forge.mixins.json'
             systemProperty 'forge.logging.console.level', 'info'
             if (jechQuickPlayWorld.isPresent()) {
                 args '--quickPlaySingleplayer', jechQuickPlayWorld.get()
