@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "jech_probe",
+  "version": "${version}",
+  "name": "JECh Compat Probe Harness",
+  "description": "Temporary self-service compatibility probe mod for Just Enough Characters.",
+  "authors": [
+    "Towdium",
+    "vfyjxf_"
+  ],
+  "license": "MIT License",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "me.towdium.jecharacters.probe.fabric.ProbeHarnessFabric"
+    ]
+  },
+  "mixins": [
+    "jech-probe.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": ">=1.21.9 <1.22",
+    "java": ">=21"
+  },
+  "suggests": {
+    "jecharacters": "*"
+  }
+}

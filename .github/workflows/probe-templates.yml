@@ -1,0 +1,139 @@
+# Builds and publishes precompiled JECh probe template jars for MC 1.21.9–26.3
+# (`1.21.10` covers 1.21.9/1.21.10/1.21.11; `26.1` covers 26.1.x/26.2/26.3) + analyzer fatJar
+# to the shared `probe-templates` pre-release for ~20s zero-Gradle issue builds.
+name: probe-templates (1.21.9+)
+
+on:
+  push:
+    branches: ['1.21.9\+']
+    paths:
+      - 'probe-common/**'
+      - 'probe-mc-common/**'
+      - 'probe-coremod-neoforge/**'
+      - 'probe-neoforge/**'
+      - 'probe-fabric-legacy/**'
+      - 'probe-neoforge-unobfuscated/**'
+      - 'probe-fabric-unobfuscated/**'
+      - 'compat-probe-analyzer/**'
+      - 'gradle.properties'
+      - 'settings.gradle'
+      - '.github/workflows/probe-templates.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: probe-templates-moderner-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-templates:
+    name: Build & publish 1.21.9+ probe templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out jech-ui-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-ui-core"
+          path: jech-ui-core
+          persist-credentials: false
+
+      - name: Check out jech-config-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-config-core"
+          path: jech-config-core
+          persist-credentials: false
+
+      - name: Check out 1.21.9+ branch
+        uses: actions/checkout@v4
+        with:
+          path: project
+          persist-credentials: false
+
+      - name: Set up JDK 21 & 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Test analyzer and build 1.21.10 + 26.1+ template jars
+        working-directory: project
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G \
+            :compat-probe-analyzer:test \
+            :compat-probe-analyzer:fatJar \
+            :probe-neoforge:build \
+            :probe-fabric-legacy:build \
+            :probe-neoforge-unobfuscated:build \
+            :probe-fabric-unobfuscated:build \
+            -PjechProbeId=template
+
+          mkdir -p template-dist
+          cp compat-probe-analyzer/build/libs/compat-probe-analyzer-all.jar template-dist/compat-probe-analyzer-all.jar
+          cp probe-neoforge/build/libs/jech-probe-harness-1.21.10-neoforge-template-*.jar template-dist/jech-probe-template-1.21.10-neoforge.jar
+          cp probe-neoforge-unobfuscated/build/libs/jech-probe-harness-26.1-neoforge-template-*.jar template-dist/jech-probe-template-26.1-neoforge.jar
+
+          for f in probe-fabric-legacy/build/libs/jech-probe-harness-1.21.10-fabric-template-*.jar; do
+            case "$f" in
+              *-sources.jar|*-dev.jar) continue ;;
+              *) cp "$f" template-dist/jech-probe-template-1.21.10-fabric.jar ;;
+            esac
+          done
+
+          for f in probe-fabric-unobfuscated/build/libs/jech-probe-harness-26.1-fabric-template-*.jar; do
+            case "$f" in
+              *-sources.jar|*-dev.jar) continue ;;
+              *) cp "$f" template-dist/jech-probe-template-26.1-fabric.jar ;;
+            esac
+          done
+
+          cat > template-dist/templates-meta-moderner.json <<EOF
+          {
+            "sha": "${GITHUB_SHA}",
+            "ref": "${GITHUB_REF_NAME}",
+            "builtAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+            "templates": [
+              "jech-probe-template-1.21.10-neoforge.jar",
+              "jech-probe-template-1.21.10-fabric.jar",
+              "jech-probe-template-26.1-neoforge.jar",
+              "jech-probe-template-26.1-fabric.jar"
+            ]
+          }
+          EOF
+          ls -lh template-dist/
+
+      - name: Publish to probe-templates pre-release
+        working-directory: project
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="probe-templates"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" \
+              --prerelease \
+              --target 1.21.1 \
+              --title "JECh Compat Probe Templates (Internal CI Cache)" \
+              --notes "Precompiled probe harness templates (1.21.1–26.3) and analyzer CLI jar used by compat-probe.yml for ~20s instant issue builds."
+          fi
+
+          gh release upload "$TAG" \
+            template-dist/compat-probe-analyzer-all.jar \
+            template-dist/jech-probe-template-1.21.10-neoforge.jar \
+            template-dist/jech-probe-template-1.21.10-fabric.jar \
+            template-dist/jech-probe-template-26.1-neoforge.jar \
+            template-dist/jech-probe-template-26.1-fabric.jar \
+            template-dist/templates-meta-moderner.json \
+            --clobber

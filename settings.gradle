@@ -11,7 +11,13 @@ plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '0.8.0'
 }
 
-include('common', 'fabric-common', 'neoforge', 'coremod-common', 'coremod-neoforge', 'common-unobfuscated', 'fabric-unobfuscated', 'fabric-legacy', 'neoforge-unobfuscated', 'fabric-1.21.11', 'neoforge-1.21.11', 'fabric-26.2', 'neoforge-26.2', 'fabric-26.3', 'neoforge-26.3')
+include(
+        'common', 'fabric-common', 'neoforge', 'coremod-common', 'coremod-neoforge',
+        'common-unobfuscated', 'fabric-unobfuscated', 'fabric-legacy', 'neoforge-unobfuscated',
+        'fabric-1.21.11', 'neoforge-1.21.11', 'fabric-26.2', 'neoforge-26.2', 'fabric-26.3', 'neoforge-26.3',
+        'probe-common', 'compat-probe-analyzer', 'probe-coremod-neoforge',
+        'probe-neoforge', 'probe-fabric-legacy', 'probe-neoforge-unobfuscated', 'probe-fabric-unobfuscated'
+)
 includeBuild('../jech-ui-core')
 includeBuild('../jech-config-core')
 rootProject.name = "JustEnoughCharacters"

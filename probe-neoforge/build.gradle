@@ -1,0 +1,62 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+def rawProbeId = providers.gradleProperty('jechProbeId').orElse('dev').get()
+def safeProbeId = rawProbeId.replaceAll('[^a-zA-Z0-9._-]', '-')
+
+version = "${verspec}.${verbuild}"
+
+base {
+    archivesName = "jech-probe-harness-1.21.10-neoforge-${safeProbeId}"
+}
+
+neoForge {
+    version = neo_version
+
+    parchment {
+        minecraftVersion = parchment_minecraft_version
+        mappingsVersion = parchment_mappings_version
+    }
+
+    mods {
+        jech_probe {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    compileOnly project(':probe-common')
+    jarJar(project(':probe-coremod-neoforge'))
+}
+
+compileJava {
+    source(rootProject.fileTree('probe-mc-common/src/main/java') {
+        exclude '**/ModernProbeChat.java'
+    })
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            loader_version_range: loader_version_range,
+            mod_version         : version
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata

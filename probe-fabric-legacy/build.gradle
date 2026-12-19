@@ -1,0 +1,59 @@
+plugins {
+    id "fabric-loom"
+    id 'java-library'
+}
+
+def rawProbeId = providers.gradleProperty('jechProbeId').orElse('dev').get()
+def safeProbeId = rawProbeId.replaceAll('[^a-zA-Z0-9._-]', '-')
+def probeManifestProp = providers.gradleProperty('jechProbeManifest')
+
+version = "${verspec}.${verbuild}"
+group = 'me.towdium.jecharacters'
+
+base {
+    archivesName = "jech-probe-harness-1.21.10-fabric-${safeProbeId}"
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    implementation project(':probe-common')
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+}
+
+compileJava {
+    source(project(':probe-common').sourceSets.main.allSource)
+    source(rootProject.fileTree('probe-mc-common/src/main/java') {
+        exclude '**/ModernProbeChat.java'
+    })
+}
+
+processResources {
+    inputs.property "version", project.version
+
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+
+    if (probeManifestProp.isPresent()) {
+        def manifestFile = file(probeManifestProp.get())
+        inputs.file(manifestFile)
+        from(manifestFile) {
+            into 'me/towdium/jecharacters/probe'
+            rename { 'probe-manifest.json' }
+        }
+    } else {
+        from project(':probe-common').sourceSets.main.resources
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}

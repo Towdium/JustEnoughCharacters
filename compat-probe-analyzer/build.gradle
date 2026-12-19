@@ -1,0 +1,52 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+application {
+    mainClass = 'me.towdium.jecharacters.probe.analyzer.ProbeAnalyzerCli'
+}
+
+tasks.named('run', JavaExec) {
+    workingDir = rootProject.projectDir
+}
+
+dependencies {
+    implementation project(':probe-common')
+    implementation 'org.yaml:snakeyaml:2.2'
+    implementation 'org.apache.logging.log4j:log4j-api:2.19.0'
+    implementation 'org.apache.logging.log4j:log4j-core:2.19.0'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation "com.github.vfyjxf.PhonIn:phonin-core:${verphonin}"
+    testImplementation "com.github.vfyjxf.PhonIn:phonin-mandarin:${verphonin}"
+}
+
+test {
+    useJUnitPlatform()
+}
+
+tasks.register('fatJar', Jar) {
+    group = 'build'
+    description = 'Builds a standalone executable jar for compat-probe-analyzer.'
+    archiveBaseName.set('compat-probe-analyzer')
+    archiveClassifier.set('all')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes 'Main-Class': 'me.towdium.jecharacters.probe.analyzer.ProbeAnalyzerCli'
+    }
+    from(sourceSets.main.output)
+    dependsOn configurations.runtimeClasspath
+    from({
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }) {
+        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/MANIFEST.MF', 'module-info.class'
+    }
+}

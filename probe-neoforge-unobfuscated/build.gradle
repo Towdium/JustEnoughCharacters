@@ -1,0 +1,55 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+def rawProbeId = providers.gradleProperty('jechProbeId').orElse('dev').get()
+def safeProbeId = rawProbeId.replaceAll('[^a-zA-Z0-9._-]', '-')
+
+version = "${verspec}.${verbuild}"
+
+base {
+    archivesName = "jech-probe-harness-26.1-neoforge-${safeProbeId}"
+}
+
+neoForge {
+    version = "26.1.2.59-beta"
+
+    mods {
+        jech_probe {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+dependencies {
+    compileOnly project(':probe-common')
+    jarJar(project(':probe-coremod-neoforge'))
+}
+
+compileJava {
+    source(rootProject.file('probe-mc-common/src/main/java'))
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            loader_version_range: loader_version_range,
+            mod_version         : version
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from project(':probe-neoforge').file('src/main/templates')
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
