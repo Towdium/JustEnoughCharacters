@@ -1,9 +1,8 @@
 # JECh Self-Service Compat Probe Settlement CI (hosted on default branch 1.18 so Issue comments trigger)
 #
-# Automatically triggered when a user replies on a `compat-probe` issue with a report link
-# (paste.rs / dpaste.org / mclo.gs / Gist / uploaded file) or inline payload — no slash command
-# required. Fetches and validates the runtime report, updates `generate.yaml` on 1.21.1, verifies
-# the full NeoForge & Fabric build, and opens a review-ready PR linking the issue.
+# Automatically detects the report's MC version and routes settlement to `1.21.1` (for 1.21.1–1.21.8)
+# or `1.21.9+` (for 1.21.9–26.3), updates `generate.yaml`, verifies the matching NeoForge & Fabric
+# build, and opens a review-ready PR targeting that branch.
 name: compat-settle
 
 on:
@@ -58,48 +57,17 @@ jobs:
               || contains(github.event.comment.body, '<!-- JECH_PROBE_REPORT_START -->')
               || contains(github.event.comment.body, '/jech-settle')))
     steps:
-      - name: Check out jech-ui-core
-        uses: actions/checkout@v4
-        with:
-          ref: "jech-ui-core"
-          path: jech-ui-core
-          persist-credentials: false
-
-      - name: Check out jech-config-core
-        uses: actions/checkout@v4
-        with:
-          ref: "jech-config-core"
-          path: jech-config-core
-          persist-credentials: false
-
-      - name: Check out 1.21.1 branch
+      - name: Check out probe parser scripts (1.21.1)
         uses: actions/checkout@v4
         with:
           ref: "1.21.1"
-          path: project
+          sparse-checkout: |
+            scripts/compat-probe
+          path: probe-scripts
+          persist-credentials: false
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          cache-read-only: true
-
-      - name: Restore Minecraft transformations cache
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.gradle/caches/neoformruntime/intermediate_results
-          key: neoform-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/gradle.properties', 'project/**/*.gradle', 'project/gradle/wrapper/gradle-wrapper.properties', 'project/**/accesstransformer.cfg') }}
-          restore-keys: |
-            neoform-${{ runner.os }}-${{ runner.arch }}-
-
-      - name: Fetch report payload and settle into generate.yaml
-        id: settle
-        working-directory: project
+      - name: Extract report payload & detect target branch
+        id: route
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -115,27 +83,120 @@ jobs:
             printf '%s' "$COMMENT_BODY" > settle-work/raw-input.txt
           fi
 
-          python3 scripts/compat-probe/parse_issue.py \
+          python3 probe-scripts/scripts/compat-probe/parse_issue.py \
             --mode extract-report \
             --comment-body-file settle-work/raw-input.txt \
             --out settle-work/report-payload.txt \
             --out-source-url settle-work/source-url.txt
 
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import base64, gzip, json, re
+          from pathlib import Path
+
+          raw = Path("settle-work/report-payload.txt").read_text(encoding="utf-8", errors="replace")
+          mc = ""
+          m_b64 = re.search(r"JECH_PROBE_B64_START\s*([A-Za-z0-9+/=\s]+?)\s*JECH_PROBE_B64_END", raw)
+          if m_b64:
+              try:
+                  blob = base64.b64decode(re.sub(r"\s+", "", m_b64.group(1)))
+                  try:
+                      blob = gzip.decompress(blob)
+                  except OSError:
+                      pass
+                  obj = json.loads(blob.decode("utf-8"))
+                  mc = str(obj.get("mcVersion") or "")
+              except Exception:
+                  pass
+          if not mc:
+              try:
+                  obj = json.loads(raw)
+                  mc = str(obj.get("mcVersion") or "")
+              except Exception:
+                  pass
+          if not mc:
+              m_ver = re.search(r'"mcVersion"\s*:\s*"([^"]+)"', raw)
+              if m_ver:
+                  mc = m_ver.group(1)
+          mc = (mc or "1.21.1").strip()
+
+          if mc == "26.3":
+              branch, tasks, jdk = "1.21.9+", ":neoforge-26.3:build :fabric-26.3:build", "25"
+          elif mc == "26.2":
+              branch, tasks, jdk = "1.21.9+", ":neoforge-26.2:build :fabric-26.2:build", "25"
+          elif mc.startswith("26."):
+              branch, tasks, jdk = "1.21.9+", ":neoforge-unobfuscated:build :fabric-unobfuscated:build", "25"
+          elif mc == "1.21.11":
+              branch, tasks, jdk = "1.21.9+", ":neoforge-1.21.11:build :fabric-1.21.11:build", "25"
+          elif mc in ("1.21.9", "1.21.10"):
+              branch, tasks, jdk = "1.21.9+", ":neoforge:build :fabric-legacy:build", "25"
+          else:
+              branch, tasks, jdk = "1.21.1", ":neoforge:build :fabric:build", "21"
+
+          print(f"mc_version={mc}")
+          print(f"target_branch={branch}")
+          print(f"verify_tasks={tasks}")
+          print(f"jdk={jdk}")
+          PY
+
+      - name: Check out jech-ui-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-ui-core"
+          path: jech-ui-core
+          persist-credentials: false
+
+      - name: Check out jech-config-core
+        uses: actions/checkout@v4
+        with:
+          ref: "jech-config-core"
+          path: jech-config-core
+          persist-credentials: false
+
+      - name: Check out target JECh branch (${{ steps.route.outputs.target_branch }})
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.route.outputs.target_branch }}
+          path: project
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up JDK 25 (for 1.21.9+ / Gradle 9)
+        if: ${{ steps.route.outputs.jdk == '25' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Settle report into generate.yaml
+        id: settle
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+        run: |
+          set -euo pipefail
           SOURCE_URL=$(cat settle-work/source-url.txt || true)
 
           if gh release download probe-templates --pattern 'compat-probe-analyzer-all.jar' --dir settle-work 2>/dev/null && [ -f settle-work/compat-probe-analyzer-all.jar ]; then
             SETTLE_BIN=(java -jar "$(pwd)/settle-work/compat-probe-analyzer-all.jar")
           else
-            chmod +x ./gradlew
-            ./gradlew --no-daemon :compat-probe-analyzer:installDist
-            SETTLE_BIN=("$(pwd)/compat-probe-analyzer/build/install/compat-probe-analyzer/bin/compat-probe-analyzer")
+            (cd project && chmod +x ./gradlew && ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G :compat-probe-analyzer:installDist)
+            SETTLE_BIN=("$(pwd)/project/compat-probe-analyzer/build/install/compat-probe-analyzer/bin/compat-probe-analyzer")
           fi
 
           SETTLE_CMD=(
             "${SETTLE_BIN[@]}" settle
             --report "$(pwd)/settle-work/report-payload.txt"
-            --generate-yaml "$(pwd)/generate.yaml"
-            --mapping-yaml "$(pwd)/mapping.yaml"
+            --generate-yaml "$(pwd)/project/generate.yaml"
+            --mapping-yaml "$(pwd)/project/mapping.yaml"
             --apply
             --out-summary "$(pwd)/settle-work/settlement-summary.md"
             --out-json "$(pwd)/settle-work/settlement-result.json"
@@ -155,12 +216,12 @@ jobs:
 
           cat settle-work/settlement-summary.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Verify full JECh NeoForge & Fabric build with updated generate.yaml
+      - name: Verify JECh build with updated generate.yaml (${{ steps.route.outputs.verify_tasks }})
         working-directory: project
         if: ${{ steps.settle.outputs.applied_count != '0' }}
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :neoforge:build :fabric:build
+          ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G ${{ steps.route.outputs.verify_tasks }}
 
       - name: Open PR with settled targets
         id: pr
@@ -170,6 +231,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PROBE_ID: ${{ steps.settle.outputs.probe_id }}
           MOD_NAME: ${{ steps.settle.outputs.mod_name }}
+          MC_VER: ${{ steps.route.outputs.mc_version }}
+          TARGET_BRANCH: ${{ steps.route.outputs.target_branch }}
+          VERIFY_TASKS: ${{ steps.route.outputs.verify_tasks }}
           ISSUE_NUMBER: ${{ steps.settle.outputs.issue_number }}
           DRAFT_PR: ${{ inputs.draft_pr || false }}
         run: |
@@ -181,23 +245,23 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add generate.yaml
-          git commit -m "compat: add probe-verified targets for ${MOD_NAME} (${PROBE_ID})"
+          git commit -m "compat(${MC_VER}): add probe-verified targets for ${MOD_NAME} (${PROBE_ID})"
           git push origin "$BRANCH"
 
           {
-            cat settle-work/settlement-summary.md
+            cat ../settle-work/settlement-summary.md
             echo ""
             echo "### Verification Checklist"
-            echo "- [x] Verified runtime \`pinyinDeltaHits > 0\` from user probe report"
-            echo "- [x] Verified \`./gradlew :neoforge:build :fabric:build\` passes with updated \`generate.yaml\`"
+            echo "- [x] Verified runtime \`pinyinDeltaHits > 0\` from user probe report (\`MC ${MC_VER}\` -> \`${TARGET_BRANCH}\`)"
+            echo "- [x] Verified \`./gradlew ${VERIFY_TASKS}\` passes with updated \`generate.yaml\`"
             echo "- [ ] Maintainer review & merge"
             echo ""
             if [ -n "$ISSUE_NUMBER" ]; then
               echo "Closes #${ISSUE_NUMBER}"
             fi
-          } > settle-work/pr-body.md
+          } > ../settle-work/pr-body.md
 
-          PR_FLAGS=(--base 1.21.1 --head "$BRANCH" --title "compat: add ${MOD_NAME} targets (${PROBE_ID})" --body-file settle-work/pr-body.md)
+          PR_FLAGS=(--base "$TARGET_BRANCH" --head "$BRANCH" --title "compat(${MC_VER}): add ${MOD_NAME} targets (${PROBE_ID})" --body-file ../settle-work/pr-body.md)
           if [ "$DRAFT_PR" = "true" ]; then
             PR_FLAGS+=(--draft)
           fi
@@ -210,21 +274,21 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: jech-settle-${{ steps.settle.outputs.probe_id || github.run_id }}
-          path: project/settle-work/
+          path: settle-work/
           if-no-files-found: ignore
 
       - name: Post concise settlement reply to Issue
-        working-directory: project
         if: ${{ steps.settle.outputs.issue_number != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ steps.settle.outputs.issue_number }}
           PR_URL: ${{ steps.pr.outputs.pr_url }}
           APPLIED_COUNT: ${{ steps.settle.outputs.applied_count }}
+          TARGET_BRANCH: ${{ steps.route.outputs.target_branch }}
         run: |
           {
             if [ -n "$PR_URL" ]; then
-              echo "✅ 已收到报告并通过构建验证，已自动开启 PR：${PR_URL}"
+              echo "✅ 已收到报告并通过构建验证，已自动开启针对 \`${TARGET_BRANCH}\` 分支的 PR：${PR_URL}"
               echo ""
               echo "感谢协助测试！现在可以直接从 \`mods/\` 中删除探针 Mod，等待维护者审查合并即可。"
             else

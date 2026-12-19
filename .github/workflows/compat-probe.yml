@@ -1,9 +1,8 @@
 # JECh Self-Service Compat Probe CI (hosted on default branch 1.18 so Issue events trigger)
 #
-# Fast-path (~20s): downloads prebuilt template jars + analyzer fatJar from the `probe-templates`
-# pre-release, scans the target mod jar, injects `probe-manifest.json` via `repackage_harness.py`
-# (~0.1s, zero Gradle!), publishes direct-download `.jar` assets to `probe-builds`, and replies
-# with a concise 3-step card on the Issue. Automatically falls back to Gradle if templates are absent.
+# Supports MC 1.21.1–1.21.8 (branch `1.21.1`) and MC 1.21.9–26.3 (branch `1.21.9+`) for both
+# NeoForge and Fabric. Fast-path (~20s) downloads prebuilt template jars from `probe-templates`
+# and repackages `probe-manifest.json` without invoking Gradle.
 name: compat-probe
 
 on:
@@ -27,7 +26,7 @@ on:
           - fabric
           - both
       mc_version:
-        description: "Minecraft version"
+        description: "Minecraft version (e.g. 1.21.1, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3)"
         required: false
         default: "1.21.1"
         type: string
@@ -111,11 +110,93 @@ jobs:
             echo "Skipping duplicate labeled event (issue was just opened with label)."
           fi
 
-      - name: Check out 1.21.1 branch
+      - name: Check out probe parser scripts (1.21.1)
         if: ${{ steps.dedup.outputs.skip != 'true' }}
         uses: actions/checkout@v4
         with:
           ref: "1.21.1"
+          sparse-checkout: |
+            scripts/compat-probe
+          path: probe-scripts
+          persist-credentials: false
+
+      - name: Parse trigger parameters & route MC version line
+        id: parse
+        if: ${{ steps.dedup.outputs.skip != 'true' }}
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+          INPUT_MOD_SOURCE: ${{ inputs.mod_source }}
+          INPUT_LOADER: ${{ inputs.loader }}
+          INPUT_MC_VERSION: ${{ inputs.mc_version }}
+          INPUT_MOD_VERSION: ${{ inputs.mod_version }}
+          INPUT_ISSUE_TYPE: ${{ inputs.issue_type }}
+          INPUT_EXTRA_PACKAGES: ${{ inputs.extra_packages }}
+          INPUT_PROBE_ID: ${{ inputs.probe_id }}
+        run: |
+          set -euo pipefail
+          mkdir -p probe-work/out
+          printf '%s' "$ISSUE_BODY" > probe-work/issue-body.md
+          printf '%s' "$COMMENT_BODY" > probe-work/comment-body.md
+
+          python3 probe-scripts/scripts/compat-probe/parse_issue.py \
+            --mode probe \
+            --issue-body-file probe-work/issue-body.md \
+            --comment-body-file probe-work/comment-body.md \
+            --issue-number "$ISSUE_NUMBER" \
+            --mod-source "$INPUT_MOD_SOURCE" \
+            --loader "$INPUT_LOADER" \
+            --mc-version "$INPUT_MC_VERSION" \
+            --mod-version "$INPUT_MOD_VERSION" \
+            --issue-type "$INPUT_ISSUE_TYPE" \
+            --extra-packages "$INPUT_EXTRA_PACKAGES" \
+            --probe-id "$INPUT_PROBE_ID" \
+            --out probe-work/request.json
+
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          req = json.load(open("probe-work/request.json", encoding="utf-8"))
+          mc = req["mc_version"].strip()
+          if mc.startswith("26."):
+              branch = "1.21.9+"
+              family = "26.1"
+              neo_mod = "probe-neoforge-unobfuscated"
+              fab_mod = "probe-fabric-unobfuscated"
+              jdk = "25"
+          elif mc in ("1.21.9", "1.21.10", "1.21.11"):
+              branch = "1.21.9+"
+              family = "1.21.10"
+              neo_mod = "probe-neoforge"
+              fab_mod = "probe-fabric-legacy"
+              jdk = "25"
+          elif mc.startswith("1.21"):
+              branch = "1.21.1"
+              family = "1.21.1"
+              neo_mod = "probe-neoforge"
+              fab_mod = "probe-fabric"
+              jdk = "21"
+          else:
+              raise SystemExit(
+                  f"Unsupported mc_version '{mc}' for self-service compat-probe. "
+                  f"Supported: 1.21.1-1.21.8, 1.21.9-1.21.11, 26.1.x, 26.2, 26.3."
+              )
+          print(f"probe_id={req['probe_id']}")
+          print(f"loaders={' '.join(req['loaders'])}")
+          print(f"issue_number={req['issue_number']}")
+          print(f"mc_version={mc}")
+          print(f"jech_branch={branch}")
+          print(f"template_family={family}")
+          print(f"neo_mod={neo_mod}")
+          print(f"fab_mod={fab_mod}")
+          print(f"jdk={jdk}")
+          PY
+
+      - name: Check out target JECh branch (${{ steps.parse.outputs.jech_branch }})
+        if: ${{ steps.dedup.outputs.skip != 'true' }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.parse.outputs.jech_branch }}
           path: project
           persist-credentials: false
 
@@ -126,30 +207,37 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up JDK 25 (for 1.21.9+ / Gradle 9)
+        if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.jdk == '25' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
       - name: Download prebuilt probe templates (fast path)
         id: templates
-        working-directory: project
         if: ${{ steps.dedup.outputs.skip != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FAMILY: ${{ steps.parse.outputs.template_family }}
         run: |
           set -euo pipefail
           mkdir -p probe-work/templates
           if gh release download probe-templates \
             --pattern 'compat-probe-analyzer-all.jar' \
-            --pattern 'jech-probe-template-1.21.1-*.jar' \
+            --pattern "jech-probe-template-${FAMILY}-*.jar" \
             --dir probe-work/templates 2>/dev/null; then
             if [ -f probe-work/templates/compat-probe-analyzer-all.jar ] \
-               && [ -f probe-work/templates/jech-probe-template-1.21.1-neoforge.jar ] \
-               && [ -f probe-work/templates/jech-probe-template-1.21.1-fabric.jar ]; then
+               && [ -f "probe-work/templates/jech-probe-template-${FAMILY}-neoforge.jar" ] \
+               && [ -f "probe-work/templates/jech-probe-template-${FAMILY}-fabric.jar" ]; then
               echo "ready=true" >> "$GITHUB_OUTPUT"
-              echo "Fast-path templates ready!"
+              echo "Fast-path templates ready for family=${FAMILY}!"
               ls -lh probe-work/templates/
               exit 0
             fi
           fi
           echo "ready=false" >> "$GITHUB_OUTPUT"
-          echo "Prebuilt templates not available yet; falling back to Gradle build."
+          echo "Prebuilt templates not available yet for family=${FAMILY}; falling back to Gradle build."
 
       - name: Check out jech-ui-core (fallback only)
         if: ${{ steps.dedup.outputs.skip != 'true' && steps.templates.outputs.ready != 'true' }}
@@ -173,68 +261,17 @@ jobs:
         with:
           cache-read-only: true
 
-      - name: Restore Minecraft transformations cache (fallback only)
-        if: ${{ steps.dedup.outputs.skip != 'true' && steps.templates.outputs.ready != 'true' }}
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/.gradle/caches/neoformruntime/intermediate_results
-          key: neoform-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('project/gradle.properties', 'project/**/*.gradle', 'project/gradle/wrapper/gradle-wrapper.properties', 'project/**/accesstransformer.cfg') }}
-          restore-keys: |
-            neoform-${{ runner.os }}-${{ runner.arch }}-
-
-      - name: Parse trigger parameters
-        id: parse
-        working-directory: project
-        if: ${{ steps.dedup.outputs.skip != 'true' }}
-        env:
-          ISSUE_BODY: ${{ github.event.issue.body }}
-          COMMENT_BODY: ${{ github.event.comment.body }}
-          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
-          INPUT_MOD_SOURCE: ${{ inputs.mod_source }}
-          INPUT_LOADER: ${{ inputs.loader }}
-          INPUT_MC_VERSION: ${{ inputs.mc_version }}
-          INPUT_MOD_VERSION: ${{ inputs.mod_version }}
-          INPUT_ISSUE_TYPE: ${{ inputs.issue_type }}
-          INPUT_EXTRA_PACKAGES: ${{ inputs.extra_packages }}
-          INPUT_PROBE_ID: ${{ inputs.probe_id }}
-        run: |
-          set -euo pipefail
-          mkdir -p probe-work/out
-          printf '%s' "$ISSUE_BODY" > probe-work/issue-body.md
-          printf '%s' "$COMMENT_BODY" > probe-work/comment-body.md
-
-          python3 scripts/compat-probe/parse_issue.py \
-            --mode probe \
-            --issue-body-file probe-work/issue-body.md \
-            --comment-body-file probe-work/comment-body.md \
-            --issue-number "$ISSUE_NUMBER" \
-            --mod-source "$INPUT_MOD_SOURCE" \
-            --loader "$INPUT_LOADER" \
-            --mc-version "$INPUT_MC_VERSION" \
-            --mod-version "$INPUT_MOD_VERSION" \
-            --issue-type "$INPUT_ISSUE_TYPE" \
-            --extra-packages "$INPUT_EXTRA_PACKAGES" \
-            --probe-id "$INPUT_PROBE_ID" \
-            --out probe-work/request.json
-
-          PROBE_ID=$(python3 -c 'import json; print(json.load(open("probe-work/request.json"))["probe_id"])')
-          LOADERS=$(python3 -c 'import json; print(" ".join(json.load(open("probe-work/request.json"))["loaders"]))')
-          ISSUE_NUM=$(python3 -c 'import json; print(json.load(open("probe-work/request.json"))["issue_number"])')
-          MC_VER=$(python3 -c 'import json; print(json.load(open("probe-work/request.json"))["mc_version"])')
-          echo "probe_id=$PROBE_ID" >> "$GITHUB_OUTPUT"
-          echo "loaders=$LOADERS" >> "$GITHUB_OUTPUT"
-          echo "issue_number=$ISSUE_NUM" >> "$GITHUB_OUTPUT"
-          echo "mc_version=$MC_VER" >> "$GITHUB_OUTPUT"
-
       - name: Resolve mod, run static bytecode scan, and package harness jar(s)
         id: build
-        working-directory: project
         if: ${{ steps.dedup.outputs.skip != 'true' }}
         env:
           CF_API_KEY: ${{ secrets.CF_API_KEY }}
           GITHUB_REPO: ${{ github.repository }}
           GITHUB_SERVER: ${{ github.server_url }}
           TEMPLATES_READY: ${{ steps.templates.outputs.ready }}
+          FAMILY: ${{ steps.parse.outputs.template_family }}
+          NEO_MOD: ${{ steps.parse.outputs.neo_mod }}
+          FAB_MOD: ${{ steps.parse.outputs.fab_mod }}
         run: |
           set -euo pipefail
           mkdir -p probe-work/jars probe-work/dist
@@ -248,9 +285,8 @@ jobs:
           ISSUE_NUM="${{ steps.parse.outputs.issue_number }}"
 
           if [ "$TEMPLATES_READY" != "true" ]; then
-            chmod +x ./gradlew
-            ./gradlew --no-daemon :compat-probe-analyzer:installDist
-            ANALYZER_CMD=("$(pwd)/compat-probe-analyzer/build/install/compat-probe-analyzer/bin/compat-probe-analyzer")
+            (cd project && chmod +x ./gradlew && ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G :compat-probe-analyzer:installDist)
+            ANALYZER_CMD=("$(pwd)/project/compat-probe-analyzer/build/install/compat-probe-analyzer/bin/compat-probe-analyzer")
           else
             ANALYZER_CMD=(java -jar "$(pwd)/probe-work/templates/compat-probe-analyzer-all.jar")
           fi
@@ -260,9 +296,9 @@ jobs:
           : > probe-work/built-jars.tsv
 
           for LOADER in ${{ steps.parse.outputs.loaders }}; do
-            echo "=== Processing loader: $LOADER ==="
+            echo "=== Processing loader: $LOADER (MC $MC_VERSION, family $FAMILY) ==="
             META_FILE="probe-work/resolved-${LOADER}.json"
-            python3 scripts/compat-probe/resolve_mod.py \
+            python3 project/scripts/compat-probe/resolve_mod.py \
               --source "$MOD_SOURCE" \
               --loader "$LOADER" \
               --mc-version "$MC_VERSION" \
@@ -287,8 +323,8 @@ jobs:
               --probe-id "$PROBE_ID"
               --issue-type "$ISSUE_TYPE"
               --repo "$GITHUB_REPO"
-              --generate-yaml "$(pwd)/generate.yaml"
-              --mapping-yaml "$(pwd)/mapping.yaml"
+              --generate-yaml "$(pwd)/project/generate.yaml"
+              --mapping-yaml "$(pwd)/project/mapping.yaml"
               --mod-name "$MOD_NAME"
               --mod-version "$RESOLVED_VER"
               --source-url "$SOURCE_URL"
@@ -309,8 +345,8 @@ jobs:
 
             if [ "$TEMPLATES_READY" = "true" ]; then
               OUT_NAME="jech-probe-harness-${MC_VERSION}-${LOADER}-${PROBE_ID}.jar"
-              python3 scripts/compat-probe/repackage_harness.py \
-                --template "probe-work/templates/jech-probe-template-${MC_VERSION}-${LOADER}.jar" \
+              python3 project/scripts/compat-probe/repackage_harness.py \
+                --template "probe-work/templates/jech-probe-template-${FAMILY}-${LOADER}.jar" \
                 --loader "$LOADER" \
                 --manifest "$MANIFEST_PATH" \
                 --out "probe-work/dist/${OUT_NAME}"
@@ -320,23 +356,25 @@ jobs:
                 printf 'Fabric\t%s\n' "$OUT_NAME" >> probe-work/built-jars.tsv
               fi
             elif [ "$LOADER" = "neoforge" ]; then
-              ./gradlew --no-daemon :probe-neoforge:build \
+              (cd project && ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G ":${NEO_MOD}:build" \
                 -PjechProbeManifest="$MANIFEST_PATH" \
-                -PjechProbeId="$PROBE_ID"
-              for f in probe-neoforge/build/libs/jech-probe-harness-*-neoforge-*.jar; do
-                cp "$f" probe-work/dist/
-                printf 'NeoForge\t%s\n' "$(basename "$f")" >> probe-work/built-jars.tsv
+                -PjechProbeId="$PROBE_ID")
+              for f in project/${NEO_MOD}/build/libs/jech-probe-harness-*-neoforge-*.jar; do
+                OUT_NAME="jech-probe-harness-${MC_VERSION}-neoforge-${PROBE_ID}.jar"
+                cp "$f" "probe-work/dist/${OUT_NAME}"
+                printf 'NeoForge\t%s\n' "$OUT_NAME" >> probe-work/built-jars.tsv
               done
             elif [ "$LOADER" = "fabric" ]; then
-              ./gradlew --no-daemon :probe-fabric:build \
+              (cd project && ./gradlew --no-daemon -Dorg.gradle.jvmargs=-Xmx4G ":${FAB_MOD}:build" \
                 -PjechProbeManifest="$MANIFEST_PATH" \
-                -PjechProbeId="$PROBE_ID"
-              for f in probe-fabric/build/libs/jech-probe-harness-*-fabric-*.jar; do
+                -PjechProbeId="$PROBE_ID")
+              for f in project/${FAB_MOD}/build/libs/jech-probe-harness-*-fabric-*.jar; do
                 case "$f" in
                   *-sources.jar|*-dev.jar) continue ;;
                   *)
-                    cp "$f" probe-work/dist/
-                    printf 'Fabric\t%s\n' "$(basename "$f")" >> probe-work/built-jars.tsv
+                    OUT_NAME="jech-probe-harness-${MC_VERSION}-fabric-${PROBE_ID}.jar"
+                    cp "$f" "probe-work/dist/${OUT_NAME}"
+                    printf 'Fabric\t%s\n' "$OUT_NAME" >> probe-work/built-jars.tsv
                     ;;
                 esac
               done
@@ -348,7 +386,6 @@ jobs:
           ls -lh probe-work/dist/
 
       - name: Publish direct-download .jar assets to rolling probe-builds pre-release
-        working-directory: project
         if: ${{ steps.dedup.outputs.skip != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -385,11 +422,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: jech-probe-${{ steps.parse.outputs.probe_id }}
-          path: project/probe-work/dist/
+          path: probe-work/dist/
           if-no-files-found: error
 
       - name: Write concise player card & collapsed maintainer details
-        working-directory: project
         if: ${{ steps.dedup.outputs.skip != 'true' }}
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -397,6 +433,7 @@ jobs:
           PROBE_ID: ${{ steps.parse.outputs.probe_id }}
           MOD_NAME: ${{ steps.build.outputs.mod_name }}
           MC_VER: ${{ steps.parse.outputs.mc_version }}
+          JECH_BRANCH: ${{ steps.parse.outputs.jech_branch }}
           TOTAL_CANDS: ${{ steps.build.outputs.total_candidates }}
         run: |
           set -euo pipefail
@@ -415,7 +452,7 @@ jobs:
             echo "3. 点击聊天栏自动弹出的 **「一键上传」**，把自动复制的链接直接粘贴回复到本 Issue 即可！"
             echo ""
             echo "<details>"
-            echo "<summary>🔧 维护者技术详情（共 ${TOTAL_CANDS} 个候选目标 · <a href=\"${RUN_URL}\">Workflow Run</a>）</summary>"
+            echo "<summary>🔧 维护者技术详情（分支 \`${JECH_BRANCH}\` · 共 ${TOTAL_CANDS} 个候选目标 · <a href=\"${RUN_URL}\">Workflow Run</a>）</summary>"
             echo ""
             for rpt in probe-work/dist/static-analysis-report-*.md; do
               [ -f "$rpt" ] || continue
@@ -428,7 +465,6 @@ jobs:
           cat probe-work/reply.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Comment on Issue with concise download card
-        working-directory: project
         if: ${{ steps.dedup.outputs.skip != 'true' && steps.parse.outputs.issue_number != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

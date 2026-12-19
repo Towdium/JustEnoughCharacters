@@ -1,12 +1,12 @@
 name: "Compat Probe Request / 模组拼音兼容自助探测"
-description: "提交缺失或破损的模组拼音搜索兼容请求，CI 将自动静态分析并构建专属自测探针 Mod / Submit a missing or broken mod compat request for automated static analysis & probe harness build."
+description: "提交缺失或破损的模组拼音搜索兼容请求（支持 1.21.1–26.3），CI 将自动静态分析并构建专属自测探针 Mod / Submit a missing or broken mod compat request for automated static analysis & probe harness build."
 title: "[Compat Probe] "
 labels: ["compat-probe"]
 body:
   - type: markdown
     attributes:
       value: |
-        提交后 CI 会自动为你构建一个临时 **自测探针 `.jar`** 并给出直链下载。
+        提交后 CI 会自动为你构建一个临时 **自测探针 `.jar`** 并给出直链下载（支持 **1.21.1–1.21.8、1.21.9–1.21.11、26.1–26.3** NeoForge / Fabric）。
         你只需丢进 `mods/` 进游戏搜一下拼音，点一下聊天栏弹出的「一键上传」把链接贴回本 Issue，CI 就会自动生成合并 PR！
 
   - type: input
@@ -34,6 +34,7 @@ body:
     id: mc_version
     attributes:
       label: "Minecraft Version / 游戏版本"
+      description: "支持 1.21.1–1.21.8、1.21.9–1.21.11、26.1.2、26.2、26.3（请填写你实际游玩的精确版本号，如 `1.21.1`、`1.21.11`、`26.1.2`、`26.2`、`26.3`）。"
       value: "1.21.1"
     validations:
       required: true
@@ -72,5 +73,6 @@ body:
     attributes:
       label: "Extra Package Hints (Optional) / 额外包名提示 (可选)"
       description: "如果搜索逻辑位于独立前置库包名中，可填写逗号分隔的包名前缀（如 `com.example.lib`），通常留空即可。"
+      placeholder: ""
     validations:
       required: false
