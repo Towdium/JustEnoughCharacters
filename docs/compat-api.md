@@ -25,8 +25,8 @@
 
 | 加载器 | 支持的 Minecraft 版本 | 对应 JECh 分支 | 方法字节码重写（`contains` 等） | 内嵌 Lucene 规则（`lucene`） |
 | :--- | :--- | :--- | :---: | :---: |
-| **Fabric** | 1.16.5 / 1.18.2 / 1.19.2 / 1.20.1 | `multiple-version` | 支持 | 仅解析保留（1.21.1+ 生效） |
-| **Forge** | 1.16.5 / 1.18.2 / 1.19.2 / 1.20.1 | `multiple-version` | 支持 | 仅解析保留（1.21.1+ 生效） |
+| **Fabric** | 1.16.5 / 1.18.2 / 1.19.2 / 1.20.1 | `multiple-version` | 支持 | 支持 |
+| **Forge** | 1.16.5 / 1.18.2 / 1.19.2 / 1.20.1 | `multiple-version` | 支持 | 支持 |
 | **Fabric** | 1.21.1 – 1.21.8 | `1.21.1` | 支持 | 支持 |
 | **NeoForge** | 1.21.1 – 1.21.8 | `1.21.1` | 支持 | 支持 |
 | **Fabric** | 1.21.10 / 1.21.11 / 26.1.2 / 26.2 / 26.3 | `1.21.9+` | 支持 | 支持 |
@@ -87,7 +87,7 @@ JSON 根节点必须是一个 Object（`{ ... }`）。支持以下键（区块�
 | `equals` | — | `string[]` 或 `SectionObj` | 否 | 将方法内 `String.equals` 重写为拼音全等匹配。 |
 | `regExp` | `regex` | `string[]` 或 `SectionObj` | 否 | 将方法内 `Pattern.matcher` 与 `String.matches` 重写为拼音正则匹配。 |
 | `suffix` | — | `string[]` 或 `SectionObj` | 否 | 将方法内构造的原版 `SuffixArray` 替换为 JECh 拼音搜索树。 |
-| `lucene` | `shadowLucene` | `LuceneRule[]` 或 `SectionObj` | 否 | 为内嵌/Shaded Lucene 索引注入拼音分词器与查询增强（MC 1.21.1+ 生效）。 |
+| `lucene` | `shadowLucene` | `LuceneRule[]` 或 `SectionObj` | 否 | 为内嵌/Shaded Lucene 索引注入拼音分词器与查询增强。 |
 | `removals` | — | `string[]` 或 `SectionObj` | 否 | 移除已声明的方法目标签名或 `lucene` 规则 `id`。 |
 
 ### 区块值的两种写法
@@ -170,7 +170,7 @@ JSON 根节点必须是一个 Object（`{ ... }`）。支持以下键（区块�
 
 ## 6. `lucene`（内嵌 Lucene）规则详解
 
-> 适用于 **MC 1.21.1 – 26.3**（`1.21.1` 与 `1.21.9+` 分支）。适合将 Apache Lucene Shade/重定位到自有包名下的模组（如指南书、文档系统、百科界面）。
+> 适用于 **MC 1.16.5 – 26.3** 全平台（Fabric / Forge / NeoForge），适合将 Apache Lucene Shade/重定位到自有包名下的模组（如指南书、文档系统、百科界面）。
 
 `lucene`（别名 `shadowLucene`）数组中的每个元素为一条 `LuceneRule` 对象，至少需要包含一个合法的 `analyzers` 或 `queries` 项：
 
@@ -424,7 +424,7 @@ jecharacters = "compat/jech.json"
 
 ---
 
-### Example 5：内嵌 / Shaded Lucene 搜索引擎（MC 1.21.1+）
+### Example 5：内嵌 / Shaded Lucene 搜索引擎
 
 以下示例同时展示了两种常见架构：
 1. **`wrapReturn` 模式**（类似 GuideME：通过工厂方法返回按字段/语言区分的 `Analyzer`，以及独立 `parse(...)` 返回 `Query`）；
