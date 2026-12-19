@@ -1,15 +1,18 @@
 package me.towdium.jecharacters.mixin;
 
 import com.google.common.collect.ImmutableList;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import me.towdium.jecharacters.asm.Transformer;
+import com.google.gson.JsonPrimitive;
 import me.towdium.jecharacters.asm.JechClassTransformer;
+import me.towdium.jecharacters.asm.JechTargetMerger;
+import me.towdium.jecharacters.asm.Transformer;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.ModContainer;
+import net.fabricmc.loader.api.metadata.CustomValue;
 import org.jetbrains.annotations.NotNull;
 import org.objectweb.asm.tree.ClassNode;
 import org.slf4j.Logger;
@@ -19,19 +22,21 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import org.spongepowered.asm.mixin.transformer.IMixinTransformer;
 import org.spongepowered.asm.transformers.TreeTransformer;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStreamWriter;
-import java.io.Writer;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * Based on SpASM
@@ -42,7 +47,6 @@ public class JechMixinPlugin implements IMixinConfigPlugin {
     private static final Logger log = LoggerFactory.getLogger(JechMixinPlugin.class);
 
     public JechMixinPlugin() {
-
     }
 
     static {
@@ -71,54 +75,173 @@ public class JechMixinPlugin implements IMixinConfigPlugin {
         }
         JsonObject targets = JsonParser.parseReader(new InputStreamReader(is, StandardCharsets.UTF_8)).getAsJsonObject();
 
-        File configDataFile = FabricLoader.getInstance().getConfigDir().resolve("jecharacters-extra.json").toFile();
-        if (!configDataFile.exists()) {
-            JsonObject template = new JsonObject();
-            template.add("removals", new JsonArray());
-            template.add("contains", withDefaults());
-            template.add("equals", withDefaults());
-            template.add("suffix", withDefaults());
-            template.add("regExp", withDefaults());
-            Gson gson = new GsonBuilder().setPrettyPrinting().create();
-            String json = gson.toJson(template);
-            configDataFile.getParentFile().mkdirs();
-            try {
-                configDataFile.createNewFile();
-            } catch (IOException e) {
-                log.error("Could not create config file", e);
-            }
-            try (Writer writer = new OutputStreamWriter(new FileOutputStream(configDataFile), StandardCharsets.UTF_8)) {
-                writer.write(json);
-                writer.flush();
-            } catch (IOException e) {
-                log.error("Could not write to config file", e);
-            }
-        } else {
-            try {
-                String s = Files.readString(configDataFile.toPath());
-                JsonObject extra = JsonParser.parseString(s).getAsJsonObject();
-                for (Map.Entry<String, JsonElement> entry : extra.entrySet()) {
-                    if (entry.getKey().equals("removals")) {
-                        entry.getValue().getAsJsonArray()
-                                .forEach(targets.get("removals").getAsJsonArray()::add);
-                    } else {
-                        JsonObject value = entry.getValue().getAsJsonObject();
-                        value.get("additional").getAsJsonArray()
-                                .forEach(target -> targets.get(entry.getKey()).getAsJsonObject().get("additional").getAsJsonArray().add(target));
-                    }
-                }
-            } catch (IOException e) {
-                log.error("Could not read config file", e);
-            }
-        }
+        // 1. Discover and merge mod-supplied data-driven compat JSONs
+        loadModCompatTargets(targets, knotClassLoader);
+
+        // 2. Load/create user config/jecharacters-extra.json (highest priority)
+        JechTargetMerger.loadOrCreateExtraConfig(
+                targets,
+                FabricLoader.getInstance().getConfigDir(),
+                log::info,
+                log::warn
+        );
 
         mixinTransformerField.set(knotClassDelegate, new MixinTransformerHook<>((T) mixinTransformerField.get(knotClassDelegate), new JechClassTransformer(TRANSFORMERS, targets)));
     }
 
-    private static JsonObject withDefaults() {
-        JsonObject template = new JsonObject();
-        template.add("additional", new JsonArray());
-        return template;
+    private static void loadModCompatTargets(JsonObject targets, ClassLoader classLoader) {
+        List<ModContainer> mods = new ArrayList<>(FabricLoader.getInstance().getAllMods());
+        mods.sort(Comparator.comparing(m -> m.getMetadata().getId()));
+
+        Set<String> loadedModIds = new HashSet<>();
+        for (ModContainer mod : mods) {
+            loadedModIds.add(mod.getMetadata().getId());
+        }
+
+        JechTargetMerger.CompatContext ctx = new JechTargetMerger.CompatContext(
+                "fabric",
+                JechTargetMerger.detectMapping(targets),
+                loadedModIds,
+                cls -> classLoader.getResource(cls.replace('.', '/') + ".class") != null
+        );
+
+        for (ModContainer mod : mods) {
+            String modId = mod.getMetadata().getId();
+            if ("jecharacters".equals(modId) || "minecraft".equals(modId) || "java".equals(modId) || "fabricloader".equals(modId)) {
+                continue;
+            }
+            Set<String> seenPaths = new HashSet<>();
+
+            // Standard single file: META-INF/jecharacters.json
+            loadFromModPath(mod, modId, JechTargetMerger.STANDARD_FILE, seenPaths, targets, ctx);
+
+            // Standard directory: META-INF/jecharacters/**/*.json
+            Optional<Path> dirOpt = mod.findPath(JechTargetMerger.STANDARD_DIR);
+            if (dirOpt.isPresent() && Files.isDirectory(dirOpt.get())) {
+                Path dir = dirOpt.get();
+                try (Stream<Path> walk = Files.walk(dir)) {
+                    List<Path> jsonFiles = new ArrayList<>();
+                    walk.filter(Files::isRegularFile)
+                            .filter(p -> p.getFileName().toString().endsWith(".json"))
+                            .forEach(jsonFiles::add);
+                    jsonFiles.sort(Comparator.comparing(p -> dir.relativize(p).toString()));
+                    for (Path file : jsonFiles) {
+                        String rel = JechTargetMerger.STANDARD_DIR + "/" + dir.relativize(file).toString().replace('\\', '/');
+                        if (seenPaths.add(rel)) {
+                            mergeFile(file, modId, rel, targets, ctx);
+                        }
+                    }
+                } catch (IOException e) {
+                    log.warn("[JechCompat] Failed scanning {} in mod '{}': {}", JechTargetMerger.STANDARD_DIR, modId, e.getMessage());
+                }
+            }
+
+            // Optional fabric.mod.json custom.jecharacters declaration
+            CustomValue custom = mod.getMetadata().getCustomValue(JechTargetMerger.METADATA_KEY);
+            if (custom != null) {
+                loadFromCustomValue(mod, modId, custom, seenPaths, targets, ctx);
+            }
+        }
+    }
+
+    private static void loadFromCustomValue(
+            ModContainer mod,
+            String modId,
+            CustomValue custom,
+            Set<String> seenPaths,
+            JsonObject targets,
+            JechTargetMerger.CompatContext ctx
+    ) {
+        switch (custom.getType()) {
+            case STRING -> loadFromModPath(mod, modId, normalizeResourcePath(custom.getAsString()), seenPaths, targets, ctx);
+            case ARRAY -> {
+                for (CustomValue item : custom.getAsArray()) {
+                    if (item.getType() == CustomValue.CvType.STRING) {
+                        loadFromModPath(mod, modId, normalizeResourcePath(item.getAsString()), seenPaths, targets, ctx);
+                    }
+                }
+            }
+            case OBJECT -> {
+                JsonElement converted = toGson(custom);
+                if (converted.isJsonObject()) {
+                    JsonObject obj = converted.getAsJsonObject();
+                    if (obj.has("files") && obj.get("files").isJsonArray()) {
+                        for (JsonElement f : obj.getAsJsonArray("files")) {
+                            if (f.isJsonPrimitive() && f.getAsJsonPrimitive().isString()) {
+                                loadFromModPath(mod, modId, normalizeResourcePath(f.getAsString()), seenPaths, targets, ctx);
+                            }
+                        }
+                    }
+                    JechTargetMerger.mergeCompatObject(targets, modId, "fabric.mod.json#custom.jecharacters", obj, ctx, log::info, log::warn);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    private static void loadFromModPath(
+            ModContainer mod,
+            String modId,
+            String resourcePath,
+            Set<String> seenPaths,
+            JsonObject targets,
+            JechTargetMerger.CompatContext ctx
+    ) {
+        if (resourcePath.isEmpty() || !seenPaths.add(resourcePath)) {
+            return;
+        }
+        Optional<Path> opt = mod.findPath(resourcePath);
+        if (opt.isPresent() && Files.isRegularFile(opt.get())) {
+            mergeFile(opt.get(), modId, resourcePath, targets, ctx);
+        }
+    }
+
+    private static void mergeFile(
+            Path file,
+            String modId,
+            String sourceLabel,
+            JsonObject targets,
+            JechTargetMerger.CompatContext ctx
+    ) {
+        try {
+            String raw = Files.readString(file, StandardCharsets.UTF_8);
+            JechTargetMerger.mergeCompatJson(targets, modId, sourceLabel, raw, ctx, log::info, log::warn);
+        } catch (IOException e) {
+            log.warn("[JechCompat] Failed reading {} from mod '{}': {}", sourceLabel, modId, e.getMessage());
+        }
+    }
+
+    private static String normalizeResourcePath(String path) {
+        if (path == null) return "";
+        String clean = path.trim().replace('\\', '/');
+        while (clean.startsWith("/")) {
+            clean = clean.substring(1);
+        }
+        return clean;
+    }
+
+    private static JsonElement toGson(CustomValue cv) {
+        return switch (cv.getType()) {
+            case OBJECT -> {
+                JsonObject obj = new JsonObject();
+                for (Map.Entry<String, CustomValue> entry : cv.getAsObject()) {
+                    obj.add(entry.getKey(), toGson(entry.getValue()));
+                }
+                yield obj;
+            }
+            case ARRAY -> {
+                JsonArray arr = new JsonArray();
+                for (CustomValue item : cv.getAsArray()) {
+                    arr.add(toGson(item));
+                }
+                yield arr;
+            }
+            case STRING -> new JsonPrimitive(cv.getAsString());
+            case NUMBER -> new JsonPrimitive(cv.getAsNumber());
+            case BOOLEAN -> new JsonPrimitive(cv.getAsBoolean());
+            case NULL -> JsonNull.INSTANCE;
+        };
     }
 
     @Override
