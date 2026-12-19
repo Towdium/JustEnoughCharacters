@@ -59,11 +59,17 @@ def parse_issue_form(body: str) -> dict[str, str]:
     extra_packages = pick("extra package", "额外包名")
 
     issue_type = "broken" if "broken" in issue_type_raw or "破损" in issue_type_raw or "失效" in issue_type_raw else "missing"
-    if loader not in ("neoforge", "fabric", "both"):
+    if loader not in ("neoforge", "fabric", "both", "forge"):
         if "fabric" in loader and "neo" in loader:
+            loader = "both"
+        elif "both" in loader:
             loader = "both"
         elif "fabric" in loader:
             loader = "fabric"
+        elif "neoforge" in loader:
+            loader = "neoforge"
+        elif "forge" in loader:
+            loader = "forge"
         else:
             loader = "neoforge"
 
