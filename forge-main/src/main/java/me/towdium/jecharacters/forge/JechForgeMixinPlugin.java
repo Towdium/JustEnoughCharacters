@@ -118,7 +118,6 @@ public final class JechForgeMixinPlugin implements IMixinConfigPlugin {
 
         JechTargetMerger.CompatContext ctx = new JechTargetMerger.CompatContext(
                 "forge",
-                "mojang,srg",
                 loadedModIds,
                 cls -> {
                     String[] segments = (cls.replace('.', '/') + ".class").split("/");

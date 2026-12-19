@@ -45,7 +45,6 @@ class JechTargetMergerTest {
         JsonObject targets = baseTargets("net/minecraft/class_1128");
         JechTargetMerger.CompatContext ctx = new JechTargetMerger.CompatContext(
                 "fabric",
-                JechTargetMerger.detectMapping(targets),
                 new HashSet<String>(Arrays.asList("example_mod", "dep_mod")),
                 cls -> "com.example.search.PresentClass".equals(cls)
         );
@@ -54,7 +53,6 @@ class JechTargetMergerTest {
                 + "  \"schemaVersion\": 1,\n"
                 + "  \"conditions\": {\n"
                 + "    \"loaders\": [\"fabric\"],\n"
-                + "    \"mappings\": [\"intermediary\"],\n"
                 + "    \"modsLoaded\": [\"dep_mod\"],\n"
                 + "    \"modsAbsent\": [\"conflict_mod\"],\n"
                 + "    \"classesPresent\": [\"com.example.search.PresentClass\"]\n"
