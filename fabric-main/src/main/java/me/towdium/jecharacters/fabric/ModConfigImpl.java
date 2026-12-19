@@ -1,24 +1,24 @@
 package me.towdium.jecharacters.fabric;
 
 import com.google.auto.service.AutoService;
+import me.towdium.jecharacters.JechConfigManager;
 import me.towdium.jecharacters.ModConfig;
-import me.towdium.jecharacters.config.JechConfigFabric;
 
 @AutoService(ModConfig.class)
 public class ModConfigImpl implements ModConfig {
 
     @Override
     public void register() {
-        JechConfigFabric.register();
+        JechConfigManager.initialize();
     }
 
     @Override
     public void reload() {
-        JechConfigFabric.loadConfig();
+        JechConfigManager.reload();
     }
 
     @Override
     public void save() {
-        JechConfigFabric.save();
+        JechConfigManager.saveFromStaticFields();
     }
 }

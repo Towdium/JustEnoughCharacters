@@ -76,6 +76,7 @@ configureProxyFromEnv()
 
 rootProject.name = 'JustEnoughCharacters'
 includeBuild('../jech-ui-core')
+includeBuild('../jech-config-core')
 
 include('common-main', 'fabric-main', 'forge-main')
 include('1.16.5', '1.16.5:common', '1.16.5:forge', '1.16.5:fabric')
