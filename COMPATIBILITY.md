@@ -1,7 +1,7 @@
 # JustEnoughCharacters 模组兼容性列表
 
 > 本表根据各分支适配配置、自动化兼容测试结果以及 Modrinth / CurseForge 版本信息自动生成，点击模组名称可直达对应主页。
-> 更新时间：`2026-12-19 09:39 UTC` | 共收录 **207** 个模组（含原版搜索）
+> 更新时间：`2026-12-20 09:45 UTC` | 共收录 **207** 个模组（含原版搜索）
 
 ## 状态说明
 
@@ -17,7 +17,7 @@
 
 | MC 版本 | 分支 | 支持 (`Y`) | 已自动测试 | 暂不支持 (`N`) | 待确认 (`?`) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **26.3** | `1.21.9+` | 52 | 0 | 3 | 1 |
+| **26.3** | `1.21.9+` | 53 | 0 | 3 | 1 |
 | **26.2** | `1.21.9+` | 56 | 0 | 0 | 1 |
 | **26.1.2** | `1.21.9+` | 85 | 0 | 1 | 1 |
 | **1.21.11** | `1.21.9+` | 54 | 0 | 5 | 0 |
@@ -41,7 +41,7 @@
 | [Advent of Ascension 3](https://www.curseforge.com/projects/311054) | - | - | - | - | Y | ? | - | - | ? | ? |
 | AE Additions - ExtraCells2 Fork | - | - | - | - | - | - | - | - | - | Y |
 | AE2 Labeled Patterns | - | - | - | - | - | - | - | - | - | - |
-| [AE2 Lightning Tech](https://www.curseforge.com/projects/1527395) | - | - | Y | - | Y | ? | - | - | - | - |
+| [AE2 Lightning Tech](https://www.curseforge.com/projects/1527395) | Y | - | Y | - | Y | ? | - | - | - | - |
 | AE2 PowerTools | - | - | - | - | - | - | - | - | - | Y |
 | [AE2 Utility](https://www.curseforge.com/projects/1521605) | - | - | Y | - | Y | N | - | - | - | - |
 | AE2 Wireless Interface Terminal | - | - | - | - | - | - | - | - | - | Y |
