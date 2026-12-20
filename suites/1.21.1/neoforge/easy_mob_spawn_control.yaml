@@ -15,7 +15,7 @@ environment:
     - source: curseforge
       name: easy-mob-spawn-control
       project_id: 1489509
-      file_id: 10327625 # easy_mob_spawn_control-1.8.3.jar
+      file_id: 10441357 # easy_mob_spawn_control-1.8.4.jar
       resolve_dependencies: true
 
 scene:
