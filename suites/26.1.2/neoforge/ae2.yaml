@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: ae2
       slug: ae2
-      version: "tKmqRaSn" # appliedenergistics2-26.1.15-beta.jar
+      version: "7Si4j5q4" # appliedenergistics2-26.1.16-beta.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
