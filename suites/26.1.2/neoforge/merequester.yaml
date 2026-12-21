@@ -15,7 +15,7 @@ environment:
     - source: curseforge
       name: applied-energistics-2
       project_id: 223794
-      file_id: 10145046 # appliedenergistics2-26.1.15-beta.jar
+      file_id: 10466986 # appliedenergistics2-26.1.16-beta.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
