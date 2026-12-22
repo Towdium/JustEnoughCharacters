@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: apotheosis
       slug: apotheosis
-      version: "veL1ccTb" # Apotheosis-1.21.1-8.9.0.jar
+      version: "HmPKjBaR" # Apotheosis-1.21.1-8.9.1.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: mekanism
       slug: mekanism
-      version: "5KzzycBT" # Mekanism-1.21.1-10.7.19.85.jar
+      version: "FySlQ9qE" # Mekanism-1.21.1-10.7.20.86.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

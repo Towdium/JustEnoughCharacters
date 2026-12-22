@@ -21,7 +21,7 @@ environment:
     - source: curseforge
       name: vampirism
       project_id: 233029
-      file_id: 8814121
+      file_id: 10508939 # Vampirism-1.21-1.10.14.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: integrated-dynamics
       slug: integrated-dynamics
-      version: "IjWdEQpE" # integrateddynamics-1.21.1-neoforge-1.39.2.jar
+      version: "AWXJuI0M" # integrateddynamics-1.21.1-neoforge-1.40.2.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth

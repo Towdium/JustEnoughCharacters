@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: integrated-terminals
       slug: integrated-terminals
-      version: "DpMxb8s1" # integratedterminals-1.21.1-neoforge-1.11.4.jar
+      version: "OPtYeoWg" # integratedterminals-1.21.1-neoforge-1.11.5.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
@@ -27,7 +27,7 @@ environment:
     - source: modrinth
       name: integrated-crafting
       slug: integrated-crafting
-      version: "2XV4lqZe" # integratedcrafting-1.21.1-neoforge-1.8.3.jar
+      version: "Mp8SHVwH" # integratedcrafting-1.21.1-neoforge-1.8.4.jar
       version_strategy: latest_release
       resolve_dependencies: false
 
