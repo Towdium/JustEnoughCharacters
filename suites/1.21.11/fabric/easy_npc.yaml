@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: easy-npc
       slug: easy-npc
-      version: "pZFSNO2Q" # easy_npc_bundle-fabric-1.21.11-7.23.0.jar
+      version: "LYcGsiS1" # easy_npc_bundle-fabric-1.21.11-7.24.0.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
