@@ -21,7 +21,7 @@ environment:
     - source: curseforge
       name: apotheosis
       project_id: 313970
-      file_id: 8993983 # Apotheosis-1.21.1-8.9.0.jar
+      file_id: 10463756 # Apotheosis-1.21.1-8.9.1.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth

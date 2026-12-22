@@ -19,7 +19,7 @@ environment:
     - source: curseforge
       name: pixelmon
       project_id: 389487
-      file_id: 10291568 # Pixelmon-1.21.1-9.4.4-universal.jar
+      file_id: 10510360 # Pixelmon-1.21.1-9.4.5-universal.jar
       version_strategy: latest_any
       resolve_dependencies: true
 
