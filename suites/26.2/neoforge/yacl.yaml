@@ -43,7 +43,7 @@ environment:
     - source: modrinth
       name: immersive-overlays
       slug: immersive-overlays
-      version: "nLOqm0wZ" # immersiveoverlays-1.8.9+26.2-neoforge.jar
+      version: "VdZ4wsJS" # immersiveoverlays-1.8.10+26.2-neoforge.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
