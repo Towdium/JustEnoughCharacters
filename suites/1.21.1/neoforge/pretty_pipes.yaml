@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: pretty-pipes
       slug: pretty-pipes
-      version: "PJOPj4Jz" # PrettyPipes-1.22.1-all.jar
+      version: "uxUiJFcO" # PrettyPipes-1211.23.0-all.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
