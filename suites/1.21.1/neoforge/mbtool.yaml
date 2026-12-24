@@ -21,7 +21,7 @@ environment:
     - source: modrinth
       name: multi-builder-tool
       slug: multi-builder-tool
-      version: "ORHoCLE4" # MultiBuilderTool-1.21.1-1.1.33.jar
+      version: "ZStY24bA" # MultiBuilderTool-1.21.1-1.1.34.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
