@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: re-avaritia
       slug: re-avaritia
-      version: "JjiU4Jsj" # Re-Avaritia-neoforge-26.1.2-1.4.5.jar
+      version: "NJfww7aH" # Re-Avaritia-neoforge-26.1.2-1.4.6.r2.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
