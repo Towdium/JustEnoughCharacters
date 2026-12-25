@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: psi
       slug: psi
-      version: "j9TFdTKC" # Psi-neoforge-1.21.1-110.jar
+      version: "pu0ko6NO" # Psi-neoforge-1.21.1-111.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

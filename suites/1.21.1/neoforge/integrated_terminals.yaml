@@ -27,7 +27,7 @@ environment:
     - source: modrinth
       name: integrated-crafting
       slug: integrated-crafting
-      version: "Mp8SHVwH" # integratedcrafting-1.21.1-neoforge-1.8.4.jar
+      version: "6U70cD9E" # integratedcrafting-1.21.1-neoforge-1.8.5.jar
       version_strategy: latest_release
       resolve_dependencies: false
 
