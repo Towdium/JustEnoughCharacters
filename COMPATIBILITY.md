@@ -1,7 +1,7 @@
 # JustEnoughCharacters 模组兼容性列表
 
 > 本表根据各分支适配配置、自动化兼容测试结果以及 Modrinth / CurseForge 版本信息自动生成，点击模组名称可直达对应主页。
-> 更新时间：`2026-12-24 10:55 UTC` | 共收录 **207** 个模组（含原版搜索）
+> 更新时间：`2026-12-25 11:06 UTC` | 共收录 **207** 个模组（含原版搜索）
 
 ## 状态说明
 
@@ -17,11 +17,11 @@
 
 | MC 版本 | 分支 | 支持 (`Y`) | 已自动测试 | 暂不支持 (`N`) | 待确认 (`?`) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **26.3** | `1.21.9+` | 53 | 0 | 3 | 1 |
+| **26.3** | `1.21.9+` | 54 | 0 | 3 | 1 |
 | **26.2** | `1.21.9+` | 56 | 0 | 0 | 1 |
 | **26.1.2** | `1.21.9+` | 85 | 0 | 1 | 1 |
 | **1.21.11** | `1.21.9+` | 54 | 0 | 5 | 0 |
-| **1.21.1** | `1.21.1` | 128 | 125 | 0 | 1 |
+| **1.21.1** | `1.21.1` | 129 | 125 | 0 | 1 |
 | **1.20.1** | `multiple-version` | 3 | 0 | 5 | 109 |
 | **1.19.2** | `multiple-version` | 4 | 0 | 0 | 79 |
 | **1.18.2** | `multiple-version` | 4 | 0 | 0 | 67 |
@@ -154,7 +154,7 @@
 | MagiChem | - | - | - | - | - | - | - | - | - | - |
 | Magneticraft | - | - | - | - | - | - | - | - | - | Y |
 | [MaLiLib](https://modrinth.com/mod/malilib) | Y | Y | Y | Y | Y | ? | ? | ? | ? | Y |
-| [Mana and Artifice](https://www.curseforge.com/projects/406360) | - | - | - | - | - | ? | ? | ? | ? | - |
+| [Mana and Artifice](https://www.curseforge.com/projects/406360) | - | - | - | - | Y | ? | ? | ? | ? | - |
 | Matter Overdrive | - | - | - | - | - | - | - | - | - | Y |
 | [ME Requester](https://modrinth.com/mod/merequester) | - | - | Y | - | Y | ? | ? | ? | - | - |
 | [Mekanism (QIO)](https://modrinth.com/mod/mekanism) | - | - | - | - | Y | ? | ? | ? | ? | Y |
@@ -192,7 +192,7 @@
 | [Punchy!](https://www.curseforge.com/projects/1374153) | Y | Y | Y | Y | Y | ? | - | - | - | - |
 | [Quark](https://www.curseforge.com/projects/243121) | - | - | - | - | Y | ? | ? | ? | ? | Y |
 | [Questlog](https://modrinth.com/mod/questlog) | - | - | - | - | Y | ? | ? | - | - | - |
-| [Raw's Visual keybinder](https://www.curseforge.com/projects/1020759) | - | - | - | - | Y | ? | ? | ? | - | - |
+| [Raw's Visual keybinder](https://www.curseforge.com/projects/1020759) | Y | - | - | - | Y | ? | ? | ? | - | - |
 | [Re-Avaritia](https://modrinth.com/mod/re-avaritia) | Y | - | Y | Y | Y | ? | - | - | - | - |
 | [Rechiseled](https://modrinth.com/mod/rechiseled) | Y | Y | Y | Y | Y | ? | ? | ? | ? | Y |
 | [Refined Storage](https://modrinth.com/mod/refined-storage) | - | - | Y | - | Y | ? | ? | ? | ? | Y |
