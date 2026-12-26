@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: easy-npc
       slug: easy-npc
-      version: "F2FhUDUT" # easy_npc_bundle-neoforge-26.2-7.24.0.jar
+      version: "J9nKyNm1" # easy_npc_bundle-neoforge-26.2-7.25.0.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
