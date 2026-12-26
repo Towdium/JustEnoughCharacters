@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: refined-storage
       slug: refined-storage
-      version: "11KN9jq1" # refinedstorage-neoforge-3.3.2.jar
+      version: "l1fy4PmE" # refinedstorage-neoforge-3.5.0.jar
       version_strategy: latest_release
       resolve_dependencies: false
     - source: modrinth
