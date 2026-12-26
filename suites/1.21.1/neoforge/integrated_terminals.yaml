@@ -21,13 +21,13 @@ environment:
     - source: modrinth
       name: refined-storage
       slug: refined-storage
-      version: "xk1Tyx25" # refinedstorage-neoforge-2.0.11.jar
+      version: "sHHQkypn" # refinedstorage-neoforge-2.0.13.jar
       version_strategy: latest_release
       resolve_dependencies: false
     - source: modrinth
       name: integrated-crafting
       slug: integrated-crafting
-      version: "6U70cD9E" # integratedcrafting-1.21.1-neoforge-1.8.5.jar
+      version: "EbK1gWOp" # integratedcrafting-1.21.1-neoforge-1.8.6.jar
       version_strategy: latest_release
       resolve_dependencies: false
 

@@ -15,7 +15,7 @@ environment:
     - source: curseforge
       name: quark
       project_id: 243121
-      file_id: 10226256 # Quark-4.1-490.jar
+      file_id: 10608123 # Quark-4.1-491.jar
       version_strategy: latest_any
       resolve_dependencies: true
 
