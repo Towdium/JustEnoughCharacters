@@ -1,7 +1,7 @@
 # JustEnoughCharacters 模组兼容性列表
 
 > 本表根据各分支适配配置、自动化兼容测试结果以及 Modrinth / CurseForge 版本信息自动生成，点击模组名称可直达对应主页。
-> 更新时间：`2026-12-25 11:06 UTC` | 共收录 **207** 个模组（含原版搜索）
+> 更新时间：`2026-12-26 10:37 UTC` | 共收录 **207** 个模组（含原版搜索）
 
 ## 状态说明
 
@@ -17,9 +17,9 @@
 
 | MC 版本 | 分支 | 支持 (`Y`) | 已自动测试 | 暂不支持 (`N`) | 待确认 (`?`) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **26.3** | `1.21.9+` | 54 | 0 | 3 | 1 |
-| **26.2** | `1.21.9+` | 56 | 0 | 0 | 1 |
-| **26.1.2** | `1.21.9+` | 85 | 0 | 1 | 1 |
+| **26.3** | `1.21.9+` | 55 | 0 | 3 | 1 |
+| **26.2** | `1.21.9+` | 57 | 0 | 0 | 1 |
+| **26.1.2** | `1.21.9+` | 86 | 0 | 1 | 1 |
 | **1.21.11** | `1.21.9+` | 54 | 0 | 5 | 0 |
 | **1.21.1** | `1.21.1` | 129 | 125 | 0 | 1 |
 | **1.20.1** | `multiple-version` | 3 | 0 | 5 | 109 |
@@ -228,7 +228,7 @@
 | Vaultopic | - | - | - | - | - | - | - | - | - | Y |
 | [Viewboard](https://modrinth.com/mod/viewboard) | Y | Y | Y | Y | Y | ? | - | - | - | - |
 | [Visual Keymap](https://modrinth.com/mod/visual-keymap) | - | Y | Y | Y | - | - | - | - | - | - |
-| [Voltaic](https://www.curseforge.com/projects/316867) | - | - | - | Y | Y | ? | ? | ? | ? | ? |
+| [Voltaic](https://www.curseforge.com/projects/316867) | Y | Y | Y | Y | Y | ? | ? | ? | ? | ? |
 | VoxelMap | - | - | - | - | - | - | - | - | - | Y |
 | [Waystones](https://modrinth.com/mod/waystones) | Y | Y | Y | Y | Y | ? | ? | NA | NA | ? |
 | [Wildex Bestiary](https://modrinth.com/mod/wildex-bestiary) | - | - | Y | Y | Y | - | - | - | - | - |
