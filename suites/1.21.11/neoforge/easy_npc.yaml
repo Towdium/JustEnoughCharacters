@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: easy-npc
       slug: easy-npc
-      version: "DP32PCEd" # easy_npc_bundle-neoforge-1.21.11-7.24.0.jar
+      version: "dPDZ7hrl" # easy_npc_bundle-neoforge-1.21.11-7.25.0.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
