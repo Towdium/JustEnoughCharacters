@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: occultism
       slug: occultism
-      version: "C5uTNLKw" # occultism-26.3-neoforge-1.272.1.jar
+      version: "c762ae2x" # occultism-26.3-neoforge-1.272.2.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
