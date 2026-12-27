@@ -459,9 +459,9 @@ jobs:
               "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "history/${name}"
             git -C "history/${name}" checkout --detach "$sha"
           }
-          [ "$BUILD_MV" = "true" ] && clone_line "multiple-version" "multiple-version" "$SHA_MV"
-          [ "$BUILD_1211" = "true" ] && clone_line "1.21.1" "1.21.1" "$SHA_1211"
-          [ "$BUILD_1219P" = "true" ] && clone_line "1.21.9+" "1.21.9+" "$SHA_1219P"
+          if [ "$BUILD_MV" = "true" ]; then clone_line "multiple-version" "multiple-version" "$SHA_MV"; fi
+          if [ "$BUILD_1211" = "true" ]; then clone_line "1.21.1" "1.21.1" "$SHA_1211"; fi
+          if [ "$BUILD_1219P" = "true" ]; then clone_line "1.21.9+" "1.21.9+" "$SHA_1219P"; fi
 
       - name: Collect built JAR artifacts
         if: needs.preflight.outputs.release_mode != 'promote-draft'
@@ -508,11 +508,11 @@ jobs:
             --manifest release-manifest.json
             --out-dir changelogs
           )
-          [ "$BUILD_MV" = "true" ] && ARGS+=(--repo-dir "multiple-version=history/multiple-version")
-          [ "$BUILD_1211" = "true" ] && ARGS+=(--repo-dir "1.21.1=history/1.21.1")
-          [ "$BUILD_1219P" = "true" ] && ARGS+=(--repo-dir "1.21.9+=history/1.21.9+")
-          [ -n "$HIGHLIGHTS" ] && ARGS+=(--highlights "$HIGHLIGHTS")
-          [ -f release-infra/RELEASE_NOTES.md ] && ARGS+=(--highlights-file release-infra/RELEASE_NOTES.md)
+          if [ "$BUILD_MV" = "true" ]; then ARGS+=(--repo-dir "multiple-version=history/multiple-version"); fi
+          if [ "$BUILD_1211" = "true" ]; then ARGS+=(--repo-dir "1.21.1=history/1.21.1"); fi
+          if [ "$BUILD_1219P" = "true" ]; then ARGS+=(--repo-dir "1.21.9+=history/1.21.9+"); fi
+          if [ -n "$HIGHLIGHTS" ]; then ARGS+=(--highlights "$HIGHLIGHTS"); fi
+          if [ -f release-infra/RELEASE_NOTES.md ]; then ARGS+=(--highlights-file release-infra/RELEASE_NOTES.md); fi
           python3 release-infra/.github/release/changelog.py "${ARGS[@]}"
 
       - name: Write Changelog preview to Step Summary
@@ -591,7 +591,7 @@ jobs:
           RELEASE_TYPE: ${{ needs.preflight.outputs.release_type }}
         run: |
           PRE_FLAG="--prerelease=false"
-          [ "$RELEASE_TYPE" != "release" ] && PRE_FLAG="--prerelease=true"
+          if [ "$RELEASE_TYPE" != "release" ]; then PRE_FLAG="--prerelease=true"; fi
           gh release edit "$RELEASE_TAG" --draft=false "$PRE_FLAG"
 
       - name: Tag participating branches as changelog anchors
@@ -619,6 +619,6 @@ jobs:
               echo "Created anchor tag ${tag} -> ${sha}"
             fi
           }
-          [ "$BUILD_MV" = "true" ] && ensure_tag "v${VERSION}-mv" "$SHA_MV"
-          [ "$BUILD_1211" = "true" ] && ensure_tag "v${VERSION}-1.21.1" "$SHA_1211"
-          [ "$BUILD_1219P" = "true" ] && ensure_tag "v${VERSION}-1.21.9+" "$SHA_1219P"
+          if [ "$BUILD_MV" = "true" ]; then ensure_tag "v${VERSION}-mv" "$SHA_MV"; fi
+          if [ "$BUILD_1211" = "true" ]; then ensure_tag "v${VERSION}-1.21.1" "$SHA_1211"; fi
+          if [ "$BUILD_1219P" = "true" ]; then ensure_tag "v${VERSION}-1.21.9+" "$SHA_1219P"; fi
