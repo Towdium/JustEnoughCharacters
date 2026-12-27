@@ -129,7 +129,12 @@ public final class RunWorkspacePreparer {
                 if (target.getParent() != null) {
                     Files.createDirectories(target.getParent());
                 }
-                Files.writeString(target, entry.getValue(), StandardCharsets.UTF_8);
+                String fileContent = entry.getValue();
+                if ("options.txt".equals(entry.getKey())
+                        && System.getProperty("os.name", "").toLowerCase().contains("linux")) {
+                    fileContent = adjustLinuxGuiScale(fileContent);
+                }
+                Files.writeString(target, fileContent, StandardCharsets.UTF_8);
             }
         }
 
@@ -233,5 +238,15 @@ public final class RunWorkspacePreparer {
                 maxFps:60
                 """.formatted(lang, guiScale);
         Files.writeString(optionsTxt, content, StandardCharsets.UTF_8);
+    }
+
+    private static String adjustLinuxGuiScale(String optionsContent) {
+        Matcher m = Pattern.compile("(?m)^guiScale:(\\d+)$").matcher(optionsContent);
+        if (!m.find()) {
+            return optionsContent;
+        }
+        int orig = Integer.parseInt(m.group(1));
+        int adjusted = orig > 0 ? Math.max(1, orig / 2) : orig;
+        return m.replaceFirst("guiScale:" + adjusted);
     }
 }

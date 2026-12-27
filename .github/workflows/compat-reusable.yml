@@ -241,24 +241,29 @@ jobs:
             ~/.gradle/caches/minecraftforge
             ~/.jech-compat/forge-client
             ~/.jech-compat/assets
-          key: jech-mc-${{ steps.meta.outputs.mc_version }}-loader-caches-${{ steps.meta.outputs.loader }}-v1
+          key: jech-mc-${{ steps.meta.outputs.mc_version }}-loader-caches-${{ steps.meta.outputs.loader }}-v2
           restore-keys: |
-            jech-mc-${{ steps.meta.outputs.mc_version }}-loader-caches-${{ steps.meta.outputs.loader }}-
-            jech-mc-${{ steps.meta.outputs.mc_version }}-loader-caches-
+            jech-mc-${{ steps.meta.outputs.mc_version }}-loader-caches-${{ steps.meta.outputs.loader }}-v2-
 
-      - name: Cache Loom / ModDevGradle workspace toolchain
+      - name: Cache ModDevGradle workspace toolchain (NeoForge/Forge)
+        if: ${{ steps.meta.outputs.loader != 'fabric' }}
         uses: actions/cache@v4
         with:
           path: |
-            harness/.gradle/loom-cache
-            harness/runtime-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}/.gradle/loom-cache
             harness/runtime-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}/build/moddev
-            jech-src/.gradle/loom-cache
-            jech-src/${{ steps.meta.outputs.jech_module_dir }}/.gradle/loom-cache
             jech-src/${{ steps.meta.outputs.jech_module_dir }}/build/moddev
           key: jech-compat-toolchain-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}-${{ hashFiles('harness/gradle.properties', 'harness/gradle/*.gradle', 'harness/runtime-*/build.gradle*') }}
           restore-keys: |
             jech-compat-toolchain-${{ steps.meta.outputs.mc_version }}-${{ steps.meta.outputs.loader }}-
+
+      - name: Clean stale Fabric Loom project caches
+        if: ${{ steps.meta.outputs.loader == 'fabric' }}
+        run: |
+          rm -rf harness/.gradle/loom-cache \
+                 "harness/runtime-${{ steps.meta.outputs.mc_version }}-fabric/.gradle/loom-cache" \
+                 jech-src/.gradle/loom-cache \
+                 "jech-src/${{ steps.meta.outputs.jech_module_dir }}/.gradle/loom-cache"
+          find ~/.gradle/caches/fabric-loom -name '*.lock' -delete 2>/dev/null || true
 
       - name: Build JECh JAR from source (${{ steps.meta.outputs.mc_version }} / ${{ steps.meta.outputs.jech_module }})
         if: ${{ inputs.jech_artifact_name == '' && inputs.jech_jar_url == '' }}

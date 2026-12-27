@@ -15,8 +15,8 @@ environment:
     - source: modrinth
       name: refined-storage
       slug: refined-storage
-      version: "P12kjgPK" # refinedstorage-neoforge-3.2.1.jar
-      version_strategy: latest_release
+      version: "P12kjgPK" # refinedstorage-neoforge-3.2.1.jar (pinned: ae2-organizer 2.2.0 RS mixin breaks on RS2 3.5.0+)
+      version_strategy: pinned
       resolve_dependencies: false
     - source: modrinth
       name: ae2-organizer

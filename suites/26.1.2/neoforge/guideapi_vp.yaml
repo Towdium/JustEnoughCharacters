@@ -21,7 +21,7 @@ environment:
     - source: modrinth
       name: vampirism
       slug: vampirism
-      version: "lLIQu285"
+      version: "iEt5yPoe" # Vampirism-26.1.2-2.0.0-beta.5.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

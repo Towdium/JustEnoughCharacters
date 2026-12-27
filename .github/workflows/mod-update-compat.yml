@@ -357,22 +357,17 @@ jobs:
           path: |
             ~/.gradle/caches/fabric-loom
             ~/.gradle/caches/neoformruntime/assets
-          key: jech-mc-${{ needs.detect-updates.outputs.mc_version }}-loader-caches-fabric-v1
+          key: jech-mc-${{ needs.detect-updates.outputs.mc_version }}-loader-caches-fabric-v2
           restore-keys: |
-            jech-mc-${{ needs.detect-updates.outputs.mc_version }}-loader-caches-fabric-
-            jech-mc-${{ needs.detect-updates.outputs.mc_version }}-loader-caches-
+            jech-mc-${{ needs.detect-updates.outputs.mc_version }}-loader-caches-fabric-v2-
 
-      - name: Cache Fabric Loom workspace toolchain
-        uses: actions/cache@v4
-        with:
-          path: |
-            harness/.gradle/loom-cache
-            harness/runtime-${{ needs.detect-updates.outputs.mc_version }}-fabric/.gradle/loom-cache
-            jech-src/.gradle/loom-cache
-            jech-src/${{ needs.detect-updates.outputs.fabric_module }}/.gradle/loom-cache
-          key: jech-compat-toolchain-${{ needs.detect-updates.outputs.mc_version }}-fabric-${{ hashFiles('harness/gradle.properties', 'harness/gradle/*.gradle', 'harness/runtime-*/build.gradle*') }}
-          restore-keys: |
-            jech-compat-toolchain-${{ needs.detect-updates.outputs.mc_version }}-fabric-
+      - name: Clean stale Fabric Loom project caches
+        run: |
+          rm -rf harness/.gradle/loom-cache \
+                 "harness/runtime-${{ needs.detect-updates.outputs.mc_version }}-fabric/.gradle/loom-cache" \
+                 jech-src/.gradle/loom-cache \
+                 "jech-src/${{ needs.detect-updates.outputs.fabric_module }}/.gradle/loom-cache"
+          find ~/.gradle/caches/fabric-loom -name '*.lock' -delete 2>/dev/null || true
 
       - name: Build JECh Fabric JAR (${{ needs.detect-updates.outputs.fabric_module }})
         working-directory: jech-src

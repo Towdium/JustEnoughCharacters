@@ -85,6 +85,8 @@ public final class ScreenInspector {
             case "editbox" -> resolveEditBox(screen, locator.strategy, locator.index, locator.region);
             case "widget_class" -> resolveByClass(screen, locator.value, locator.index);
             case "widget_text" -> resolveByText(screen, locator.value, locator.index);
+            case "blockui_pane" -> resolveBlockUiPane(screen, locator.value, locator.index);
+            case "blockui_rel" -> resolveBlockUiRel(screen, locator.xPercent, locator.yPercent);
             case "field" -> resolveByField(screen, locator.value);
             case "coord" -> {
                 double xp = locator.xPercent != null ? locator.xPercent : 0.5;
@@ -231,6 +233,102 @@ public final class ScreenInspector {
         float cx = w.getX() + Math.max(1, w.getWidth()) / 2.0f;
         float cy = w.getY() + Math.max(1, w.getHeight()) / 2.0f;
         return new TargetPoint(cx, cy, w);
+    }
+
+    private static TargetPoint resolveBlockUiPane(Screen screen, String paneId, int index) {
+        if (screen == null || paneId == null || paneId.isBlank()) return null;
+        if (!"com.ldtteam.blockui.BOScreen".equals(screen.getClass().getName())) return null;
+        try {
+            Object window = readField(screen, "window");
+            double renderScale = ((Number) readField(screen, "renderScale")).doubleValue();
+            double mcScale = ((Number) readField(screen, "mcScale")).doubleValue();
+            double originX = ((Number) readField(screen, "x")).doubleValue();
+            double originY = ((Number) readField(screen, "y")).doubleValue();
+            if (window == null || renderScale <= 0 || mcScale <= 0) return null;
+
+            List<Object> matches = new ArrayList<>();
+            collectBlockUiPanes(window, paneId, matches);
+            if (index < 0 || index >= matches.size()) {
+                return null;
+            }
+            Object pane = matches.get(index);
+            double[] abs = computeBlockUiAbsoluteOrigin(pane, window);
+            int w = ((Number) pane.getClass().getMethod("getWidth").invoke(pane)).intValue();
+            int h = ((Number) pane.getClass().getMethod("getHeight").invoke(pane)).intValue();
+            double cx = abs[0] + Math.max(1, w) / 2.0;
+            double cy = abs[1] + Math.max(1, h) / 2.0;
+            float guiX = (float) ((cx * renderScale + originX) / mcScale);
+            float guiY = (float) ((cy * renderScale + originY) / mcScale);
+            return new TargetPoint(guiX, guiY, pane);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void collectBlockUiPanes(Object pane, String targetId, List<Object> out) throws Exception {
+        if (pane == null) return;
+        Boolean visible = (Boolean) pane.getClass().getMethod("isVisible").invoke(pane);
+        if (visible != null && !visible) return;
+        String id = (String) pane.getClass().getMethod("getID").invoke(pane);
+        if (targetId.equals(id)) {
+            out.add(pane);
+        }
+        try {
+            Object childrenObj = pane.getClass().getMethod("getChildren").invoke(pane);
+            if (childrenObj instanceof List<?> children) {
+                for (Object child : children) {
+                    collectBlockUiPanes(child, targetId, out);
+                }
+            }
+        } catch (NoSuchMethodException ignored) {
+            // Leaf pane
+        }
+    }
+
+    private static double[] computeBlockUiAbsoluteOrigin(Object pane, Object window) throws Exception {
+        double ax = 0;
+        double ay = 0;
+        Object cur = pane;
+        int guard = 0;
+        while (cur != null && cur != window && guard++ < 32) {
+            ax += ((Number) cur.getClass().getMethod("getX").invoke(cur)).intValue();
+            ay += ((Number) cur.getClass().getMethod("getY").invoke(cur)).intValue();
+            try {
+                cur = cur.getClass().getMethod("getParent").invoke(cur);
+            } catch (NoSuchMethodException e) {
+                cur = readField(cur, "parent");
+            }
+        }
+        return new double[]{ax, ay};
+    }
+
+    private static TargetPoint resolveBlockUiRel(Screen screen, Double xRel, Double yRel) {
+        if (screen == null || xRel == null || yRel == null) return null;
+        if (!"com.ldtteam.blockui.BOScreen".equals(screen.getClass().getName())) return null;
+        try {
+            double renderScale = ((Number) readField(screen, "renderScale")).doubleValue();
+            double mcScale = ((Number) readField(screen, "mcScale")).doubleValue();
+            double originX = ((Number) readField(screen, "x")).doubleValue();
+            double originY = ((Number) readField(screen, "y")).doubleValue();
+            if (renderScale <= 0 || mcScale <= 0) return null;
+            float guiX = (float) ((xRel * renderScale + originX) / mcScale);
+            float guiY = (float) ((yRel * renderScale + originY) / mcScale);
+            return new TargetPoint(guiX, guiY, null);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Object readField(Object obj, String fieldName) throws Exception {
+        for (Class<?> cls = obj.getClass(); cls != null && cls != Object.class; cls = cls.getSuperclass()) {
+            try {
+                Field f = cls.getDeclaredField(fieldName);
+                f.setAccessible(true);
+                return f.get(obj);
+            } catch (NoSuchFieldException ignored) {
+            }
+        }
+        return null;
     }
 
     public static String dumpTreeJson(Screen screen) {

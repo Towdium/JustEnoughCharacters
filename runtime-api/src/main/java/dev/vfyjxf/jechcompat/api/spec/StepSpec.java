@@ -30,6 +30,7 @@ public final class StepSpec {
     public String keyboard;
     public LocatorSpec locator;
     public Integer button;
+    public boolean optional;
     public String saveAs;
 
     // L2 JECh Hook Probe
@@ -48,7 +49,7 @@ public final class StepSpec {
     public String compareCountWith;
 
     public static final class LocatorSpec {
-        /** editbox | widget_class | widget_text | field | coord */
+        /** editbox | widget_class | widget_text | blockui_pane | blockui_rel | field | coord */
         public String type = "editbox";
         /** first | last | rightmost | leftmost | index | focused */
         public String strategy = "first";

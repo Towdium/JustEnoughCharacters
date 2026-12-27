@@ -43,7 +43,7 @@ environment:
     - source: modrinth
       name: immersive-overlays
       slug: immersive-overlays
-      version: "RHNCVivh"
+      version: "qKd1wgzm" # updated immersive-overlays
       version_strategy: latest_release
       resolve_dependencies: true
 
@@ -65,7 +65,7 @@ scenarios:
       - action: wait_ticks
         ticks: 6
       - action: click_widget
-        locator: { type: coord, x_percent: 0.500, y_percent: 0.474 }
+        locator: { type: widget_text, value: "模组" }
       - action: await_screen
         class_contains: "ModListScreen"
         timeout_ms: 10000
@@ -81,7 +81,7 @@ scenarios:
       - action: wait_ticks
         ticks: 6
       - action: click_widget
-        locator: { type: coord, x_percent: 0.090, y_percent: 0.912 }
+        locator: { type: widget_text, value: "配置" }
       - action: await_screen
         class_contains: "YACLScreen"
         timeout_ms: 10000

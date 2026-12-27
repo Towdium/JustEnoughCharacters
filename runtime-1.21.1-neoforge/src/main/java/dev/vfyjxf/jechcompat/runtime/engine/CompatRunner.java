@@ -508,7 +508,12 @@ public final class CompatRunner {
             }
             case "click_widget" -> {
                 ScreenInspector.TargetPoint pt = ScreenInspector.resolveLocator(mc.screen, step.locator);
-                if (pt == null) yield StepOutcome.fail("Locator did not match any widget");
+                if (pt == null) {
+                    if (step.optional) {
+                        yield StepOutcome.pass("optional widget not found, skipped");
+                    }
+                    yield StepOutcome.fail("Locator did not match any widget");
+                }
                 int btn = step.button != null ? step.button : 0;
                 input.clickAt(mc.screen, pt.xGui(), pt.yGui(), btn);
                 yield StepOutcome.pass("clicked at (" + pt.xGui() + "," + pt.yGui() + ") button=" + btn);

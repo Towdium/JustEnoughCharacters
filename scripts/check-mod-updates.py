@@ -254,6 +254,8 @@ def check_updates(
         for mod in parsed["mods"]:
             source = mod.get("source", "").lower()
             strategy = mod.get("version_strategy", "latest_release").lower()
+            if strategy == "pinned":
+                continue
             name = mod.get("name", "")
             if source == "modrinth":
                 slug = mod.get("slug", "")
