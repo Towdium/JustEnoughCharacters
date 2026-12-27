@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: rftools-dimensions
       slug: rftools-dimensions
-      version: "6doricxf" # rftoolsdim-fabric-26.1.2-13.0.2-fabric.jar
+      version: "33xQQbbz" # rftoolsdim-fabric-26.1.2-13.0.3-fabric.jar
       version_strategy: latest_release
       resolve_dependencies: true
 

@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: easy-npc
       slug: easy-npc
-      version: "JIRnnDdK" # easy_npc_bundle-fabric-26.1.2-7.22.2.jar
+      version: "4wc9LCqI" # easy_npc_bundle-fabric-26.1.2-7.25.0.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
