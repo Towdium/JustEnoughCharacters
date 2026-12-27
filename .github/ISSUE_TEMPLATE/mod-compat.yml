@@ -85,8 +85,8 @@ body:
   - type: input
     id: extra_packages
     attributes:
-      label: "Extra Package Hints / 补充信息 (可选)"
+      label: "Extra Package Hints / 额外包名提示 (可选)"
       description: "如果搜索逻辑位于独立前置库包名中，可填写逗号分隔的包名前缀（如 `com.example.lib`），通常留空即可。"
-      placeholder: ""
+      placeholder: "例如：com.example.lib（通常留空即可 / leave empty if unsure）"
     validations:
       required: false
