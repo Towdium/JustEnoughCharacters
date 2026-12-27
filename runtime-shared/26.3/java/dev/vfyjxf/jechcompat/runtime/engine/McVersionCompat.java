@@ -41,7 +41,20 @@ public final class McVersionCompat {
     }
 
     public static void setScreen(Minecraft mc, Screen screen) {
-        mc.gui.setScreen(screen);
+        if (screen == null && mc.gui.screen() == null) {
+            return;
+        }
+        try {
+            mc.gui.setScreen(screen);
+        } catch (NullPointerException e) {
+            // Fabric API 26.2+ GuiMixin.onScreenRemove invokes ScreenEvents.remove(this.screen)
+            // after Screen.removed(); if a mod screen (e.g. Easy NPC PresetBrowserScreen)
+            // re-entrantly clears the screen inside removed(), this.screen is already null.
+            if (screen == null && mc.gui.screen() == null) {
+                return;
+            }
+            throw e;
+        }
     }
 
     public static boolean hasOverlay(Minecraft mc) {
