@@ -15,7 +15,7 @@ environment:
     - source: curseforge
       name: rftools-storage
       project_id: 350006
-      file_id: 9753919 # rftoolsstorage-1.21-6.0.6.jar
+      file_id: 10644885 # rftoolsstorage-1.21-6.0.7.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
