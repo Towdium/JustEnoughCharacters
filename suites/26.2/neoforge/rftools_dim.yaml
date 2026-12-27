@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: rftools-dimensions
       slug: rftools-dimensions
-      version: "ZtSM1fMr" # rftoolsdim-26.2-14.0.1.jar
+      version: "qDpZau7M" # rftoolsdim-26.2-14.0.2.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
