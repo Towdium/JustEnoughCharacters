@@ -15,7 +15,7 @@ environment:
     - source: curseforge
       name: xnet
       project_id: 260912
-      file_id: 10108460 # xnet-1.21-7.0.10.jar
+      file_id: 10644711 # xnet-1.21-7.0.11.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
