@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: kotlin-for-forge
       slug: kotlin-for-forge
-      version: "9ZlVvei8" # kotlinforforge-5.12.0-all.jar
+      version: "v0NdfFtE" # kotlinforforge-5.14.0-all.jar
       version_strategy: latest_release
       resolve_dependencies: false
     - source: modrinth
