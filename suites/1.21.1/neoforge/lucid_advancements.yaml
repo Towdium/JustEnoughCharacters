@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: lucid-advancements
       slug: lucid-advancements
-      version: "ei0eVl2W" # lucidadvancements-neoforge-1.21-1.2.21.jar
+      version: "RE1uWAen" # lucidadvancements-neoforge-1.21-1.2.3.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
