@@ -1,7 +1,7 @@
 # JustEnoughCharacters 模组兼容性列表
 
 > 本表根据各分支适配配置、自动化兼容测试结果以及 Modrinth / CurseForge 版本信息自动生成，点击模组名称可直达对应主页。
-> 更新时间：`2026-12-27 10:43 UTC` | 共收录 **207** 个模组（含原版搜索）
+> 更新时间：`2026-12-28 12:28 UTC` | 共收录 **207** 个模组（含原版搜索）
 
 ## 状态说明
 
@@ -19,7 +19,7 @@
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **26.3** | `1.21.9+` | 55 | 0 | 3 | 1 |
 | **26.2** | `1.21.9+` | 57 | 0 | 0 | 1 |
-| **26.1.2** | `1.21.9+` | 86 | 0 | 1 | 1 |
+| **26.1.2** | `1.21.9+` | 87 | 0 | 1 | 1 |
 | **1.21.11** | `1.21.9+` | 54 | 0 | 5 | 0 |
 | **1.21.1** | `1.21.1` | 129 | 125 | 0 | 1 |
 | **1.20.1** | `multiple-version` | 3 | 0 | 5 | 109 |
@@ -179,7 +179,7 @@
 | [Packed Packs](https://modrinth.com/mod/packed-packs) | Y | Y | Y | Y | Y | - | - | - | - | - |
 | [Patchouli](https://modrinth.com/mod/patchouli) | - | - | Y | - | Y | ? | ? | ? | ? | Y |
 | [Pixelmon](https://www.curseforge.com/projects/389487) | - | - | - | - | Y | ? | - | - | ? | Y |
-| [PneumaticCraft: Repressurized](https://modrinth.com/mod/pneumaticcraft-repressurized) | - | - | - | - | Y | ? | ? | ? | ? | Y |
+| [PneumaticCraft: Repressurized](https://modrinth.com/mod/pneumaticcraft-repressurized) | - | - | Y | - | Y | ? | ? | ? | ? | Y |
 | [Portable Blueprints](https://modrinth.com/mod/portable-blueprints) | - | - | - | - | Y | ? | ? | - | - | - |
 | Practical Logistics | - | - | - | - | - | - | - | - | - | Y |
 | [Pretty Pipes](https://modrinth.com/mod/pretty-pipes) | - | - | Y | - | Y | ? | ? | ? | ? | - |
