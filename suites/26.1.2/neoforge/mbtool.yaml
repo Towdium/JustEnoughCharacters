@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: multi-builder-tool
       slug: multi-builder-tool
-      version: "Pn6UOSw2" # MultiBuilder-26.1-1.3.1.jar
+      version: "j4CI4979" # MultiBuilder-26.1-1.3.2.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
