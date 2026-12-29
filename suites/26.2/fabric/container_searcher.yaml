@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: noobs-container-searcher
       slug: noobs-container-searcher
-      version: "afDUIKbL" # noobs-container-searcher.jar
+      version: "62znLbF6" # noobs-container-searcher.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
