@@ -1,7 +1,7 @@
 # JustEnoughCharacters 模组兼容性列表
 
 > 本表根据各分支适配配置、自动化兼容测试结果以及 Modrinth / CurseForge 版本信息自动生成，点击模组名称可直达对应主页。
-> 更新时间：`2026-12-28 12:28 UTC` | 共收录 **207** 个模组（含原版搜索）
+> 更新时间：`2026-12-29 11:40 UTC` | 共收录 **207** 个模组（含原版搜索）
 
 ## 状态说明
 
@@ -18,7 +18,7 @@
 | MC 版本 | 分支 | 支持 (`Y`) | 已自动测试 | 暂不支持 (`N`) | 待确认 (`?`) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | **26.3** | `1.21.9+` | 55 | 0 | 3 | 1 |
-| **26.2** | `1.21.9+` | 57 | 0 | 0 | 1 |
+| **26.2** | `1.21.9+` | 58 | 0 | 0 | 1 |
 | **26.1.2** | `1.21.9+` | 87 | 0 | 1 | 1 |
 | **1.21.11** | `1.21.9+` | 54 | 0 | 5 | 0 |
 | **1.21.1** | `1.21.1` | 129 | 125 | 0 | 1 |
@@ -168,7 +168,7 @@
 | [Modonomicon](https://modrinth.com/mod/modonomicon) | Y | Y | Y | Y | Y | ? | ? | ? | - | - |
 | [MoreCobblemonTweaks](https://modrinth.com/mod/more-cobblemon-tweaks) | - | - | - | - | Y | ? | - | - | - | - |
 | [MrCrayfish's Furniture Mod: Refurbished](https://modrinth.com/mod/refurbished-furniture) | - | Y | Y | Y | Y | ? | ? | - | - | - |
-| [Multi Builder Tool](https://modrinth.com/mod/multi-builder-tool) | - | - | Y | - | Y | ? | - | - | - | - |
+| [Multi Builder Tool](https://modrinth.com/mod/multi-builder-tool) | - | Y | Y | - | Y | ? | - | - | - | - |
 | Mystcraft | - | - | - | - | - | - | - | - | - | Y |
 | [Nature's Compass](https://modrinth.com/mod/natures-compass) | Y | Y | Y | Y | Y | ? | ? | ? | ? | Y |
 | NEI item list | - | - | - | - | - | - | - | - | - | Y |
