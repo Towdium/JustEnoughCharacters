@@ -15,13 +15,13 @@ environment:
     - source: modrinth
       name: integrated-dynamics
       slug: integrated-dynamics
-      version: "ix5FPXiK" # integrateddynamics-1.21.1-neoforge-1.40.5.jar
+      version: "3Hj39BNd" # integrateddynamics-1.21.1-neoforge-1.40.6.jar
       version_strategy: latest_release
       resolve_dependencies: true
     - source: modrinth
       name: refined-storage
       slug: refined-storage
-      version: "E1NjDjwf" # refinedstorage-neoforge-2.0.14.jar
+      version: "Mb7l1FFM" # refinedstorage-neoforge-2.0.15.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
