@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: sophisticated-storage
       slug: sophisticated-storage
-      version: "jNkae0bO" # sophisticatedstorage-26.2-1.5.148.2302.jar
+      version: "EzjU90r7" # sophisticatedstorage-26.2-1.5.148.2309.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
