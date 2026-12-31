@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: journeymap
       slug: journeymap
-      version: "qolm27Hq" # journeymap-neoforge-1.21.1-6.0.11.jar
+      version: "Gd0iKn8F" # journeymap-neoforge-1.21.1-6.0.12.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
