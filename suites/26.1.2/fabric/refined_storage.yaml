@@ -15,7 +15,7 @@ environment:
     - source: modrinth
       name: refined-storage
       slug: refined-storage
-      version: "hq9RJynA" # refinedstorage-fabric-3.6.1.jar
+      version: "FF6kYA3b" # refinedstorage-fabric-3.6.2.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
