@@ -15,13 +15,13 @@ environment:
     - source: modrinth
       name: refined-storage
       slug: refined-storage
-      version: "svsrtnNX" # refinedstorage-neoforge-3.6.1.jar
+      version: "G3fDHnMK" # refinedstorage-neoforge-3.6.2.jar
       version_strategy: latest_release
       resolve_dependencies: false
     - source: modrinth
       name: step-crafter
       slug: step-crafter
-      version: "7k5k8oAw" # stepcrafter-neoforge-26.1.2-1.0.9.jar
+      version: "782Tz8Ko" # stepcrafter-neoforge-26.1.2-1.0.10.jar
       version_strategy: latest_any
       resolve_dependencies: false
 
