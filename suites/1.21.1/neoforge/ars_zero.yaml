@@ -39,7 +39,7 @@ environment:
     - source: curseforge
       name: ars-zero
       project_id: 1377482
-      file_id: 9981253 # ars_zero-1.21.1-2.1.0.jar
+      file_id: 10776560 # ars_zero-1.21.1-2.1.1.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
