@@ -21,7 +21,7 @@ environment:
     - source: modrinth
       name: step-crafter
       slug: step-crafter
-      version: "n7HxDrs9" # stepcrafter-neoforge-1.21.1-0.1.15.jar
+      version: "urBMAVda" # stepcrafter-neoforge-1.21.1-0.1.16.jar
       version_strategy: latest_any
       resolve_dependencies: false
 
