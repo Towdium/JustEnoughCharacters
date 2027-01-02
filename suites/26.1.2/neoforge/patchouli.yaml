@@ -21,7 +21,7 @@ environment:
     - source: modrinth
       name: lightmans-currency
       slug: lightmans-currency
-      version: "bWfOYZ9u" # lightmanscurrency-26.1-1.0.0.7.jar
+      version: "Jwb8pQVD" # lightmanscurrency-26.1-1.0.0.8.jar
       version_strategy: latest_release
       resolve_dependencies: false
 
