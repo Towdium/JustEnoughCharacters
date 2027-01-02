@@ -15,7 +15,7 @@ environment:
     - source: curseforge
       name: punchy
       project_id: 1374153
-      file_id: 10142462 # punchy-3.2c-neoforge-1.21.1.jar
+      file_id: 10819034 # punchy-3.3a-neoforge-1.21.1.jar
       version_strategy: latest_release
       resolve_dependencies: true
 
